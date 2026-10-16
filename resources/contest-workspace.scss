@@ -7,8 +7,19 @@
     display: flex;
     flex-direction: column;
     width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 1.25rem 2rem 3rem 2rem;
+    box-sizing: border-box;
     gap: 1.25rem;
-    padding-bottom: 2rem;
+
+    @media (max-width: 1024px) {
+        padding: 1rem 1.25rem 2.5rem 1.25rem;
+    }
+
+    @media (max-width: 640px) {
+        padding: 0.75rem 0.75rem 2rem 0.75rem;
+    }
 
     /* ----------------------------------------------------------------------
        1. Top Header Bar
@@ -253,11 +264,15 @@
 
         .contest-split-layout {
             display: grid;
-            grid-template-columns: 240px 1fr 1.15fr;
+            grid-template-columns: 260px 1fr 1.2fr;
             gap: 1.25rem;
             align-items: stretch;
 
-            @media (max-width: 1200px) {
+            @media (max-width: 1280px) {
+                grid-template-columns: 230px 1fr 1.15fr;
+            }
+
+            @media (max-width: 1100px) {
                 grid-template-columns: 220px 1fr;
                 .contest-editor-pane {
                     grid-column: 1 / -1;
@@ -279,12 +294,21 @@
         display: flex;
         flex-direction: column;
         box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
+        height: calc(100vh - 220px);
+        min-height: 600px;
+        max-height: calc(100vh - 220px);
+
+        @media (max-width: 768px) {
+            height: auto;
+            max-height: 380px;
+            min-height: unset;
+        }
 
         .problems-sidebar-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.875rem 1rem;
+            padding: 0.875rem 1.125rem;
             border-bottom: 1px solid var(--color-border-subtle, #E5E7EB);
             background-color: var(--color-bg-subtle, #FAFAFA);
 
@@ -310,7 +334,8 @@
             display: flex;
             flex-direction: column;
             overflow-y: auto;
-            max-height: 720px;
+            flex: 1;
+            max-height: none;
 
             .problem-nav-card {
                 display: flex;
@@ -405,13 +430,21 @@
         border-radius: var(--radius-lg, 12px);
         box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
         overflow-y: auto;
-        max-height: 780px;
+        height: calc(100vh - 220px);
+        min-height: 600px;
+        max-height: calc(100vh - 220px);
+
+        @media (max-width: 768px) {
+            height: auto;
+            max-height: 500px;
+            min-height: unset;
+        }
 
         .statement-card-inner {
-            padding: 1.5rem;
+            padding: 1.75rem 2rem 4rem 2rem;
             display: flex;
             flex-direction: column;
-            gap: 1.125rem;
+            gap: 1.25rem;
 
             .statement-title-bar {
                 display: flex;
@@ -482,31 +515,34 @@
 
             .statement-body-markdown {
                 font-size: 0.9375rem;
-                line-height: 1.6;
+                line-height: 1.68;
                 color: var(--color-text-main, #374151);
+                padding-bottom: 3.5rem;
 
                 h3 {
                     font-size: 1.05rem;
                     font-weight: 600;
                     color: var(--color-text-main, #111827);
-                    margin: 1.25rem 0 0.5rem 0;
+                    margin: 1.5rem 0 0.5rem 0;
                 }
 
-                p { margin: 0.5rem 0; }
+                p { margin: 0.65rem 0; }
 
                 pre {
-                    background-color: var(--color-bg-subtle, #F9FAFB);
-                    border: 1px solid var(--color-border-subtle, #E5E7EB);
+                    background-color: var(--color-bg-subtle, #F8FAFC);
+                    border: 1px solid var(--color-border-subtle, #E2E8F0);
                     border-radius: var(--radius-md, 8px);
-                    padding: 0.875rem 1rem;
+                    padding: 1.125rem 1.25rem;
                     font-family: var(--font-family-mono, monospace);
                     font-size: 0.8125rem;
+                    line-height: 1.5;
                     overflow-x: auto;
+                    margin: 1rem 0 1.75rem 0;
                 }
 
                 code {
                     font-family: var(--font-family-mono, monospace);
-                    background-color: var(--color-bg-subtle, #F3F4F6);
+                    background-color: var(--color-bg-subtle, #F1F5F9);
                     padding: 0.15rem 0.35rem;
                     border-radius: 4px;
                     font-size: 0.85em;
@@ -524,6 +560,15 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        height: calc(100vh - 220px);
+        min-height: 600px;
+        max-height: calc(100vh - 220px);
+
+        @media (max-width: 1100px) {
+            height: 550px;
+            min-height: 500px;
+            max-height: 600px;
+        }
 
         /* Toolbar */
         .editor-header-bar {
