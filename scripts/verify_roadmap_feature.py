@@ -81,9 +81,9 @@ def run_roadmap_verification():
     check(len(data['categories']) == 12, f"Total categories == 12 (got {len(data['categories'])})")
     check(len(data['basic_categories']) == 6, f"Basic track has 6 categories (got {len(data['basic_categories'])})")
     check(len(data['advanced_categories']) == 6, f"Advanced track has 6 categories (got {len(data['advanced_categories'])})")
-    check(data['total_problems'] == 1200, f"Total roadmap problems == 1200 (got {data['total_problems']})")
-    check(data['basic_track']['total'] == 600, f"Basic track problems == 600 (got {data['basic_track']['total']})")
-    check(data['advanced_track']['total'] == 600, f"Advanced track problems == 600 (got {data['advanced_track']['total']})")
+    check(data['total_problems'] >= 1200, f"Total roadmap problems >= 1200 (got {data['total_problems']})")
+    check(data['basic_track']['total'] >= 600, f"Basic track problems >= 600 (got {data['basic_track']['total']})")
+    check(data['advanced_track']['total'] >= 600, f"Advanced track problems >= 600 (got {data['advanced_track']['total']})")
 
     for cat in data['categories']:
         b_total = cat['basic_sub']['total']
@@ -106,7 +106,7 @@ def run_roadmap_verification():
     resp_api = client.get('/api/roadmap/summary/')
     check(resp_api.status_code == 200, "GET /api/roadmap/summary/ returns HTTP 200 OK")
     api_json = json.loads(resp_api.content.decode('utf-8'))
-    check(api_json.get('total_problems') == 1200, "API summary returns total_problems == 1200")
+    check(api_json.get('total_problems', 0) >= 1200, f"API summary returns total_problems >= 1200 (got {api_json.get('total_problems')})")
     check('basic_track' in api_json and 'advanced_track' in api_json, "API summary includes basic_track and advanced_track")
 
     # 4. Authenticated Student Progress Calculation

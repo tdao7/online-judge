@@ -186,7 +186,7 @@ ROADMAP_CATEGORIES = [
     },
     {
         'step': 10,
-        'slug': 'DS',
+        'slug': 'ds',
         'level': 'advanced',
         'level_label': 'Advanced • Nâng Cao',
         'title': 'Cấu trúc dữ liệu',
@@ -241,7 +241,8 @@ ROADMAP_CATEGORIES = [
 ]
 
 ROADMAP_SLUGS = [c['slug'] for c in ROADMAP_CATEGORIES]
-ROADMAP_BY_SLUG = {c['slug']: c for c in ROADMAP_CATEGORIES}
+ROADMAP_QUERY_SLUGS = list({s.lower() for s in ROADMAP_SLUGS} | {s.upper() for s in ROADMAP_SLUGS})
+ROADMAP_BY_SLUG = {c['slug'].lower(): c for c in ROADMAP_CATEGORIES}
 
 
 def _compute_learner_rank(total_solved, total_problems):
@@ -305,12 +306,12 @@ def build_roadmap_data(user, include_problems=True):
     attempted_ids = set(user_attempted_ids(profile)) if profile is not None else set()
 
     groups = {
-        g.name: g
-        for g in ProblemGroup.objects.filter(name__in=ROADMAP_SLUGS)
+        g.name.lower(): g
+        for g in ProblemGroup.objects.filter(name__in=ROADMAP_QUERY_SLUGS)
     }
 
     raw_problems = (
-        Problem.objects.filter(is_public=True, group__name__in=ROADMAP_SLUGS)
+        Problem.objects.filter(is_public=True, group__name__in=ROADMAP_QUERY_SLUGS)
         .select_related('group')
         .only('id', 'code', 'name', 'points', 'ac_rate', 'user_count', 'group__id', 'group__name', 'group__full_name')
         .order_by('points', 'code')
@@ -318,7 +319,7 @@ def build_roadmap_data(user, include_problems=True):
 
     problems_by_slug = defaultdict(list)
     for prob in raw_problems:
-        problems_by_slug[prob.group.name].append(prob)
+        problems_by_slug[prob.group.name.lower()].append(prob)
 
     categories_data = []
     basic_track_categories = []
@@ -690,7 +691,7 @@ def get_problem_roadmap_context(problem, user):
     """
     if not getattr(problem, 'group', None):
         return None
-    slug = problem.group.name
+    slug = problem.group.name.lower()
     meta = ROADMAP_BY_SLUG.get(slug)
     if not meta:
         return None
