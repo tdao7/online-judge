@@ -17,13 +17,16 @@
             </div>
             <p class="problems-subheading">{{ _('Browse and practice programming problems on VCoder Arena.') }}</p>
         </div>
-        {% if perms.judge.edit_all_problem or perms.judge.edit_public_problem or perms.judge.edit_own_problem %}
-            <div class="problems-admin-actions">
+        <div class="problems-admin-actions" style="display: flex; align-items: center; gap: 8px;">
+            <a href="{{ url('roadmap') }}" class="btn-admin-manage" style="background: #FFF7ED; color: #EA580C; border: 1px solid #FDBA74; font-weight: 700;" title="{{ _('Learning Roadmap (Basic & Advanced)') }}">
+                <i class="fa fa-map-signs"></i> {{ _('Learning Roadmap') }}
+            </a>
+            {% if perms.judge.edit_all_problem or perms.judge.edit_public_problem or perms.judge.edit_own_problem %}
                 <a href="{{ url('admin:judge_problem_changelist') }}" class="btn-admin-manage" title="{{ _('Admin Problem List') }}">
                     <i class="fa fa-sliders"></i> {{ _('Admin') }}
                 </a>
-            </div>
-        {% endif %}
+            {% endif %}
+        </div>
     </div>
 {% endblock %}
 

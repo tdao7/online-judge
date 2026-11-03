@@ -30,7 +30,11 @@
                 {{ _("Train on thousands of algorithmic problems, compete in real-time rated contests, and test your code against a high-performance multi-language judge engine.") }}
             </p>
             <div class="hero-actions-row">
-                <a href="{{ url('problem_list') }}" class="btn-hero-primary" id="btn-hero-browse-problems">
+                <a href="{{ url('roadmap') }}" class="btn-hero-primary" id="btn-hero-roadmap">
+                    <i class="fa fa-map-signs"></i>
+                    <span>{{ _("Learning Roadmap") }}</span>
+                </a>
+                <a href="{{ url('problem_list') }}" class="btn-hero-secondary" id="btn-hero-browse-problems">
                     <i class="fa fa-code"></i>
                     <span>{{ _("Browse Problems") }}</span>
                 </a>
@@ -222,6 +226,73 @@
         <!-- Right Column: Sidebar Widgets -->
         <aside class="dashboard-sidebar-col">
 
+            <!-- Learning Roadmap Progress Widget -->
+            {% if roadmap_summary is defined and roadmap_summary %}
+            <div class="dashboard-card" id="dashboard-roadmap-card">
+                <div class="card-header-bar">
+                    <div class="header-title-wrap">
+                        <i class="fa fa-map-signs"></i>
+                        <h3>{{ _("Learning Roadmap") }}</h3>
+                    </div>
+                    <a href="{{ url('roadmap') }}" class="header-link-action">
+                        <span>12 Chặng</span>
+                        <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="sidebar-roadmap-body">
+                    <div class="rm-widget-rank">
+                        <span class="rm-rank-pill">
+                            <i class="fa {{ roadmap_summary.learner_rank.icon }}"></i>
+                            {{ roadmap_summary.learner_rank.title }}
+                        </span>
+                        <span class="rm-overall-count">
+                            <strong>{{ roadmap_summary.total_solved }}</strong>/{{ roadmap_summary.total_problems }} bài ({{ roadmap_summary.overall_pct }}%)
+                        </span>
+                    </div>
+
+                    <div class="rm-widget-tracks">
+                        <a href="{{ url('roadmap') }}?level=basic" class="rm-track-row">
+                            <div class="rm-track-top">
+                                <span class="rm-track-name">🌱 Level Basic (6 Chặng Cơ Bản)</span>
+                                <span class="rm-track-stat">{{ roadmap_summary.basic_track.solved }}/{{ roadmap_summary.basic_track.total }} ({{ roadmap_summary.basic_track.pct }}%)</span>
+                            </div>
+                            <div class="rm-track-bar">
+                                <div class="rm-track-fill fill-basic" style="width: {{ [roadmap_summary.basic_track.pct, 100]|min }}%;"></div>
+                            </div>
+                        </a>
+
+                        <a href="{{ url('roadmap') }}?level=advanced" class="rm-track-row">
+                            <div class="rm-track-top">
+                                <span class="rm-track-name">🚀 Level Advanced (6 Chặng Nâng Cao)</span>
+                                <span class="rm-track-stat">{{ roadmap_summary.advanced_track.solved }}/{{ roadmap_summary.advanced_track.total }} ({{ roadmap_summary.advanced_track.pct }}%)</span>
+                            </div>
+                            <div class="rm-track-bar">
+                                <div class="rm-track-fill fill-advanced" style="width: {{ [roadmap_summary.advanced_track.pct, 100]|min }}%;"></div>
+                            </div>
+                        </a>
+                    </div>
+
+                    {% if roadmap_summary.global_next_problem %}
+                        <div class="rm-widget-next">
+                            <div class="rm-next-lbl">Đề xuất luyện tập tiếp theo:</div>
+                            <div class="rm-next-title">
+                                <span class="rm-next-step">Chặng {{ roadmap_summary.global_next_problem.category_step }}</span>
+                                <a href="{{ roadmap_summary.global_next_problem.url }}">{{ roadmap_summary.global_next_problem.name }}</a>
+                            </div>
+                            <div class="rm-next-btns">
+                                <a href="{{ roadmap_summary.global_next_problem.url }}" class="btn-rm-widget-play">
+                                    <i class="fa fa-play-circle"></i> Luyện tập ngay
+                                </a>
+                                <a href="{{ url('roadmap') }}" class="btn-rm-widget-map">
+                                    Sơ đồ lộ trình &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Active / Upcoming Contests Widget -->
             <div class="dashboard-card" id="dashboard-contests-card">
                 <div class="card-header-bar">
@@ -286,12 +357,18 @@
                             <img src="{{ gravatar(prof, 36) }}" class="leader-avatar" alt="{{ prof.user.username }}">
                             <div class="leader-info">
                                 <a href="{{ url('user_page', prof.user.username) }}" class="leader-username">
-                                    {{ prof.user.username }}
+                                    {{ prof.display_name }}
                                 </a>
-                                <span class="leader-rating">{{ _("Rating") }}: <strong>{{ prof.rating }}</strong></span>
+                                <span class="leader-rating">
+                                    {% if prof.rating is not none %}
+                                        {{ _("Rating") }}: <strong>{{ prof.rating }}</strong>
+                                    {% else %}
+                                        {{ _("Solved") }}: <strong>{{ prof.problem_count }}</strong> {{ _("problems") }}
+                                    {% endif %}
+                                </span>
                             </div>
                             <div class="leader-solved">
-                                <span>{{ prof.problem_count }}</span> <small style="font-size: 0.72rem; color: #64748B;">pts</small>
+                                <span>{{ prof.points|round|int }}</span> <small style="font-size: 0.72rem; color: #64748B;">pts</small>
                             </div>
                         </div>
                     {% else %}
@@ -309,6 +386,10 @@
                         <i class="fa fa-tags"></i>
                         <h3>{{ _("Problem Topics") }}</h3>
                     </div>
+                    <a href="{{ url('roadmap') }}" class="header-link-action">
+                        <span>{{ _("Roadmap") }}</span>
+                        <i class="fa fa-arrow-right"></i>
+                    </a>
                 </div>
                 <div class="topic-tags-grid">
                     <a href="{{ url('problem_list') }}?category=dp" class="topic-tag-chip">

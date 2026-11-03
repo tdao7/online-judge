@@ -3,8 +3,22 @@
         <!-- Breadcrumb Navigation -->
         <nav class="problem-breadcrumb workspace-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
             <a href="{{ url('problem_list') }}" class="breadcrumb-link">{{ _('Problems') }}</a>
+            {% if roadmap_context is defined and roadmap_context %}
+                <span class="breadcrumb-sep"><i class="fa fa-angle-right" aria-hidden="true"></i></span>
+                <a href="{{ roadmap_context.roadmap_url }}" class="breadcrumb-link" title="Lộ trình Chặng {{ roadmap_context.step }}: {{ roadmap_context.category_title }}">
+                    <i class="fa fa-map-signs" aria-hidden="true"></i> Chặng {{ roadmap_context.step }}: {{ roadmap_context.category_title }} ({{ roadmap_context.sub_level_label }})
+                </a>
+            {% endif %}
             <span class="breadcrumb-sep"><i class="fa fa-angle-right" aria-hidden="true"></i></span>
             <span class="breadcrumb-current">{{ title }}</span>
+            {% if roadmap_context is defined and roadmap_context and roadmap_context.next_problem %}
+                <a href="{{ roadmap_context.next_problem.url }}"
+                   class="breadcrumb-link"
+                   style="margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FFF7ED; border: 1px solid #FDBA74; color: #EA580C; font-size: 11.5px; font-weight: 700; text-decoration: none;"
+                   title="Bài tiếp theo trong chuyên đề: {{ roadmap_context.next_problem.name }}">
+                    Bài kế: {{ roadmap_context.next_problem.code|upper }} &rarr;
+                </a>
+            {% endif %}
         </nav>
 
         <!-- Problem Title & Bookmark -->

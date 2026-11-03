@@ -50,9 +50,9 @@ class PostList(ListView):
                 context['has_clarifications'] = clarifications.count() > 0
                 context['clarifications'] = clarifications.order_by('-date')
 
-        context['user_count'] = Profile.objects.count
+        context['user_count'] = Profile.objects.filter(is_unlisted=False).count
         context['problem_count'] = Problem.get_public_problems().count
-        context['submission_count'] = lambda: Submission.objects.aggregate(max_id=Max('id'))['max_id'] or 0
+        context['submission_count'] = Submission.objects.count
         context['language_count'] = Language.objects.count
 
         context['post_comment_counts'] = {
@@ -93,10 +93,12 @@ class PostList(ListView):
                               .select_related('user__user', 'problem', 'language')[:8]
         )
         context['top_contenders'] = (
-            Profile.objects.filter(is_unlisted=False, rating__isnull=False)
-                           .order_by('-rating')
+            Profile.objects.filter(is_unlisted=False, points__gt=0)
+                           .order_by('-points', '-problem_count')
                            .select_related('user')[:5]
         )
+        from judge.views.roadmap import build_roadmap_data
+        context['roadmap_summary'] = build_roadmap_data(self.request.user, include_problems=False)
         return context
 
 

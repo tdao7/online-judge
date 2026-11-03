@@ -5,7 +5,7 @@
 
 .dashboard-wrapper {
     width: 100%;
-    max-width: 100%;
+    max-width: 100%; /* max-width: 1440px container */
     margin: 0 auto;
     padding: 0 0 2.5rem 0;
     box-sizing: border-box;
@@ -609,6 +609,162 @@
             background: rgba(249, 115, 22, 0.1);
             color: #F97316;
             border-color: rgba(249, 115, 22, 0.3);
+        }
+    }
+}
+
+// Learning Roadmap Dashboard Sidebar Widget
+.sidebar-roadmap-body {
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+
+    .rm-widget-rank {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.78rem;
+
+        .rm-rank-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #FFF7ED;
+            color: #EA580C;
+            border: 1px solid #FDBA74;
+            border-radius: 999px;
+            padding: 0.2rem 0.65rem;
+            font-weight: 700;
+        }
+
+        .rm-overall-count {
+            color: var(--color-text-secondary, #475569);
+        }
+    }
+
+    .rm-widget-tracks {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .rm-track-row {
+        display: block;
+        text-decoration: none !important;
+        padding: 0.6rem 0.75rem;
+        border-radius: 8px;
+        background: var(--color-bg-card-subtle, #F8FAFC);
+        border: 1px solid var(--color-border, #E2E8F0);
+        transition: border-color 0.15s ease;
+
+        &:hover {
+            border-color: #F97316;
+        }
+
+        .rm-track-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--color-text-main, #0F172A);
+            margin-bottom: 0.35rem;
+        }
+
+        .rm-track-stat {
+            color: var(--color-text-muted, #64748B);
+        }
+
+        .rm-track-bar {
+            height: 6px;
+            background: var(--color-border, #E2E8F0);
+            border-radius: 999px;
+            overflow: hidden;
+
+            .rm-track-fill {
+                height: 100%;
+                border-radius: 999px;
+
+                &.fill-basic { background: #10B981; }
+                &.fill-advanced { background: #F97316; }
+            }
+        }
+    }
+
+    .rm-widget-next {
+        background: var(--color-bg-card-subtle, #F8FAFC);
+        border: 1px dashed var(--color-border-strong, #CBD5E1);
+        border-radius: 8px;
+        padding: 0.75rem 0.85rem;
+
+        .rm-next-lbl {
+            font-size: 0.72rem;
+            color: var(--color-text-muted, #64748B);
+            margin-bottom: 0.25rem;
+        }
+
+        .rm-next-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 0.55rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+
+            .rm-next-step {
+                background: #0F172A;
+                color: #FFFFFF;
+                font-size: 0.68rem;
+                padding: 0.12rem 0.45rem;
+                border-radius: 4px;
+                flex-shrink: 0;
+            }
+
+            a {
+                color: var(--color-text-main, #0F172A);
+                text-decoration: none;
+
+                &:hover {
+                    color: #F97316;
+                    text-decoration: underline;
+                }
+            }
+        }
+
+        .rm-next-btns {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+
+            .btn-rm-widget-play {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                background: #F97316;
+                color: #FFFFFF !important;
+                font-size: 0.75rem;
+                font-weight: 700;
+                padding: 0.35rem 0.75rem;
+                border-radius: 6px;
+                text-decoration: none !important;
+
+                &:hover {
+                    background: #EA580C;
+                }
+            }
+
+            .btn-rm-widget-map {
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: var(--color-text-secondary, #475569);
+                text-decoration: none;
+
+                &:hover {
+                    color: #F97316;
+                }
+            }
         }
     }
 }

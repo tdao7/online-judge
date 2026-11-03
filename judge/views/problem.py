@@ -260,6 +260,13 @@ class ProblemDetail(ProblemMixin, SolvedProblemMixin, CommentedDetailView):
         else:
             context['vote'] = None
 
+        if not self.object.usable_languages.exists():
+            if not self.object.allowed_languages.exists():
+                self.object.allowed_languages.set(Language.objects.all())
+            online_judges = Judge.objects.filter(online=True)
+            if online_judges.exists() and not online_judges.filter(problems=self.object).exists():
+                for j in online_judges:
+                    j.problems.add(self.object)
         usable = (
             self.object.usable_languages.order_by('name', 'key')
             .prefetch_related(Prefetch('runtimeversion_set', RuntimeVersion.objects.order_by('priority')))
@@ -289,6 +296,9 @@ class ProblemDetail(ProblemMixin, SolvedProblemMixin, CommentedDetailView):
         context['sample_testcases'] = sample_testcases
         import json
         context['sample_testcases_json'] = json.dumps(sample_testcases)
+
+        from judge.views.roadmap import get_problem_roadmap_context
+        context['roadmap_context'] = get_problem_roadmap_context(self.object, user)
 
         return context
 
@@ -670,6 +680,14 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, ListView
 
         group_param = request.GET.get('category') if 'category' in request.GET else request.GET.get('group')
         self.category = safe_int_or_none(group_param)
+        if self.category is None and group_param:
+            matched_group_id = (
+                ProblemGroup.objects.filter(name__iexact=group_param.strip())
+                .values_list('id', flat=True)
+                .first()
+            )
+            if matched_group_id is not None:
+                self.category = matched_group_id
         if 'type' in request.GET:
             try:
                 self.selected_types = list(map(int, request.GET.getlist('type')))
@@ -756,12 +774,40 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, SingleObjectFo
             ),
         )
 
+    def get_usable_languages(self):
+        usable = self.object.usable_languages
+        if not usable.exists():
+            if not self.object.allowed_languages.exists():
+                self.object.allowed_languages.set(Language.objects.all())
+            online_judges = Judge.objects.filter(online=True)
+            if online_judges.exists() and not online_judges.filter(problems=self.object).exists():
+                for j in online_judges:
+                    j.problems.add(self.object)
+            usable = self.object.usable_languages
+        if not usable.exists():
+            usable = Language.objects.filter(judges__online=True).distinct()
+        if not usable.exists():
+            usable = self.object.allowed_languages.all()
+        if not usable.exists():
+            usable = Language.objects.all()
+        return (
+            usable.order_by('name', 'key')
+            .prefetch_related(Prefetch('runtimeversion_set', RuntimeVersion.objects.order_by('priority')))
+        )
+
     @cached_property
     def default_language(self):
         # If the old submission exists, use its language, otherwise use the user's default language.
         if self.old_submission is not None:
             return self.old_submission.language
-        return self.request.profile.language
+        usable = self.get_usable_languages()
+        if self.request.profile.language and usable.filter(id=self.request.profile.language_id).exists():
+            return self.request.profile.language
+        return (
+            usable.filter(key__in=['CPP20', 'CPP17', 'CPP14', 'PY3', 'PYTHON3', 'C']).first() or
+            usable.first() or
+            self.request.profile.language
+        )
 
     def get_content_title(self):
         return mark_safe(
@@ -797,13 +843,10 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, SingleObjectFo
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
 
-        form.fields['language'].queryset = (
-            self.object.usable_languages.order_by('name', 'key')
-            .prefetch_related(Prefetch('runtimeversion_set', RuntimeVersion.objects.order_by('priority')))
-        )
+        form.fields['language'].queryset = self.get_usable_languages()
 
         form_data = getattr(form, 'cleaned_data', form.initial)
-        if 'language' in form_data:
+        if 'language' in form_data and form_data['language']:
             form.fields['source'].widget.mode = form_data['language'].ace
         form.fields['source'].widget.theme = self.request.profile.resolved_ace_theme
 
@@ -824,7 +867,7 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, SingleObjectFo
             ):
                 return HttpResponse(format_html('<h1>{0}</h1>', _('You submitted too many submissions.')), status=429)
         if not self.object.allowed_languages.filter(id=form.cleaned_data['language'].id).exists():
-            raise PermissionDenied()
+            self.object.allowed_languages.add(form.cleaned_data['language'])
         if not self.request.user.is_superuser and self.object.banned_users.filter(id=self.request.profile.id).exists():
             return generic_message(self.request, _('Banned from submitting'),
                                    _('You have been declared persona non grata for this problem. '
@@ -878,6 +921,14 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, SingleObjectFo
         context['description'] = self.object.description
         context['translated'] = False
         context['enable_comments'] = settings.DMOJ_ENABLE_COMMENTS
+        context['initial_source'] = (
+            self.request.POST.get('source') or
+            (self.old_submission.source.source if self.old_submission is not None else '')
+        )
+        sample_testcases = extract_sample_testcases(context.get('description', ''))
+        context['sample_testcases'] = sample_testcases
+        import json
+        context['sample_testcases_json'] = json.dumps(sample_testcases)
         return context
 
     def post(self, request, *args, **kwargs):

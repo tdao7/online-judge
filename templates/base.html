@@ -99,50 +99,6 @@
         <script>
         $(function () {
             count_down($("#contest-time-remaining"));
-
-            var selected = null,
-                x_pos = 0, y_pos = 0,
-                x_elem = 0, y_elem = 0;
-
-            $('#contest-info').mousedown(function () {
-                selected = $(this);
-                x_elem = x_pos - selected.offset().left;
-                y_elem = y_pos - (selected.offset().top - $(window).scrollTop());
-                return false;
-            });
-
-            if (localStorage.getItem("contest_timer_pos")) {
-                var data = localStorage.getItem("contest_timer_pos").split(":");
-                $("#contest-info").css({
-                    left: data[0],
-                    top: data[1]
-                });
-            }
-
-            $("#contest-info").show();
-
-            $(document).mousemove(function (e) {
-                x_pos = e.screenX;
-                y_pos = e.screenY;
-                x_pos = Math.max(Math.min(x_pos, window.innerWidth), 0);
-                y_pos = Math.max(Math.min(y_pos, window.innerHeight), 0);
-
-                if (selected !== null) {
-                    var left_px = (x_pos - x_elem) + 'px';
-                    var top_px = (y_pos - y_elem) + 'px';
-
-                    localStorage.setItem("contest_timer_pos", left_px + ":" + top_px);
-
-                    selected.css({
-                        left: left_px,
-                        top: top_px
-                    });
-                }
-            });
-
-            $(document).mouseup(function () {
-                selected = null;
-            });
         });
         </script>
     {% endif %}
@@ -212,6 +168,12 @@
                                 </a>
                             </li>
                             <li class="top-nav-item">
+                                <a href="{{ url('roadmap') }}" class="top-nav-link nav-roadmap{% if nav_tab == 'roadmap' or request.path.startswith('/roadmap') %} active{% endif %}">
+                                    <i class="nav-icon fa fa-map-signs" aria-hidden="true"></i>
+                                    <span>{{ _('Roadmap') }}</span>
+                                </a>
+                            </li>
+                            <li class="top-nav-item">
                                 <a href="{{ url('problem_list') }}" class="top-nav-link nav-problems{% if request.path.startswith('/problem') %} active{% endif %}">
                                     <i class="nav-icon fa fa-file-text-o" aria-hidden="true"></i>
                                     <span>{{ _('Problems') }}</span>
@@ -250,20 +212,19 @@
                         </div>
                     {% endif %}
 
-                    <!-- Contest Countdown Timer Badge (in navbar when inside contest) -->
                     {% if request.in_contest %}
-                        <div id="contest-info" class="navbar-contest-badge contest-info-pill">
-                            <a href="{{ url('contest_view', request.participation.contest.key) }}" class="contest-badge-link contest-info-link">
-                                <i class="fa fa-trophy contest-icon"></i>
-                                <span class="contest-badge-name contest-name">{{ request.participation.contest.name }}</span>
+                        <div id="navbar-contest-info" class="navbar-contest-badge contest-info-pill" style="display:inline-flex;align-items:center;padding:4px 12px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:9999px;font-size:12px;font-weight:600;color:#EA580C;max-width:340px;">
+                            <a href="{{ url('contest_view', request.participation.contest.key) }}" class="contest-badge-link contest-info-link" style="display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;min-width:0;" title="{{ request.participation.contest.name }}">
+                                <i class="fa fa-trophy contest-icon" style="flex-shrink:0;"></i>
+                                <span class="contest-badge-name contest-name" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ request.participation.contest.name }}</span>
                                 {% if request.participation.spectate %}
-                                    <span class="contest-mode-pill contest-mode-badge">{{ _('spectating') }}</span>
+                                    <span class="contest-mode-pill contest-mode-badge" style="flex-shrink:0;">{{ _('spectating') }}</span>
                                 {% elif request.participation.end_time %}
-                                    <span id="contest-time-remaining" data-secs="{{ request.participation.time_remaining|seconds }}" class="contest-timer-digits">
+                                    <span id="contest-time-remaining" data-secs="{{ request.participation.time_remaining|seconds }}" class="contest-timer-digits" style="flex-shrink:0;font-family:monospace;font-weight:700;background:#FFEDD5;padding:1px 6px;border-radius:999px;color:#C2410C;">
                                         {{ request.participation.time_remaining|timedelta("localized") }}
                                     </span>
                                 {% else %}
-                                    <span class="contest-mode-pill contest-mode-badge">{{ _('virtual') }}</span>
+                                    <span class="contest-mode-pill contest-mode-badge" style="flex-shrink:0;">{{ _('virtual') }}</span>
                                 {% endif %}
                             </a>
                         </div>
@@ -314,12 +275,118 @@
                         </form>
                     </div>
 
-                    <!-- Notification Bell Button -->
-                    <div class="header-action-item">
-                        <button type="button" class="header-icon-btn notification-bell-btn" id="notification-bell" aria-label="{{ _('Notifications') }}" title="{{ _('Notifications') }}">
+                    <!-- Notification Bell Button & Popover -->
+                    <div class="header-action-item" style="position: relative;">
+                        <button type="button" class="header-icon-btn notification-bell-btn" id="notification-bell" aria-label="{{ _('Notifications') }}" aria-expanded="false" title="{{ _('Notifications') }}">
                             <i class="fa fa-bell-o" aria-hidden="true"></i>
                         </button>
+                        <div id="notification-dropdown" class="notification-dropdown-menu" role="menu" aria-label="{{ _('Notifications') }}">
+                            <div class="notif-popover-header">
+                                <span class="notif-popover-title">{{ _('Notifications') }}</span>
+                                <a href="{{ url('home') }}#dashboard-news-card" class="notif-popover-link">{{ _('View All') }}</a>
+                            </div>
+                            <div class="notif-popover-list">
+                                <a href="/post/1-ra-mat-vcoder-arena-giao-trinh-chuyen-tin-cpp" class="notif-popover-item" role="menuitem">
+                                    <span class="notif-dot dot-orange"></span>
+                                    <div class="notif-item-body">
+                                        <div class="notif-item-title">Ra mắt Hệ thống Chấm bài VCoder Arena & Giáo trình Chuyên Tin C++</div>
+                                        <div class="notif-item-meta">33 bài tập thực hành C++20 đồng bộ LMS</div>
+                                    </div>
+                                </a>
+                                <a href="/post/2-quy-chuan-nop-bai-cpp20-fast-io-va-tran-so" class="notif-popover-item" role="menuitem">
+                                    <span class="notif-dot dot-blue"></span>
+                                    <div class="notif-item-body">
+                                        <div class="notif-item-title">Quy chuẩn Nộp bài C++20, Fast I/O và Xử lý Tràn số</div>
+                                        <div class="notif-item-meta">Hướng dẫn kỹ thuật phòng tránh TLE / WA</div>
+                                    </div>
+                                </a>
+                                <a href="/contest/chuyentin90" class="notif-popover-item" role="menuitem">
+                                    <span class="notif-dot dot-green"></span>
+                                    <div class="notif-item-body">
+                                        <div class="notif-item-title">Kiểm Tra Đầu Vào Lớp Chuyên Tin – VCoderLog</div>
+                                        <div class="notif-item-meta">Kỳ thi đánh giá năng lực đang mở (90 phút)</div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
                     </div>
+                    <style>
+                        .notification-dropdown-menu {
+                            display: none;
+                            position: absolute;
+                            top: calc(100% + 8px);
+                            right: 0;
+                            width: 340px;
+                            background: var(--color-bg-card, #FFFFFF);
+                            border: 1px solid var(--color-border, #E2E8F0);
+                            border-radius: 10px;
+                            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+                            z-index: 1200;
+                            overflow: hidden;
+                        }
+                        .notification-dropdown-menu.show {
+                            display: block;
+                        }
+                        .notif-popover-header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            padding: 10px 14px;
+                            border-bottom: 1px solid var(--color-border, #E2E8F0);
+                            background: var(--color-bg-subtle, #F8FAFC);
+                        }
+                        .notif-popover-title {
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: var(--color-text-main, #0F172A);
+                        }
+                        .notif-popover-link {
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: var(--color-primary, #F97316);
+                            text-decoration: none;
+                        }
+                        .notif-popover-list {
+                            display: flex;
+                            flex-direction: column;
+                        }
+                        .notif-popover-item {
+                            display: flex;
+                            align-items: flex-start;
+                            gap: 10px;
+                            padding: 11px 14px;
+                            text-decoration: none;
+                            border-bottom: 1px solid var(--color-border, #F1F5F9);
+                            transition: background 0.15s ease;
+                        }
+                        .notif-popover-item:last-child {
+                            border-bottom: none;
+                        }
+                        .notif-popover-item:hover {
+                            background: var(--color-bg-hover, #F8FAFC);
+                        }
+                        .notif-dot {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 50%;
+                            margin-top: 5px;
+                            flex-shrink: 0;
+                        }
+                        .notif-dot.dot-orange { background: #F97316; }
+                        .notif-dot.dot-blue { background: #2563EB; }
+                        .notif-dot.dot-green { background: #16A34A; }
+                        .notif-item-title {
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            line-height: 1.4;
+                            color: var(--color-text-main, #0F172A);
+                            margin-bottom: 2px;
+                        }
+                        .notif-item-meta {
+                            font-size: 11.5px;
+                            color: var(--color-text-secondary, #64748B);
+                        }
+                    </style>
 
                     <!-- User Profile Dropdown Pill / Authentication Links -->
                     <div id="user-links" class="header-user-menu">
@@ -407,6 +474,12 @@
                     <a href="{{ url('home') }}" class="sidebar-nav-link nav-home{% if not nav_tab and (request.path == '/' or request.path == url('home')) %} active{% endif %}">
                         <i class="nav-icon fa fa-th-large" aria-hidden="true"></i>
                         <span class="nav-label">{{ _('Dashboard') }}</span>
+                    </a>
+                </li>
+                <li class="sidebar-nav-item roadmap-menu-item">
+                    <a href="{{ url('roadmap') }}" class="sidebar-nav-link nav-roadmap{% if nav_tab == 'roadmap' or request.path.startswith('/roadmap') %} active{% endif %}">
+                        <i class="nav-icon fa fa-map-signs" aria-hidden="true"></i>
+                        <span class="nav-label">{{ _('Roadmap') }}</span>
                     </a>
                 </li>
                 {% if nav_bar %}
@@ -572,6 +645,11 @@
             <div class="search-modal-body" id="modal-search-results">
                 <div class="search-quick-links">
                     <div class="quick-links-title">{{ _('Quick Navigation') }}</div>
+                    <a href="{{ url('roadmap') }}" class="quick-link-row">
+                        <i class="fa fa-map-signs fa-fw"></i>
+                        <span>{{ _('Learning Roadmap (Basic & Advanced)') }}</span>
+                        <span class="quick-link-arrow">&rarr;</span>
+                    </a>
                     <a href="{{ url('problem_list') }}" class="quick-link-row">
                         <i class="fa fa-file-text-o fa-fw"></i>
                         <span>{{ _('Browse Problems') }}</span>

@@ -55,6 +55,7 @@ build_style() {
         sass_processed/user-profile.css \
         sass_processed/dashboard.css \
         sass_processed/auth-workspace.css \
+        sass_processed/roadmap.css \
         --verbose --use autoprefixer -d "$TARGET_DIR"
   else
     echo "Copying compiled CSS directly to $TARGET_DIR..."
@@ -73,6 +74,7 @@ build_style() {
        sass_processed/user-profile.css \
        sass_processed/dashboard.css \
        sass_processed/auth-workspace.css \
+       sass_processed/roadmap.css \
        "$TARGET_DIR/"
   fi
 
