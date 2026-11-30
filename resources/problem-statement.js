@@ -199,6 +199,23 @@
             $(this).addClass('active');
             $('#panel-statement').hide();
             $('#panel-comments').show();
+            // Trigger Ace editor resize and initialize semantic dropdowns if needed
+            setTimeout(function () {
+                if (window.ace) {
+                    $('#panel-comments .martor-field').each(function () {
+                        var id = $(this).attr('id');
+                        if (id) {
+                            try {
+                                var ed = ace.edit(id);
+                                if (ed) ed.resize();
+                            } catch (e) {}
+                        }
+                    });
+                }
+                if (window.jQuery && typeof $.fn.dropdown === 'function') {
+                    $('#panel-comments .ui.dropdown').dropdown();
+                }
+            }, 60);
         });
 
         $('#btn-close-comments').on('click', function () {

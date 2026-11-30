@@ -507,6 +507,7 @@ body.is-resizing-split {
 .statement-comments-drawer {
   flex: 1 1 auto;
   overflow-y: auto;
+  padding: 0 4px;
 
   .comments-drawer-header {
     display: flex;
@@ -535,6 +536,162 @@ body.is-resizing-split {
       }
     }
   }
+
+  // Martor Markdown Editor styling inside Drawer
+  .comment-area {
+    h2 {
+      display: none; // Already have Community Discussion header
+    }
+
+    .no-comments-message {
+      margin: 10px 0 20px 0;
+      color: var(--color-text-muted, #6B7280);
+      font-style: italic;
+    }
+
+    .comment-submit {
+      padding: 0;
+      width: 100%;
+    }
+
+    .comment-edit-form {
+      min-width: 0 !important;
+      width: 100% !important;
+    }
+
+    .main-martor {
+      overflow: visible !important;
+      border: 1px solid var(--color-border, #E5E7EB);
+      border-radius: var(--radius-md, 8px);
+      background-color: var(--color-bg-card, #FFFFFF);
+    }
+
+    .section-martor {
+      overflow: visible !important;
+
+      .tab-martor-menu {
+        margin: 0;
+        background-color: var(--color-bg-card-subtle, #F9FAFB);
+        border-bottom: 1px solid var(--color-border, #E5E7EB);
+        border-top-left-radius: var(--radius-md, 8px);
+        border-top-right-radius: var(--radius-md, 8px);
+        display: flex;
+        align-items: center;
+
+        .item {
+          padding: 8px 14px;
+          font-size: 13px;
+          color: var(--color-text-secondary, #4B5563);
+          border-radius: 0;
+          text-decoration: none;
+          cursor: pointer;
+
+          &.active {
+            background-color: #FFFFFF;
+            color: var(--color-primary, #F97316);
+            font-weight: 600;
+            border-bottom: 2px solid var(--color-primary, #F97316);
+          }
+        }
+      }
+
+      .martor-toolbar {
+        overflow-y: visible !important;
+        overflow-x: auto;
+        padding: 4px 8px !important;
+        margin-left: auto;
+
+        .ui.buttons .button,
+        .ui.button {
+          padding: 6px 8px;
+          color: var(--color-text-secondary, #4B5563);
+          background: transparent;
+          border-radius: 4px;
+          font-size: 13px;
+
+          &:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+            color: var(--color-primary, #F97316);
+          }
+        }
+
+        .ui.dropdown {
+          position: relative;
+          cursor: pointer;
+
+          .menu {
+            position: absolute !important;
+            top: 100% !important;
+            left: 0 !important;
+            z-index: 1000 !important;
+            background: #FFFFFF !important;
+            border: 1px solid var(--color-border, #E5E7EB) !important;
+            border-radius: var(--radius-md, 8px) !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+            min-width: 190px !important;
+            padding: 4px !important;
+
+            &:not(.visible):not(.active) {
+              display: none !important;
+            }
+
+            &.visible,
+            &.active {
+              display: block !important;
+            }
+
+            .item {
+              padding: 6px 12px !important;
+              font-size: 13px !important;
+              color: var(--color-text-main, #111827) !important;
+              border-radius: 4px !important;
+              cursor: pointer !important;
+              white-space: nowrap !important;
+
+              &:hover {
+                background-color: var(--color-primary-soft, #FFF7ED) !important;
+                color: var(--color-primary, #F97316) !important;
+              }
+            }
+          }
+        }
+      }
+
+      .martor-field {
+        height: 220px !important;
+        min-height: 150px !important;
+      }
+
+      .martor-preview {
+        padding: 14px;
+        min-height: 200px;
+        background-color: #FFFFFF;
+      }
+    }
+
+    // Submit button
+    input[type="submit"],
+    .button[type="submit"] {
+      background-color: var(--color-primary, #F97316) !important;
+      color: #FFFFFF !important;
+      border: none !important;
+      padding: 8px 18px !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      border-radius: var(--radius-md, 6px) !important;
+      cursor: pointer !important;
+      transition: background-color 0.15s ease !important;
+
+      &:hover {
+        background-color: var(--color-primary-hover, #EA580C) !important;
+      }
+
+      &.disabled, &:disabled {
+        opacity: 0.5 !important;
+        cursor: not-allowed !important;
+      }
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -560,6 +717,20 @@ body.is-resizing-split {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .draft-indicator {
+    font-size: 0.75rem;
+    color: var(--color-text-muted, #6B7280);
+    margin-right: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+
+    &.saving {
+      color: var(--color-warning, #F59E0B);
+    }
   }
 }
 
@@ -798,6 +969,11 @@ body.is-resizing-split {
     display: flex;
     align-items: center;
     gap: 0.375rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    padding: 3px;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 
     .draft-indicator {
       font-size: 0.75rem;
@@ -840,10 +1016,13 @@ body.is-resizing-split {
     flex-direction: column;
   }
 
-  .django-ace-widget {
+  .django-ace-widget,
+  .ace-workspace-editor,
+  #ace_source {
     width: 100% !important;
     height: 100% !important;
     flex: 1;
+    position: relative;
     font-family: var(--font-mono, "SF Mono", "Fira Code", monospace) !important;
     font-size: 14px !important;
 
@@ -1266,15 +1445,45 @@ body.is-resizing-split {
   .statement-pane {
     flex: none;
     width: 100% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
     border-right: none;
     border-bottom: 1px solid var(--color-border, #E5E7EB);
     padding: 16px;
+    overflow-x: auto;
+
+    pre,
+    table {
+      max-width: 100%;
+      overflow-x: auto;
+    }
   }
 
   .editor-pane {
     flex: none;
     width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: visible;
+  }
+
+  .editor-action-toolbar {
+    height: auto;
+    min-height: 48px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .toolbar-left,
+    .toolbar-right {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+  }
+
+  .ace-editor-card {
+    min-height: 360px;
+    height: 360px;
   }
 }
 
@@ -1283,5 +1492,23 @@ body.is-resizing-split {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .editor-action-toolbar {
+    .draft-indicator {
+      display: none;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .btn {
+      padding: 6px 10px;
+      font-size: 13px;
+      min-height: 38px;
+    }
   }
 }

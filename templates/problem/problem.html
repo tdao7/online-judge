@@ -3,13 +3,16 @@
 {% block media %}
     {{ super() }}
     <link rel="stylesheet" type="text/css" href="{{ static('problem-workspace.css') }}">
-    {% if editorial and editorial.is_accessible_by(request.user) and not request.in_contest %}
+    {% if enable_comments %}
         {% include "comments/media-css.html" %}
     {% endif %}
 {% endblock %}
 
 {% block js_media %}
     {{ super() }}
+    {% if enable_comments %}
+        {% include "comments/media-js.html" %}
+    {% endif %}
     <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
     <script>
         window.problemSamples = {{ sample_testcases_json|default('[]')|safe }};
@@ -27,9 +30,6 @@
     </script>
     <script src="{{ static('problem-statement.js') }}"></script>
     <script src="{{ static('problem-workspace.js') }}"></script>
-    {% if enable_comments %}
-        {% include "comments/media-js.html" %}
-    {% endif %}
 {% endblock %}
 
 {% block title_row %}{# Overridden for modern workspace header #}{% endblock %}
