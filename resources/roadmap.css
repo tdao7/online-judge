@@ -1343,10 +1343,12 @@
   color: var(--color-text-muted);
   font-weight: 700;
 }
-.roadmap-problems-table .col-code { width: 118px; }
+.roadmap-problems-table .col-code { width: 124px; overflow-wrap: anywhere; word-break: break-word; }
 .roadmap-problems-table .col-sublevel { width: 118px; white-space: nowrap; }
 .roadmap-problems-table .col-pts { width: 155px; white-space: nowrap; }
-.roadmap-problems-table .col-action { width: 108px; text-align: right; }
+.roadmap-problems-table .col-action { width: 122px; text-align: right; white-space: nowrap; }
+.roadmap-problems-table .prob-code-link { overflow-wrap: anywhere; word-break: break-word; }
+.roadmap-problems-table .btn-prob-solve { white-space: nowrap; }
 
 .row-status-dot {
   display: inline-flex;
@@ -1548,6 +1550,7 @@ tr.roadmap-problem-row:hover .btn-prob-solve,
 .ralb-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.6rem;
   flex-shrink: 0;
 }
@@ -1600,7 +1603,17 @@ tr.roadmap-problem-row:hover .btn-prob-solve,
     align-items: stretch;
   }
   .ralb-actions {
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ralb-btn {
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  .roadmap-problems-table .col-code {
+    width: auto;
+    max-width: 110px;
   }
 }
 
