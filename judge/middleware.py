@@ -103,6 +103,8 @@ class APIMiddleware(object):
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith('/arena/api/payments/sepay/webhook/'):
+            return self.get_response(request)
         full_token = request.headers.get('authorization', '')
         if not full_token:
             return self.get_response(request)
