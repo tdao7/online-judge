@@ -10,7 +10,7 @@
             <span>{{ t('ĐỒNG HÀNH CÙNG CỘNG ĐỒNG THUẬT TOÁN', 'SUPPORT THE ALGORITHM COMMUNITY') }}</span>
         </div>
         <h1>{{ t('Chung tay duy trì máy chủ — Kiến tạo sân chơi thuật toán cho các bạn trẻ', 'Help Keep Our Servers Running — Build a Free Coding Arena for Young Learners') }}</h1>
-        <p>{{ t('VCoderLog Arena vận hành cụm máy chấm hỗ trợ 61 ngôn ngữ lập trình chạy 24/7. Toàn bộ kho bài tập vẫn miễn phí mãi mãi. Một khoản ủng hộ nhỏ giúp duy trì hệ thống ổn định, và như lời cảm ơn, bạn sẽ được mở khóa trọn bộ 12 chặng Roadmap Nâng cao, AI Sensei hạn mức cao và huy hiệu đồng hành độc quyền.', 'VCoderLog Arena runs a 61-language judging cluster 24/7. Every problem stays free forever. A small contribution helps sustain our infrastructure — as a thank-you, we unlock the curated 12-stage Advanced Roadmap, higher AI Sensei quotas, and an exclusive supporter badge.') }}</p>
+        <p>{{ t('VCoderLog Arena vận hành cụm máy chấm hỗ trợ 61 ngôn ngữ lập trình chạy 24/7. Toàn bộ kho bài tập vẫn miễn phí mãi mãi. Một khoản ủng hộ nhỏ giúp duy trì hệ thống ổn định, và như lời cảm ơn, bạn sẽ được mở khóa trọn bộ 12 chặng Roadmap Nâng cao, huy hiệu đồng hành độc quyền và ưu tiên trải nghiệm AI Sensei (Coming Soon).', 'VCoderLog Arena runs a 61-language judging cluster 24/7. Every problem stays free forever. A small contribution helps sustain our infrastructure — as a thank-you, we unlock the curated 12-stage Advanced Roadmap, an exclusive supporter badge, and early access to AI Sensei (Coming Soon).') }}</p>
     </div>
 
     <div class="billing-mission-strip">
@@ -35,7 +35,7 @@
                 {% elif user_badge and user_badge.tier == 'student' %}
                     <strong>{{ t('Học viên VCoderLog — đã mở sẵn toàn bộ Roadmap Nâng cao.', 'VCoderLog Student — full Advanced Roadmap unlocked.') }}</strong>
                 {% endif %}
-                <span style="margin-left:8px;color:#78350F;">• AI Sensei: <strong>{{ sensei_limit }}</strong> {{ t('lượt/ngày', 'turns/day') }}</span>
+                <span style="margin-left:8px;color:#78350F;">• AI Sensei: <strong>Coming Soon</strong></span>
             </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -130,7 +130,7 @@
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         <strong>{{ t('Bạn luyện tập', 'Community Member') }}</strong>
                     </div>
-                    <small style="color:#64748B;">AI Sensei: 20/ngày • Kho bài tập free</small>
+                    <small style="color:#64748B;">{{ t('Kho bài tập miễn phí • Roadmap Cơ bản', 'Free archive • Basic Roadmap') }}</small>
                 </div>
             </div>
             <div class="preview-identity-box" style="background:#FFFBF7;border-color:#FED7AA;">
@@ -140,7 +140,7 @@
                         <strong>{{ t('Đồng hành', 'Supporter') }}</strong>
                         <span class="arena-tier-badge arena-tier-pro"><i class="fa fa-heart"></i> SUPPORTER</span>
                     </div>
-                    <small style="color:#9A3412;">AI Sensei: 60/ngày • Full Roadmap</small>
+                    <small style="color:#9A3412;">{{ t('Full 12 chặng Roadmap • AI Sensei (Coming Soon)', 'Full 12-stage Roadmap • AI Sensei (Coming Soon)') }}</small>
                 </div>
             </div>
             <div class="preview-identity-box" style="background:#FFFBEB;border-color:#FCD34D;">
@@ -150,7 +150,7 @@
                         <strong>{{ t('Bảo trợ', 'Patron') }}</strong>
                         <span class="arena-tier-badge arena-tier-legend"><i class="fa fa-trophy"></i> PATRON</span>
                     </div>
-                    <small style="color:#92400E;">AI Sensei: 150/ngày • Trọn đời</small>
+                    <small style="color:#92400E;">{{ t('Trọn đời Roadmap • AI Sensei (Coming Soon)', 'Lifetime Roadmap • AI Sensei (Coming Soon)') }}</small>
                 </div>
             </div>
         </div>
@@ -160,7 +160,7 @@
     <div class="billing-faq-grid" style="max-width:860px;margin:0 auto;">
         <div class="billing-faq-item">
             <h4>{{ t('Khoản ủng hộ được dùng vào việc gì?', 'Where does my contribution go?') }}</h4>
-            <p>{{ t('100% chi phí được dùng để duy trì máy chủ chấm bài 61 ngôn ngữ (CPU/RAM/băng thông), chi phí AI Sensei và tiếp tục biên soạn thêm các bộ đề luyện thi Chuyên Tin/HSG cho các bạn học sinh.', '100% supports our 61-language judge server (CPU/RAM/bandwidth), AI Sensei compute, and new curated Olympiad problem sets for students.') }}</p>
+            <p>{{ t('100% chi phí được dùng để duy trì máy chủ chấm bài 61 ngôn ngữ (CPU/RAM/băng thông), phát triển AI Sensei (sắp ra mắt) và tiếp tục biên soạn thêm các bộ đề luyện thi Chuyên Tin/HSG cho các bạn học sinh.', '100% supports our 61-language judge server (CPU/RAM/bandwidth), upcoming AI Sensei development, and new curated Olympiad problem sets for students.') }}</p>
         </div>
         <div class="billing-faq-item">
             <h4>{{ t('Bài tập Nâng cao có bị khóa không?', 'Are Advanced problems locked?') }}</h4>
