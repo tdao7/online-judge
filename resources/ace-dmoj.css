@@ -1,0 +1,192 @@
+:root {
+  /* --- Canvas & Application Surfaces --- */
+  --color-bg-canvas: #F8FAFC; /* Full-bleed platform canvas */
+  --color-bg-app: #FFFFFF; /* Base card / panel surface */
+  --color-bg-sidebar: #FFFFFF;
+  --color-bg-card: #FFFFFF;
+  --color-bg-card-subtle: #F9FAFB;
+  --color-bg-input: #F1F5F9;
+  --color-bg-code: #F8FAFC;
+  --color-bg-hover: #F1F5F9;
+  --color-bg-active: #FFF7ED;
+  /* --- Brand / Primary Palette (Warm Orange) --- */
+  --color-primary: #F97316;
+  --color-primary-hover: #EA580C;
+  --color-primary-active: #C2410C;
+  --color-primary-subtle: #FED7AA;
+  --color-primary-bg: #FFF7ED;
+  --color-primary-border: #FDBA74;
+  /* --- Neutral Text Scale --- */
+  --color-text-main: #0F172A; /* Primary text (matches R1 spec) */
+  --color-text-secondary: #475569; /* Body & menu text */
+  --color-text-muted: #64748B; /* Subtitles & metadata */
+  --color-text-subtle: #94A3B8; /* Placeholders & disabled */
+  --color-text-inverse: #FFFFFF; /* Button text & dark chips */
+  /* --- Borders & Dividers --- */
+  --color-border-subtle: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-border-focus: #F97316;
+  /* --- Verdict & Functional Status Colors --- */
+  /* Accepted (AC) / Solved / Success */
+  --color-success: #10B981;
+  --color-success-bg: #ECFDF5;
+  --color-success-text: #059669;
+  --color-success-border: #A7F3D0;
+  /* Wrong Answer (WA) / Danger / Error */
+  --color-danger: #EF4444;
+  --color-danger-bg: #FEF2F2;
+  --color-danger-text: #DC2626;
+  --color-danger-active: #B91C1C;
+  --color-danger-border: #FECACA;
+  /* Time Limit Exceeded (TLE) / Memory Limit (MLE) / Warning */
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-text: #D97706;
+  --color-warning-border: #FDE68A;
+  /* Runtime Error (RTE) / Purple */
+  --color-error-runtime: #8B5CF6;
+  --color-error-runtime-bg: #F5F3FF;
+  --color-error-runtime-text: #7C3AED;
+  --color-error-runtime-border: #DDD6FE;
+  /* Compilation Error (CE) / Deep Violet */
+  --color-error-compile: #7C3AED;
+  --color-error-compile-bg: #EDE9FE;
+  --color-error-compile-text: #6D28D9;
+  --color-error-compile-border: #C4B5FD;
+  /* Info / Rated Badges / Sky Blue */
+  --color-info: #3B82F6;
+  --color-info-bg: #EFF6FF;
+  --color-info-text: #2563EB;
+  --color-info-border: #BFDBFE;
+  /* --- Tag Category Badges --- */
+  --badge-math-bg: #EFF6FF;
+  --badge-math-text: #2563EB;
+  --badge-impl-bg: #F5F3FF;
+  --badge-impl-text: #7C3AED;
+  --badge-strings-bg: #FFF7ED;
+  --badge-strings-text: #EA580C;
+  --badge-nt-bg: #FDF2F8;
+  --badge-nt-text: #DB2777;
+  --badge-graphs-bg: #ECFDF5;
+  --badge-graphs-text: #059669;
+  --badge-dp-bg: #FDF2F8;
+  --badge-dp-text: #E11D48;
+  --badge-greedy-bg: #F5F3FF;
+  --badge-greedy-text: #6D28D9;
+  /* --- Radii --- */
+  --radius-xl: 14px;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --radius-pill: 9999px;
+  /* --- Modern Subtle Elevation --- */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-dropdown: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+  --shadow-drawer: 4px 0 24px rgba(15, 23, 42, 0.12);
+  /* --- Layout Metrics --- */
+  --navbar-height: 56px;
+  --navbar-mobile-height: 54px;
+  --content-max-width: 100%;
+  --drawer-width: 280px;
+  /* --- Typography Font Stacks --- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", "Fira Code", "Cascadia Code", Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme=dark], body.theme-dark {
+  --color-bg-canvas: #0B0F19; /* Dark mode canvas (matches R1 spec) */
+  --color-bg-app: #1E293B; /* Dark mode card surface (matches R1 spec) */
+  --color-bg-sidebar: #1E293B;
+  --color-bg-card: #1E293B;
+  --color-bg-card-subtle: #162032;
+  --color-bg-input: #162032;
+  --color-bg-code: #0B0F19;
+  --color-bg-hover: #293548;
+  --color-bg-active: #3D2614;
+  --color-text-main: #F1F5F9; /* Dark mode text (matches R1 spec) */
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #94A3B8;
+  --color-text-subtle: #64748B;
+  --color-border-subtle: #1E293B;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-dropdown: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+  --shadow-drawer: 4px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.django-ace-widget {
+  display: inline-block;
+  position: relative;
+}
+.django-ace-widget > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.django-ace-widget.loading {
+  display: none;
+}
+.django-ace-widget {
+  /* Scroll bar */
+}
+.django-ace-widget ::-webkit-scrollbar-track {
+  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
+  border-radius: 10px;
+  background-color: #F9FAFB;
+}
+.django-ace-widget ::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+  background-color: #F9FAFB;
+}
+.django-ace-widget ::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
+  background-color: #4B5563;
+}
+
+.django-ace-toolbar {
+  font-size: 12px;
+  text-align: left;
+  color: #4B5563;
+  text-shadow: 0 1px 0 #FFFFFF;
+  border-bottom: 1px solid #E5E7EB;
+  background-image: linear-gradient(rgba(0, 0, 0, 0), #F3F4F6);
+  background-repeat: repeat-x;
+  clear: both;
+  overflow: hidden;
+}
+
+.django-ace-max_min {
+  float: right;
+  padding: 5px;
+  background: url("./ace/img/expand.png") no-repeat 5px 5px;
+  display: block;
+  height: 16px;
+  width: 16px;
+}
+
+.django-ace-editor {
+  position: relative;
+}
+
+.django-ace-editor-fullscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 1000;
+}
+.django-ace-editor-fullscreen .django-ace-max_min {
+  background-image: url("./ace/img/contract.png");
+}

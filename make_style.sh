@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
 # DMOJ SCSS Build Pipeline — VCODER Design System
+# Compiles explicit entrypoint SCSS files (never copies stale .css files)
+# and strips inline sourcemaps for slim production CSS assets.
 # ============================================================================
 
 set -e
@@ -19,6 +21,16 @@ fi
 
 cd "$(dirname "$0")" || exit
 
+cleanup() {
+  rm -f resources/vars.scss
+  rm -rf sass_processed
+}
+trap cleanup EXIT INT TERM
+
+# NOTE: roadmap.css is maintained directly on production styling (roadmap.scss is older);
+# exclude it here until roadmap.scss is reconciled so rebuilds never regress /roadmap/.
+ENTRYPOINTS="ace-dmoj featherlight martor-description select2-dmoj style problems-list problem-workspace submissions-list submission-drawer contests-list contest-workspace rankings-list user-profile dashboard auth-workspace"
+
 build_style() {
   THEME_NAME="$1"
   TARGET_DIR="$2"
@@ -27,64 +39,31 @@ build_style() {
   echo "Building $THEME_NAME style -> $TARGET_DIR..."
   echo "=========================================="
 
-  # Always clean sass_processed directory to prevent leftover trailing bytes from previous builds
   rm -rf sass_processed
-  mkdir -p "$TARGET_DIR"
+  mkdir -p sass_processed "$TARGET_DIR"
 
-  # Link or copy theme vars file to active vars.scss
   cp "resources/vars-$THEME_NAME.scss" resources/vars.scss
 
-  # Run Dart Sass compiler on resources directory
-  sass resources:sass_processed
+  CSS_FILES=""
+  for name in $ENTRYPOINTS; do
+    sass --no-source-map "resources/${name}.scss" "sass_processed/${name}.css"
+    CSS_FILES="$CSS_FILES sass_processed/${name}.css"
+  done
 
   if [ "$HAS_POSTCSS" = true ]; then
-    echo "Running PostCSS with Autoprefixer..."
-    postcss \
-        sass_processed/ace-dmoj.css \
-        sass_processed/featherlight.css \
-        sass_processed/martor-description.css \
-        sass_processed/select2-dmoj.css \
-        sass_processed/style.css \
-        sass_processed/problems-list.css \
-        sass_processed/problem-workspace.css \
-        sass_processed/submissions-list.css \
-        sass_processed/submission-drawer.css \
-        sass_processed/contests-list.css \
-        sass_processed/contest-workspace.css \
-        sass_processed/rankings-list.css \
-        sass_processed/user-profile.css \
-        sass_processed/dashboard.css \
-        sass_processed/auth-workspace.css \
-        sass_processed/roadmap.css \
-        --verbose --use autoprefixer -d "$TARGET_DIR"
+    echo "Running PostCSS with Autoprefixer (--no-map)..."
+    # shellcheck disable=SC2086
+    postcss $CSS_FILES --no-map --verbose --use autoprefixer -d "$TARGET_DIR"
   else
     echo "Copying compiled CSS directly to $TARGET_DIR..."
-    cp sass_processed/ace-dmoj.css \
-       sass_processed/featherlight.css \
-       sass_processed/martor-description.css \
-       sass_processed/select2-dmoj.css \
-       sass_processed/style.css \
-       sass_processed/problems-list.css \
-       sass_processed/problem-workspace.css \
-       sass_processed/submissions-list.css \
-       sass_processed/submission-drawer.css \
-       sass_processed/contests-list.css \
-       sass_processed/contest-workspace.css \
-       sass_processed/rankings-list.css \
-       sass_processed/user-profile.css \
-       sass_processed/dashboard.css \
-       sass_processed/auth-workspace.css \
-       sass_processed/roadmap.css \
-       "$TARGET_DIR/"
+    # shellcheck disable=SC2086
+    cp $CSS_FILES "$TARGET_DIR/"
   fi
 
-  # Cleanup temporary working files
-  rm -f resources/vars.scss
-  rm -rf sass_processed
+  cleanup
   echo "Successfully built $THEME_NAME style!"
 }
 
-# Mode selection: allow passing theme as argument or default to vcoder + dark
 TARGET_THEME="${1:-all}"
 
 case "$TARGET_THEME" in

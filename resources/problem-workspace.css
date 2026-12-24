@@ -324,12 +324,12 @@
 body.is-resizing-split {
   cursor: col-resize !important;
   -webkit-user-select: none !important;
-     -moz-user-select: none !important;
+      -ms-user-select: none !important;
           user-select: none !important;
 }
 body.is-resizing-split * {
   -webkit-user-select: none !important;
-     -moz-user-select: none !important;
+      -ms-user-select: none !important;
           user-select: none !important;
 }
 
@@ -348,7 +348,8 @@ body.is-resizing-split * {
   max-width: 45%;
   min-width: 300px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  -ms-scroll-chaining: none;
+      overscroll-behavior: contain;
   padding: 20px 24px;
   background-color: var(--color-bg-card, #FFFFFF);
   border-right: 1px solid var(--color-border, #E5E7EB);
@@ -381,7 +382,7 @@ body.is-resizing-split * {
   align-items: center;
   justify-content: center;
   -webkit-user-select: none;
-     -moz-user-select: none;
+      -ms-user-select: none;
           user-select: none;
   background: transparent;
   transition: background-color 0.15s ease;
@@ -969,7 +970,8 @@ body.is-resizing-split * {
   align-items: center;
   gap: 0.375rem;
   background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+          backdrop-filter: blur(4px);
   padding: 3px;
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -1143,7 +1145,8 @@ body.is-resizing-split * {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  -ms-scroll-chaining: none;
+      overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
 }
