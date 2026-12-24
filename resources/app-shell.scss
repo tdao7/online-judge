@@ -735,6 +735,7 @@ body.vcoder-platform {
 
 .app-main-viewport,
 #app-main-viewport {
+  position: relative;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
@@ -751,10 +752,12 @@ body.vcoder-platform {
   &:has(.contest-workspace-wrapper),
   &:has(#contest-workspace-wrapper),
   &:has(#problem-workspace) {
+    position: relative;
     max-width: 100% !important;
     padding: 0 !important;
     height: calc(100vh - var(--navbar-height, 56px)) !important;
-    min-height: calc(100vh - var(--navbar-height, 56px)) !important;
+    height: calc(100dvh - var(--navbar-height, 56px)) !important;
+    min-height: 0 !important;
     overflow: hidden !important;
 
     .page-container,
@@ -767,7 +770,11 @@ body.vcoder-platform {
     .content-body-wrapper,
     #content-body,
     div#content-body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
       height: 100% !important;
+      min-height: 0 !important;
       padding: 0 !important;
       margin: 0 !important;
       overflow: hidden !important;
@@ -1428,20 +1435,17 @@ body.sidebar-open {
   }
 }
 
-// Tablet & Mobile Problem / Contest Workspace Stacking Vertical Scroll Fix (< 992px)
-@media screen and (max-width: 991.98px) {
+// Contest Workspace Stacking Vertical Scroll Fix (<= 1100px, matches grid stack breakpoint)
+@media screen and (max-width: 1100px) {
   .app-main-viewport,
   #app-main-viewport {
-    &.is-full-bleed,
-    &:has(.problem-workspace-wrap),
     &:has(.contest-workspace-wrap),
     &:has(.contest-workspace-wrapper),
-    &:has(#contest-workspace-wrapper),
-    &:has(#problem-workspace) {
+    &:has(#contest-workspace-wrapper) {
       height: auto !important;
       min-height: calc(100vh - var(--navbar-height, 56px)) !important;
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
+      overflow-y: visible !important;
+      overflow-x: clip !important;
 
       .page-container,
       #page-container,
@@ -1454,12 +1458,53 @@ body.sidebar-open {
       #content-body,
       div#content-body {
         height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      .contest-workspace-wrapper {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+    }
+  }
+}
+
+// Tablet & Mobile Problem / Contest Workspace Stacking Vertical Scroll Fix (< 992px)
+@media screen and (max-width: 991.98px) {
+  .app-main-viewport,
+  #app-main-viewport {
+    &.is-full-bleed,
+    &:has(.problem-workspace-wrap),
+    &:has(.contest-workspace-wrap),
+    &:has(.contest-workspace-wrapper),
+    &:has(#contest-workspace-wrapper),
+    &:has(#problem-workspace) {
+      height: auto !important;
+      min-height: calc(100vh - var(--navbar-height, 56px)) !important;
+      overflow-y: visible !important;
+      overflow-x: clip !important;
+
+      .page-container,
+      #page-container,
+      div#page-container,
+      .app-content-area,
+      #content,
+      div#content,
+      main#content,
+      .content-body-wrapper,
+      #content-body,
+      div#content-body {
+        height: auto !important;
+        max-height: none !important;
         overflow: visible !important;
       }
 
       .problem-workspace-wrap,
       .contest-workspace-wrapper {
         height: auto !important;
+        max-height: none !important;
         overflow: visible !important;
       }
     }

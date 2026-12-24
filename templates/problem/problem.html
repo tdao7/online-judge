@@ -2,7 +2,7 @@
 
 {% block media %}
     {{ super() }}
-    <link rel="stylesheet" type="text/css" href="{{ static('problem-workspace.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ static('problem-workspace.css') }}?v=20261224_01">
     {% if enable_comments %}
         {% include "comments/media-css.html" %}
     {% endif %}
@@ -13,7 +13,9 @@
     {% if enable_comments %}
         {% include "comments/media-js.html" %}
     {% endif %}
-    <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
+    {% if not enable_comments %}
+        <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
+    {% endif %}
     <script>
         window.problemSamples = {{ sample_testcases_json|default('[]')|safe }};
         window.judgeI18n = {

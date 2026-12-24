@@ -1097,10 +1097,12 @@ summary.solved-topic-summary .stg-points-pill {
     gap: 4px;
 }
 .statement-tabs-bar {
+    flex-shrink: 0 !important;
     flex-wrap: wrap !important;
     height: auto !important;
     min-height: 42px;
     padding: 6px 10px !important;
+    margin-bottom: 14px !important;
     gap: 4px !important;
     border-bottom: 1px solid #E2E8F0 !important;
     background: #F8FAFC;
@@ -1108,8 +1110,8 @@ summary.solved-topic-summary .stg-points-pill {
 .statement-tabs-bar .statement-tab-item {
     white-space: nowrap;
     flex-shrink: 0;
-    padding: 5px 10px !important;
-    font-size: 12.5px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
     border-radius: 8px !important;
     border-bottom: none !important;
     height: auto !important;
@@ -3198,4 +3200,21 @@ footer.app-footer.vc-pro-footer {
     padding: 18px 16px 16px !important;
     border-radius: 16px !important;
   }
+}
+
+/* === LAYOUT & SCROLL CONTAINMENT FIX 2026-12-24 === */
+.katex {
+  position: relative !important;
+}
+.editor-action-toolbar .btn,
+.editor-action-toolbar .btn-submit,
+.editor-action-toolbar .btn-login-submit,
+.verdict-pill {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.contest-workspace-wrapper .editor-tools-right .btn-workspace-submit,
+.contest-workspace-wrapper .editor-tools-right .btn-workspace-run {
+  white-space: nowrap;
+  flex-shrink: 0;
 }

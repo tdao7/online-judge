@@ -6,6 +6,7 @@
 // ============================================================================
 
 .problem-workspace-wrap {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -248,11 +249,13 @@ body.is-resizing-split {
 }
 
 .statement-pane {
+  position: relative;
   flex: 0 0 45%;
   width: 45%;
   max-width: 45%;
   min-width: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px 24px;
   background-color: var(--color-bg-card, #FFFFFF);
   border-right: 1px solid var(--color-border, #E5E7EB);
@@ -309,6 +312,7 @@ body.is-resizing-split {
 // 3. Tab Bar (Statement, Editorial, Submissions, Comments)
 // ----------------------------------------------------------------------------
 .statement-tabs-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -355,10 +359,15 @@ body.is-resizing-split {
 // 4. Statement Content Typography & KaTeX
 // ----------------------------------------------------------------------------
 .statement-content {
+  position: relative;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   font-size: 14.5px;
   line-height: 1.68;
   color: var(--color-text-main, #111827);
+
+  .katex {
+    position: relative;
+  }
 
   h1, h2, h3, h4, h5 {
     font-size: 16px;
@@ -698,14 +707,17 @@ body.is-resizing-split {
 // 5. Right Editor Pane: Action Toolbar
 // ----------------------------------------------------------------------------
 .editor-action-toolbar {
-  height: 52px;
-  padding: 0 1rem;
+  flex-shrink: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   background-color: var(--color-bg-card, #FFFFFF);
   border-bottom: 1px solid var(--color-border, #E5E7EB);
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 
   .toolbar-left {
     display: flex;
@@ -872,6 +884,8 @@ body.is-resizing-split {
   transition: all 0.15s ease;
   border: 1px solid transparent;
   box-sizing: border-box;
+  white-space: nowrap;
+  flex-shrink: 0;
 
   &.btn-outline {
     background-color: transparent;
@@ -1166,7 +1180,9 @@ body.is-resizing-split {
 
   .console-drawer-body {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
   }
@@ -1351,6 +1367,8 @@ body.is-resizing-split {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 
   &.verdict-ac, &.badge-ac {
     background-color: var(--color-success-bg, #ECFDF5);

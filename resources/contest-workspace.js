@@ -182,6 +182,12 @@ public class Main {
             localStorage.setItem(getStorageKey(selectedOpt), editor.getValue());
         });
 
+        window.addEventListener('resize', function () {
+            if (editor && typeof editor.resize === 'function') {
+                editor.resize();
+            }
+        });
+
         async function doRunCode() {
             if (!editor || !runBtn) return;
             const runUrl = runBtn.getAttribute('data-run-url');
@@ -429,6 +435,9 @@ public class Main {
             if (workspaceMain) workspaceMain.style.display = '';
             if (btnProblems) btnProblems.classList.add('active');
             btnClarifications.classList.remove('active');
+            if (editor && typeof editor.resize === 'function') {
+                setTimeout(function () { editor.resize(); }, 0);
+            }
         }
 
         if (btnProblems) btnProblems.addEventListener('click', showWorkspace);
