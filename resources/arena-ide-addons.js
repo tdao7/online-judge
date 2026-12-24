@@ -109,6 +109,7 @@
     });
 
     $("#tab-arena-sensei").on("click", function () {
+      if (this.disabled || this.getAttribute("aria-disabled") === "true") return;
       switchToAddonTab("tab-arena-sensei", "panel-arena-sensei");
     });
 
@@ -151,11 +152,8 @@
           box.innerHTML =
             '<div class="arena-empty-hints">' +
             '<p>' + tr("Bài tập này chưa có bộ gợi ý chi tiết trong bộ nhớ đệm.", "No cached hints available for this problem yet.") + '</p>' +
-            '<button type="button" class="arena-btn-primary" id="btn-generate-ai-hints"><i class="fa fa-magic"></i> ' + tr("Tạo gợi ý 3 tầng &amp; Lời giải bằng AI", "Generate 3-Tier Hints &amp; Editorial with AI") + '</button>' +
+            '<button type="button" class="arena-btn-primary is-coming-soon" id="btn-generate-ai-hints" disabled aria-disabled="true" style="opacity:0.62;cursor:not-allowed;"><i class="fa fa-magic"></i> ' + tr("Tạo gợi ý bằng AI (Coming Soon)", "Generate AI Hints (Coming Soon)") + '</button>' +
             "</div>";
-          $("#btn-generate-ai-hints").on("click", function () {
-            loadHints(problemCode, true);
-          });
           return;
         }
         hintsLoaded = true;
@@ -230,17 +228,15 @@
   }
 
   function initSensei(problemCode) {
-    $(document).on("click", ".btn-sensei-mode", function () {
-      var mode = $(this).data("mode") || "debug";
-      runSensei(problemCode, mode);
-    });
-    $("#btn-sensei-ask").on("click", function () {
-      runSensei(problemCode, "debug");
-    });
+    // AI Sensei is temporarily disabled (Coming Soon)
   }
 
   function runSensei(problemCode, mode) {
     var outBox = document.getElementById("arena-sensei-output");
+    if (outBox) {
+      outBox.innerHTML = '<div class="arena-alert-warn">' + tr("AI Sensei hiện đang được hoàn thiện (Coming Soon — dự kiến sắp ra mắt).", "AI Sensei is Coming Soon.") + "</div>";
+    }
+    return;
     var qEl = document.getElementById("arena-sensei-question");
     if (!outBox) return;
 

@@ -30,9 +30,10 @@
             <i class="fa fa-lightbulb-o" aria-hidden="true"></i>
             <span>{{ t('Gợi ý & Giải', 'Hints & Editorial') }}</span>
         </button>
-        <button type="button" class="statement-tab-item" id="tab-arena-sensei" role="tab" aria-controls="panel-arena-sensei">
+        <button type="button" class="statement-tab-item is-coming-soon" id="tab-arena-sensei" role="tab" aria-controls="panel-arena-sensei" aria-disabled="true" disabled title="{{ t('AI Sensei — Dự kiến sắp ra mắt (Coming Soon)', 'AI Sensei — Coming Soon') }}">
             <i class="fa fa-magic" aria-hidden="true"></i>
             <span>{{ _('AI Sensei') }}</span>
+            <span class="tab-soon-pill">Soon</span>
         </button>
     {% endif %}
     <button type="button" class="statement-tab-item" id="tab-arena-runtime" role="tab" aria-controls="panel-arena-runtime">
@@ -91,20 +92,12 @@
 
 <div class="statement-panel-body arena-addon-panel" id="panel-arena-sensei" style="display: none;" role="tabpanel" aria-labelledby="tab-arena-sensei">
     <div class="arena-panel-head">
-        <h3><i class="fa fa-magic text-orange"></i> {{ t('AI Sensei — Trợ lý Debug Thuật toán', 'AI Sensei — Algorithm Debug Mentor') }}</h3>
-        <p class="arena-panel-sub">{{ t('AI đọc trực tiếp đề bài và code trên editor của bạn để chỉ ra lỗi logic, tràn số hoặc nút thắt TLE (không chép sẵn lời giải).', 'Analyzes the problem statement and your current editor code to identify logic bugs, overflows, or TLE bottlenecks without spoiling full solutions.') }}</p>
+        <h3><i class="fa fa-magic text-orange"></i> {{ t('AI Sensei — Coming Soon', 'AI Sensei — Coming Soon') }}</h3>
+        <p class="arena-panel-sub">{{ t('Tính năng AI Sensei phân tích lỗi logic, độ phức tạp và gợi ý thuật toán đang được hoàn thiện và dự kiến sắp ra mắt.', 'AI Sensei code debugging, complexity analysis, and algorithm mentoring is currently in development and coming soon.') }}</p>
     </div>
-    <div class="arena-sensei-actions">
-        <button type="button" class="arena-btn-primary btn-sensei-mode" data-mode="debug"><i class="fa fa-bug"></i> {{ t('Phân tích lỗi WA / TLE / RE', 'Debug WA / TLE / RE') }}</button>
-        <button type="button" class="arena-btn-outline btn-sensei-mode" data-mode="complexity"><i class="fa fa-clock-o"></i> {{ t('Đánh giá độ phức tạp', 'Complexity Check') }}</button>
-        <button type="button" class="arena-btn-outline btn-sensei-mode" data-mode="approach"><i class="fa fa-compass"></i> {{ t('Gợi ý hướng làm', 'Approach Hint') }}</button>
-    </div>
-    <div class="arena-sensei-qbox">
-        <input type="text" id="arena-sensei-question" class="arena-input" placeholder="{{ t('Hỏi AI Sensei (VD: Vì sao bị TLE với N=10^5?)...', 'Ask AI Sensei (e.g., Why does my code get TLE for N=10^5?)...') }}">
-        <button type="button" id="btn-sensei-ask" class="arena-btn-outline">{{ t('Hỏi', 'Ask') }}</button>
-    </div>
-    <div id="arena-sensei-output" class="arena-sensei-output">
-        <div class="arena-empty-hints"><p>{{ t('Bấm một trong các nút phía trên để AI Sensei kiểm tra code hiện tại trong trình soạn thảo.', 'Click any action above so AI Sensei can review your current editor code.') }}</p></div>
+    <div class="arena-empty-hints" style="padding:20px;border:1px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;text-align:center;">
+        <i class="fa fa-clock-o" style="font-size:1.6rem;color:#EA580C;margin-bottom:8px;display:block;"></i>
+        <p style="margin:0;color:#475569;"><strong>{{ t('Dự kiến sắp ra mắt (Coming Soon)', 'Coming Soon') }}</strong><br>{{ t('Trong thời gian này, bạn có thể luyện tập thoải mái với kho bài tập và trình chạy thử 61 ngôn ngữ.', 'In the meantime, feel free to practice with the full archive and 61-language runner.') }}</p>
     </div>
 </div>
 {% endif %}

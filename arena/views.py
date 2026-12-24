@@ -132,20 +132,14 @@ def problem_hints_api(request, code):
     hint_obj = ProblemHint.objects.filter(problem=problem).first()
 
     if request.method == "POST":
-        if not request.user.is_authenticated:
-            return JsonResponse({"error": "Vui lòng đăng nhập để tạo gợi ý AI."}, status=401)
-        force_regen = False
-        try:
-            body = json.loads(request.body.decode("utf-8") or "{}")
-            force_regen = bool(body.get("regenerate")) and request.user.is_staff
-        except ValueError:
-            pass
-
-        if hint_obj is None or force_regen:
-            try:
-                hint_obj = generate_problem_hints(problem)
-            except ArenaLLMError as exc:
-                return JsonResponse({"error": f"Không thể kết nối AI tạo gợi ý: {exc}"}, status=502)
+        return JsonResponse({
+            "ok": False,
+            "coming_soon": True,
+            "error": t(
+                "Tính năng tự động tạo gợi ý bằng AI đang được hoàn thiện (Coming Soon).",
+                "AI hint generation is Coming Soon.",
+            ),
+        }, status=503)
 
     if hint_obj is None:
         return JsonResponse({"exists": False, "has_solved": has_solved})
@@ -172,8 +166,14 @@ def problem_hints_api(request, code):
 
 @require_POST
 def problem_sensei_api(request, code):
-    if not request.user.is_authenticated or not hasattr(request.user, "profile"):
-        return JsonResponse({"error": "Vui lòng đăng nhập để sử dụng AI Sensei."}, status=401)
+    return JsonResponse({
+        "ok": False,
+        "coming_soon": True,
+        "error": t(
+            "AI Sensei hiện đang được hoàn thiện (Coming Soon — dự kiến sắp ra mắt).",
+            "AI Sensei is Coming Soon.",
+        ),
+    }, status=503)
 
     problem = _get_accessible_problem(request, code)
     if problem is None:
