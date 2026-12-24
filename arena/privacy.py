@@ -67,6 +67,22 @@ def add_business_days(start_dt, business_days=2):
     return dt
 
 
+def has_valid_core_consent(user, cfg=None):
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if cfg is None:
+        cfg = get_active_legal_config()
+    try:
+        priv = user.privacy_profile
+    except Exception:
+        priv = None
+    return bool(
+        priv is not None
+        and priv.onboarding_completed
+        and priv.accepted_policy_version == cfg.policy_version
+    )
+
+
 def get_or_create_privacy_profile(user):
     from arena.models import UserPrivacyProfile
     obj, _ = UserPrivacyProfile.objects.get_or_create(user=user)
@@ -119,6 +135,7 @@ def apply_consent_choices(
     source='web',
     request=None,
     enforce_minor_defaults=True,
+    accept_core_tos=True,
 ):
     cfg = get_active_legal_config()
     priv = get_or_create_privacy_profile(user)
@@ -145,9 +162,10 @@ def apply_consent_choices(
     priv.allow_learning_analytics = bool(allow_learning_analytics)
     priv.allow_public_leaderboard = effective_public
     priv.allow_optional_comms = bool(allow_optional_comms)
-    priv.accepted_policy_version = cfg.policy_version
-    priv.accepted_terms_at = timezone.now()
-    priv.onboarding_completed = True
+    if accept_core_tos:
+        priv.accepted_policy_version = cfg.policy_version
+        priv.accepted_terms_at = timezone.now()
+        priv.onboarding_completed = True
     priv.save()
 
     profile = getattr(user, 'profile', None)
@@ -167,12 +185,13 @@ def apply_consent_choices(
             profile.save(update_fields=updates)
 
     purposes = [
-        ('core_account_tos', True),
         ('ai_tutor_sensitive', bool(allow_ai_processing)),
         ('learning_analytics_sensitive', bool(allow_learning_analytics)),
         ('public_leaderboard', effective_public),
         ('optional_communications', bool(allow_optional_comms)),
     ]
+    if accept_core_tos:
+        purposes.insert(0, ('core_account_tos', True))
     if is_minor:
         purposes.append(('guardian_consent_under16', bool(guardian_confirmed)))
     for purpose, granted in purposes:

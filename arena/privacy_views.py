@@ -26,6 +26,7 @@ from arena.privacy import (
     export_user_personal_data,
     get_active_legal_config,
     get_or_create_privacy_profile,
+    has_valid_core_consent,
     list_user_sessions,
     log_security_event,
     record_consent,
@@ -317,38 +318,46 @@ def cookie_policy_view(request):
 def privacy_center_view(request):
     cfg = get_active_legal_config()
     priv = get_or_create_privacy_profile(request.user)
+    has_core_consent = has_valid_core_consent(request.user, cfg)
     errors = []
 
     if request.method == 'POST':
         action = request.POST.get('action') or 'update_preferences'
         if action == 'update_preferences':
-            age_group = request.POST.get('age_group') or priv.age_group
-            school_affiliation = (request.POST.get('school_affiliation') or '').strip()
-            display_nickname = (request.POST.get('display_nickname') or '').strip()
-            guardian_email = (request.POST.get('guardian_contact_email') or '').strip()
-            if guardian_email:
-                try:
-                    validate_email(guardian_email)
-                except ValidationError:
-                    errors.append(t('Email người giám hộ không hợp lệ.', 'Invalid parent/guardian email address.'))
-            if not errors:
-                apply_consent_choices(
-                    request.user,
-                    age_group=age_group,
-                    school_affiliation=school_affiliation,
-                    display_nickname=display_nickname,
-                    guardian_confirmed=priv.guardian_confirmed or (request.POST.get('guardian_confirmed') == 'on'),
-                    guardian_contact_email=guardian_email or priv.guardian_contact_email,
-                    allow_ai_processing=request.POST.get('allow_ai_processing') == 'on',
-                    allow_learning_analytics=request.POST.get('allow_learning_analytics') == 'on',
-                    allow_public_leaderboard=request.POST.get('allow_public_leaderboard') == 'on',
-                    allow_optional_comms=request.POST.get('allow_optional_comms') == 'on',
-                    source='privacy_center',
-                    request=request,
-                    enforce_minor_defaults=False,
-                )
-                messages.success(request, t('Đã cập nhật tuỳ chọn quyền riêng tư và ghi nhận nhật ký đồng thuận.', 'Privacy preferences updated and consent log recorded.'))
-                return HttpResponseRedirect(reverse('privacy_center'))
+            if not has_core_consent:
+                errors.append(t(
+                    'Bạn cần xác nhận Chính sách Bảo vệ Dữ liệu Cá nhân & Điều khoản sử dụng trước khi cập nhật tuỳ chọn tài khoản.',
+                    'You must accept the Personal Data Policy & Terms of Service before updating account preferences.',
+                ))
+            else:
+                age_group = request.POST.get('age_group') or priv.age_group
+                school_affiliation = (request.POST.get('school_affiliation') or '').strip()
+                display_nickname = (request.POST.get('display_nickname') or '').strip()
+                guardian_email = (request.POST.get('guardian_contact_email') or '').strip()
+                if guardian_email:
+                    try:
+                        validate_email(guardian_email)
+                    except ValidationError:
+                        errors.append(t('Email người giám hộ không hợp lệ.', 'Invalid parent/guardian email address.'))
+                if not errors:
+                    apply_consent_choices(
+                        request.user,
+                        age_group=age_group,
+                        school_affiliation=school_affiliation,
+                        display_nickname=display_nickname,
+                        guardian_confirmed=priv.guardian_confirmed or (request.POST.get('guardian_confirmed') == 'on'),
+                        guardian_contact_email=guardian_email or priv.guardian_contact_email,
+                        allow_ai_processing=request.POST.get('allow_ai_processing') == 'on',
+                        allow_learning_analytics=request.POST.get('allow_learning_analytics') == 'on',
+                        allow_public_leaderboard=request.POST.get('allow_public_leaderboard') == 'on',
+                        allow_optional_comms=request.POST.get('allow_optional_comms') == 'on',
+                        source='privacy_center',
+                        request=request,
+                        enforce_minor_defaults=False,
+                        accept_core_tos=False,
+                    )
+                    messages.success(request, t('Đã cập nhật tuỳ chọn quyền riêng tư và ghi nhận nhật ký đồng thuận.', 'Privacy preferences updated and consent log recorded.'))
+                    return HttpResponseRedirect(reverse('privacy_center'))
 
     consent_logs = UserConsentRecord.objects.filter(user=request.user).order_by('-recorded_at')[:30]
     dsars = DataSubjectRequest.objects.filter(user=request.user).order_by('-created_at')[:20]
@@ -362,6 +371,7 @@ def privacy_center_view(request):
         'title': t('Trung tâm Quyền riêng tư & Dữ liệu cá nhân', 'Privacy & Personal Data Center'),
         'legal': cfg,
         'priv': priv,
+        'has_core_consent': has_core_consent,
         'consent_logs': consent_logs,
         'dsars': dsars,
         'guardian_verify_url': guardian_verify_url,

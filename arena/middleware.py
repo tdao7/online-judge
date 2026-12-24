@@ -1,10 +1,10 @@
 from urllib.parse import quote
 
 from django.conf import settings
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.urls import reverse
 
-from arena.privacy import get_active_legal_config
+from arena.privacy import get_active_legal_config, has_valid_core_consent
 
 
 class PrivacyReconsentMiddleware:
@@ -15,14 +15,13 @@ class PrivacyReconsentMiddleware:
         '/arena/reconsent/',
         '/arena/guardian/',
         '/arena/privacy-center/',
+        '/i18n/setlang/',
         '/accounts/logout/',
         '/accounts/login/',
         '/accounts/2fa/',
         '/accounts/webauthn/',
         '/accounts/password/',
         '/admin/',
-        '/api/',
-        '/widgets/',
     )
 
     def __init__(self, get_response):
@@ -39,21 +38,29 @@ class PrivacyReconsentMiddleware:
                 not is_static
                 and not is_media
                 and not any(path.startswith(p) for p in self.EXEMPT_PREFIXES)
-                and request.headers.get('X-Requested-With') != 'XMLHttpRequest'
             ):
                 # Wait until 2FA finishes if enabled
                 profile = getattr(request, 'profile', None) or getattr(request.user, 'profile', None)
                 has_2fa = bool(profile and (profile.is_totp_enabled or profile.is_webauthn_enabled))
                 if not (has_2fa and not request.session.get('2fa_passed', False)):
                     cfg = get_active_legal_config()
-                    priv = getattr(request.user, 'privacy_profile', None)
-                    needs_reconsent = (
-                        priv is None
-                        or not priv.onboarding_completed
-                        or priv.accepted_policy_version != cfg.policy_version
-                    )
-                    if needs_reconsent:
+                    if not has_valid_core_consent(request.user, cfg):
                         reconsent_url = reverse('privacy_reconsent')
+                        is_api_or_ajax = (
+                            path.startswith('/api/')
+                            or path.startswith('/arena/api/')
+                            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+                            or 'application/json' in (request.headers.get('Accept') or '').lower()
+                        )
+                        if is_api_or_ajax:
+                            return JsonResponse(
+                                {
+                                    'error': 'privacy_consent_required',
+                                    'message': 'Personal data policy consent is required.',
+                                    'reconsent_url': reconsent_url,
+                                },
+                                status=403,
+                            )
                         return HttpResponseRedirect(f'{reconsent_url}?next={quote(request.get_full_path())}')
 
         return self.get_response(request)

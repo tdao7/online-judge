@@ -33,6 +33,31 @@
         </div>
     {% endif %}
 
+    {% if not has_core_consent %}
+        <div class="vc-alert vc-alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="flex:1 1 280px;">
+                <div style="font-weight:700; margin-bottom:4px;">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    {{ t('Chưa xác nhận Chính sách Dữ liệu Cá nhân', 'Personal Data Policy Consent Required') }} (v{{ legal.policy_version }})
+                </div>
+                <div style="font-size:0.84rem;">
+                    {{ t('Các tính năng học tập và thi đấu đang tạm khoá cho đến khi bạn xác nhận chính sách. Bạn vẫn có thể tải dữ liệu, gửi yêu cầu DSAR, xoá tài khoản hoặc đăng xuất.', 'Platform features are locked until you confirm the policy. You can still export data, submit a DSAR, erase your account, or log out.') }}
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <a href="{{ url('privacy_reconsent') }}" class="vc-btn vc-btn-primary">
+                    <i class="fa fa-check-square-o"></i> {{ t('Xác nhận đồng thuận để tiếp tục', 'Review & Accept to Continue') }}
+                </a>
+                <form method="post" action="{{ url('auth_logout') }}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="vc-btn vc-btn-danger-outline">
+                        <i class="fa fa-sign-out"></i> {{ t('Đăng xuất', 'Log out') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
     {% if guardian_verify_url %}
         <div class="vc-alert vc-alert-warn">
             <div style="font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -89,7 +114,13 @@
                     <span><strong>{{ t('Nhận thông báo kỳ thi & cập nhật học thuật', 'Academic & Contest Notifications') }}</strong></span>
                 </label>
 
-                <button type="submit" class="vc-btn vc-btn-primary" style="width:100%;">
+                {% if not has_core_consent %}
+                    <div style="font-size:0.82rem; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+                        {{ t('Hãy xác nhận chính sách cốt lõi tại màn đồng thuận trước khi chỉnh sửa tuỳ chọn.', 'Accept the core policy on the consent screen before editing preferences.') }}
+                    </div>
+                {% endif %}
+
+                <button type="submit" class="vc-btn vc-btn-primary" style="width:100%;" {% if not has_core_consent %}disabled title="{{ t('Cần xác nhận Chính sách Dữ liệu Cá nhân trước', 'Accept Personal Data Policy first') }}"{% endif %}>
                     <i class="fa fa-check"></i> {{ t('Lưu tuỳ chọn quyền riêng tư', 'Save Privacy Preferences') }}
                 </button>
             </form>
