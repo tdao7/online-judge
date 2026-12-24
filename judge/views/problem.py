@@ -1149,7 +1149,7 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
 
 
 _DMOJ_RUN_SCRIPT = r'''
-import json, os, subprocess, sys, uuid
+import json, os, re, subprocess, sys, uuid
 
 real_stdout = sys.stdout
 sys.stdout = sys.stderr
@@ -1180,8 +1180,13 @@ try:
         sys.exit(0)
 
     ex_cls = executors.executors[lang_key].Executor
+    entry_id = payload.get('problem_id') or f'run_{run_id}'
+    if lang_key == 'SCALA':
+        m = re.search(r'(?:@main\s+def|object)\s+([A-Za-z_][A-Za-z0-9_]*)', source)
+        if m:
+            entry_id = m.group(1)
     try:
-        ex = ex_cls(f'run_{run_id}', source.encode('utf-8'))
+        ex = ex_cls(entry_id, source.encode('utf-8'))
     except CompileError as e:
         emit({'compile_error': (str(e) or 'Compile Error')[:2000]})
         sys.exit(0)
@@ -1319,6 +1324,7 @@ class ProblemRunView(View):
             'memory_limit': memory_limit,
             'testcases': [inp for inp, _ in prepared_tcs],
             'run_id': run_id,
+            'problem_id': problem.code,
         }
         cmd = [
             'docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c',
