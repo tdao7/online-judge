@@ -1611,9 +1611,31 @@ tr.roadmap-problem-row:hover .btn-prob-solve,
     white-space: normal;
     text-align: center;
   }
+  .roadmap-problems-table {
+    table-layout: fixed;
+    width: 100%;
+  }
   .roadmap-problems-table .col-code {
-    width: auto;
-    max-width: 110px;
+    width: 92px;
+    max-width: 92px;
+    white-space: normal;
+    word-break: break-all;
+    overflow: hidden;
+  }
+  .roadmap-problems-table .prob-code-link {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-all;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+  .roadmap-problems-table .col-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .roadmap-problems-table .col-action {
+    width: 96px;
   }
 }
 
