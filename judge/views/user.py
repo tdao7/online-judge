@@ -17,7 +17,7 @@ from django.contrib.sites.shortcuts import get_current_site
 from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, Max, Min
+from django.db.models import Count, Max, Min, Q
 from django.db.models.functions import ExtractYear, TruncDate
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -109,6 +109,7 @@ class UserPage(TitleMixin, UserMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super(UserPage, self).get_context_data(**kwargs)
 
+        context['tab'] = 'about'
         context['hide_solved'] = int(self.hide_solved)
         context['authored'] = self.object.authored_problems.filter(is_public=True, is_organization_private=False) \
                                   .select_related('group').order_by('code')
@@ -116,7 +117,8 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         context['rating'] = rating[0] if rating else None
 
         context['rank'] = Profile.objects.filter(
-            is_unlisted=False, performance_points__gt=self.object.performance_points,
+            Q(points__gt=self.object.points) | Q(points=self.object.points, problem_count__gt=self.object.problem_count),
+            is_unlisted=False,
         ).exclude(id=self.object.id).count() + 1
 
         if rating:
@@ -125,6 +127,38 @@ class UserPage(TitleMixin, UserMixin, DetailView):
             ).count() + 1
         context.update(self.object.ratings.aggregate(min_rating=Min('rating'), max_rating=Max('rating'),
                                                      contests=Count('contest')))
+        from arena.services import get_avatar_frame, get_or_create_user_streak
+        streak_obj = get_or_create_user_streak(self.object)
+        context['arena_streak'] = streak_obj
+        context['avatar_frame'] = get_avatar_frame(self.object.problem_count, streak_obj.battle_elo)
+
+        if self.object.rating is not None:
+            r = self.object.rating
+            if r >= 2400:
+                context['rank_title'] = 'Grandmaster'
+            elif r >= 2100:
+                context['rank_title'] = 'Master'
+            elif r >= 1800:
+                context['rank_title'] = 'Candidate Master'
+            elif r >= 1500:
+                context['rank_title'] = 'Expert'
+            elif r >= 1200:
+                context['rank_title'] = 'Specialist'
+            else:
+                context['rank_title'] = 'Pupil'
+        else:
+            from arena.services import t as _t
+            pc = self.object.problem_count or 0
+            if pc >= 250:
+                context['rank_title'] = _t('Huyền Thoại', 'Grand Legend')
+            elif pc >= 100:
+                context['rank_title'] = _t('Cao Thủ Chuyên Tin', 'Competitive Master')
+            elif pc >= 40:
+                context['rank_title'] = _t('Chiến Binh', 'Code Warrior')
+            elif pc >= 10:
+                context['rank_title'] = _t('Học Viên Tích Cực', 'Active Learner')
+            else:
+                context['rank_title'] = _t('Tân Binh', 'Novice')
         return context
 
     def get(self, request, *args, **kwargs):
@@ -147,7 +181,10 @@ class CustomLoginView(LoginView):
             self.request.session['password_pwned'] = True
         else:
             self.request.session['password_pwned'] = False
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        from arena.privacy import log_security_event
+        log_security_event('login_password', request=self.request, user=self.request.user)
+        return resp
 
 
 class CustomPasswordChangeView(PasswordChangeView):
@@ -166,6 +203,7 @@ class UserAboutPage(UserPage):
 
     def get_context_data(self, **kwargs):
         context = super(UserAboutPage, self).get_context_data(**kwargs)
+        context['tab'] = 'about'
         ratings = context['ratings'] = self.object.ratings.order_by('-contest__end_time').select_related('contest') \
             .defer('contest__description')
 
@@ -197,51 +235,27 @@ class UserAboutPage(UserPage):
             ),
         }))
 
-        # Rank title badge (Mockup docs/7.png)
-        r = self.object.rating or 0
-        if r >= 3000:
-            rank_title = 'Legendary Grandmaster'
-        elif r >= 2600:
-            rank_title = 'International Grandmaster'
-        elif r >= 2400:
-            rank_title = 'Grandmaster'
-        elif r >= 2100:
-            rank_title = 'Master'
-        elif r >= 1900:
-            rank_title = 'Candidate Master'
-        elif r >= 1600:
-            rank_title = 'Expert'
-        elif r >= 1400:
-            rank_title = 'Specialist'
-        elif r >= 1200:
-            rank_title = 'Pupil'
-        else:
-            rank_title = 'Newbie'
-        context['rank_title'] = rank_title
-
-        # Recent Submissions (5 latest for 2x2 grid)
+        # Recent Submissions (6 latest real rows)
         context['recent_submissions'] = (
             self.object.submission_set.select_related('problem', 'language')
-            .order_by('-id')[:5]
+            .order_by('-id')[:6]
         )
 
-        # Recent Contests (from ratings history)
-        context['recent_contests'] = (
-            self.object.ratings.select_related('contest')
-            .order_by('-contest__end_time')[:5]
-        )
+        # Real contest history with rating delta
+        ordered_ratings = list(self.object.ratings.select_related('contest').order_by('contest__end_time'))
+        enriched_contests = []
+        prev_r = None
+        for r_item in ordered_ratings:
+            r_item.delta = (r_item.rating - prev_r) if prev_r is not None else 0
+            prev_r = r_item.rating
+            enriched_contests.append(r_item)
+        enriched_contests.reverse()
+        context['recent_contests'] = enriched_contests[:6]
 
-        # Topic Strengths breakdown
-        context['topic_strengths'] = [
-            {'name': 'Dynamic Programming', 'solved': min(142, self.object.problem_count), 'color': '#F97316', 'pct': 90},
-            {'name': 'Data Structures', 'solved': min(128, self.object.problem_count), 'color': '#F59E0B', 'pct': 82},
-            {'name': 'Graphs', 'solved': min(98, self.object.problem_count), 'color': '#EAB308', 'pct': 64},
-            {'name': 'Mathematics', 'solved': min(67, self.object.problem_count), 'color': '#22C55E', 'pct': 45},
-            {'name': 'Greedy', 'solved': min(54, self.object.problem_count), 'color': '#38BDF8', 'pct': 38},
-            {'name': 'Binary Search', 'solved': min(51, self.object.problem_count), 'color': '#6366F1', 'pct': 35},
-            {'name': 'Number Theory', 'solved': min(49, self.object.problem_count), 'color': '#A855F7', 'pct': 33},
-            {'name': 'String Algorithms', 'solved': min(43, self.object.problem_count), 'color': '#EC4899', 'pct': 30},
-        ]
+        # Real Analytics: 365-day Heatmap, Streaks, Topic Strengths, Badges, Certificates
+        from arena.services import compute_user_analytics
+        analytics = compute_user_analytics(self.object)
+        context.update(analytics)
 
         return context
 
@@ -251,6 +265,7 @@ class UserProblemsPage(UserPage):
 
     def get_context_data(self, **kwargs):
         context = super(UserProblemsPage, self).get_context_data(**kwargs)
+        context['tab'] = 'solved'
 
         result = Submission.objects.filter(user=self.object, is_archived=False, points__gt=0, problem__is_public=True,
                                            problem__is_organization_private=False) \
@@ -258,10 +273,12 @@ class UserProblemsPage(UserPage):
             .values('problem__id', 'problem__code', 'problem__name', 'problem__points', 'problem__group__full_name') \
             .distinct().annotate(points=Max('points')).order_by('problem__group__full_name', 'problem__code')
 
+        from arena.services import translate_topic_name
+
         def process_group(group, problems_iter):
             problems = list(problems_iter)
             points = sum(map(itemgetter('points'), problems))
-            return {'name': group, 'problems': problems, 'points': points}
+            return {'name': translate_topic_name(group or 'Uncategorized'), 'problems': problems, 'points': points}
 
         context['best_submissions'] = [
             process_group(group, problems) for group, problems in itertools.groupby(
@@ -439,6 +456,7 @@ def edit_profile(request):
     return render(request, 'user/edit-profile.html', {
         'require_staff_2fa': settings.DMOJ_REQUIRE_STAFF_2FA,
         'form': form, 'title': _('Edit profile'), 'profile': request.profile,
+        'user': request.profile, 'tab': 'edit',
         'can_download_data': bool(settings.DMOJ_USER_DATA_DOWNLOAD),
         'has_math_config': bool(settings.MATHOID_URL),
         'ignore_user_script': True,
@@ -486,10 +504,10 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
     paginate_by = 100
     all_sorts = frozenset(('points', 'problem_count', 'rating', 'performance_points'))
     default_desc = all_sorts
-    default_sort = '-performance_points'
+    default_sort = '-points'
 
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, 'id').select_related('user')
+        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, '-problem_count', 'id').select_related('user')
                 .only('display_rank', 'user__username', 'username_display_override', 'points', 'rating',
                       'performance_points', 'problem_count'))
 
@@ -497,23 +515,43 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
         context = super(UserList, self).get_context_data(**kwargs)
         context['users'] = ranker(
             context['users'],
-            key=attrgetter('performance_points', 'problem_count'),
+            key=attrgetter(self.order.lstrip('-'), 'problem_count'),
             rank=self.paginate_by * (context['page_obj'].number - 1),
         )
         context['first_page_href'] = '.'
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
 
-        # Top 3 Podium Cards & Leaderboard Split (Mockup docs/6.png)
-        ranked_items = list(context['users'])
-        unpacked_list = []
-        for item in ranked_items:
-            if isinstance(item, (list, tuple)) and len(item) == 2:
-                r, p = item
-                p.rank = r
+        from arena.services import compute_timeframe_rankings, get_avatar_frame
+        from arena.models import UserStreak
+
+        timeframe = self.request.GET.get('timeframe', 'all')
+        if timeframe not in ('all', 'month', 'week', 'day'):
+            timeframe = 'all'
+        context['timeframe'] = timeframe
+
+        if timeframe != 'all':
+            unpacked_list = compute_timeframe_rankings(timeframe)[:100]
+        else:
+            ranked_items = list(context['users'])
+            unpacked_list = []
+            streak_map = {
+                s.profile_id: s
+                for s in UserStreak.objects.filter(profile_id__in=[
+                    (item[1].id if isinstance(item, (list, tuple)) and len(item) == 2 else item.id)
+                    for item in ranked_items
+                ])
+            }
+            for item in ranked_items:
+                if isinstance(item, (list, tuple)) and len(item) == 2:
+                    r, p = item
+                    p.rank = r
+                else:
+                    p = item
+                st = streak_map.get(p.id)
+                p.avatar_frame = get_avatar_frame(p.problem_count, st.battle_elo if st else 1200)
+                p.streak_days = st.current_streak if st else 0
                 unpacked_list.append(p)
-            else:
-                unpacked_list.append(item)
 
         podium = {}
         if len(unpacked_list) >= 1:
@@ -525,24 +563,33 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
         context['podium'] = podium
         context['table_users'] = unpacked_list[3:] if len(unpacked_list) >= 4 else unpacked_list
 
-        # Ranking Insights (Mockup docs/6.png right sidebar)
-        context['total_rated_users'] = Profile.objects.filter(rating__isnull=False).count()
-        context['new_this_month'] = Profile.objects.filter(user__date_joined__gte=timezone.now() - timedelta(days=30)).count()
-        context['avg_rating_gain'] = "+62"
+        # Real Ranking Insights
+        context['total_rated_users'] = Profile.objects.filter(is_unlisted=False).count()
+        context['new_this_month'] = Profile.objects.filter(
+            is_unlisted=False,
+            user__date_joined__gte=timezone.now() - timedelta(days=30),
+        ).count()
+        context['avg_rating_gain'] = f"{Submission.objects.filter(result='AC').count()} AC"
 
-        # Rating Distribution histogram
+        # Real Points / Solved Distribution
+        is_en = (getattr(self.request, 'LANGUAGE_CODE', 'vi') or 'vi').lower().startswith('en')
+        dist_raw = [
+            {'label': '0-9 AC' if is_en else '0-9 bài', 'count': Profile.objects.filter(is_unlisted=False, problem_count__lt=10).count()},
+            {'label': '10-24', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=10, problem_count__lt=25).count()},
+            {'label': '25-49', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=25, problem_count__lt=50).count()},
+            {'label': '50-99', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=50, problem_count__lt=100).count()},
+            {'label': '100-199', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=100, problem_count__lt=200).count()},
+            {'label': '200+', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=200).count()},
+        ]
+        max_dist = max([d['count'] for d in dist_raw] + [1])
         context['rating_distribution'] = [
-            {'label': '< 800', 'count': Profile.objects.filter(rating__lt=800).count(), 'pct': 10},
-            {'label': '1200', 'count': Profile.objects.filter(rating__gte=800, rating__lt=1200).count(), 'pct': 25},
-            {'label': '1600', 'count': Profile.objects.filter(rating__gte=1200, rating__lt=1600).count(), 'pct': 40},
-            {'label': '2000', 'count': Profile.objects.filter(rating__gte=1600, rating__lt=2000).count(), 'pct': 65},
-            {'label': '2400', 'count': Profile.objects.filter(rating__gte=2000, rating__lt=2400).count(), 'pct': 85},
-            {'label': '2800', 'count': Profile.objects.filter(rating__gte=2400, rating__lt=2800).count(), 'pct': 55},
-            {'label': '3200+', 'count': Profile.objects.filter(rating__gte=2800).count(), 'pct': 30},
+            {'label': d['label'], 'count': d['count'], 'pct': max(8 if d['count'] > 0 else 4, round(d['count'] * 100 / max_dist))}
+            for d in dist_raw
         ]
 
-        # Top Organizations (Countries/Schools)
+        # Top Organizations
         context['top_organizations'] = Organization.objects.annotate(user_count=Count('member')).order_by('-user_count')[:5]
+        context['has_org_list'] = True
 
         return context
 
@@ -572,9 +619,12 @@ def user_ranking_redirect(request):
     except KeyError:
         raise Http404()
     user = get_object_or_404(Profile, user__username=username)
-    rank = Profile.objects.filter(is_unlisted=False, performance_points__gt=user.performance_points).count()
+    rank = Profile.objects.filter(
+        Q(points__gt=user.points) | Q(points=user.points, problem_count__gt=user.problem_count),
+        is_unlisted=False,
+    ).count()
     rank += Profile.objects.filter(
-        is_unlisted=False, performance_points__exact=user.performance_points, id__lt=user.id,
+        is_unlisted=False, points=user.points, problem_count=user.problem_count, id__lt=user.id,
     ).count()
     page = rank // UserList.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '', username))

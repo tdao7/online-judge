@@ -16,6 +16,7 @@ from judge.views import TitledTemplateView, api, blog, comment, contests, langua
     two_factor, user, widgets
 from judge.views.problem_data import ProblemDataView, ProblemSubmissionDiff, \
     problem_data_file, problem_init_view
+from arena import privacy_views
 from judge.views.register import ActivationView, RegistrationView
 from judge.views.select2 import AssigneeSelect2View, ClassSelect2View, CommentSelect2View, ContestSelect2View, \
     ContestUserSearchSelect2View, OrganizationSelect2View, ProblemSelect2View, TicketUserSelect2View, \
@@ -60,6 +61,8 @@ register_patterns = [
         template_name='registration/password_reset_done.html',
     ), name='password_reset_done'),
     path('social/error/', register.social_auth_error, name='social_auth_error'),
+    path('google/token/', register.google_token_login, name='google_token_login'),
+    path('onboarding/', privacy_views.google_onboarding_view, name='google_onboarding'),
     path('email/change/', user.EmailChangeRequestView.as_view(), name='email_change'),
     path('email/change/activate/<str:activation_key>/',
          user.EmailChangeActivateView.as_view(), name='email_change_activate'),
@@ -95,6 +98,7 @@ urlpatterns = [
     path('', blog.PostList.as_view(template_name='home.html', title=_('Home')), kwargs={'page': 1}, name='home'),
     path('500/', exception),
     path('admin/', admin.site.urls),
+    path('i18n/setlang/', privacy_views.custom_set_language_view, name='set_language'),
     path('i18n/', include('django.conf.urls.i18n')),
     path('accounts/', include(register_patterns)),
     path('', include('social_django.urls')),
@@ -103,6 +107,10 @@ urlpatterns = [
     path('problems/random/', problem.RandomProblem.as_view(), name='problem_random'),
     path('roadmap/', roadmap.RoadmapView.as_view(), name='roadmap'),
     path('api/roadmap/summary/', roadmap.RoadmapApiSummaryView.as_view(), name='roadmap_api_summary'),
+    path('privacy/', privacy_views.privacy_policy_view, name='privacy_policy'),
+    path('terms/', privacy_views.terms_of_service_view, name='terms_of_service'),
+    path('cookies/', privacy_views.cookie_policy_view, name='cookie_policy'),
+    path('arena/', include('arena.urls')),
 
     path('problem/<str:problem>', include([
         path('', problem.ProblemDetail.as_view(), name='problem_detail'),
@@ -111,6 +119,7 @@ urlpatterns = [
         path('/pdf/<slug:language>', problem.ProblemPdfView.as_view(), name='problem_pdf'),
         path('/clone', problem.ProblemClone.as_view(), name='problem_clone'),
         path('/submit', problem.ProblemSubmit.as_view(), name='problem_submit'),
+        path('/run', problem.ProblemRunView.as_view(), name='problem_run'),
         path('/resubmit/<int:submission>', problem.ProblemSubmit.as_view(), name='problem_submit'),
 
         path('/rank/', paged_list_view(ranked_submission.RankedSubmissions, 'ranked_submissions')),

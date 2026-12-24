@@ -101,7 +101,15 @@
      */
     function initMiniCalendar() {
         const calCellsContainer = document.getElementById('calendar-days-cells');
+        const calWidget = document.getElementById('mini-contest-calendar');
         if (!calCellsContainer) return;
+
+        let contestDaysMap = {};
+        if (calWidget) {
+            try {
+                contestDaysMap = JSON.parse(calWidget.getAttribute('data-contest-days') || '{}');
+            } catch (e) {}
+        }
 
         const now = new Date();
         const year = now.getFullYear();
@@ -135,9 +143,17 @@
                 cell.classList.add('is-today');
             }
 
-            // Mark contest days (e.g. today or near days)
-            if (day === todayDate || day === todayDate + 2 || day === 15) {
+            // Mark ONLY real scheduled contest days from database
+            const cInfo = contestDaysMap[String(day)];
+            if (cInfo) {
                 cell.classList.add('has-contest');
+                cell.title = cInfo.name || '';
+                cell.style.cursor = 'pointer';
+                if (cInfo.url) {
+                    cell.addEventListener('click', function () {
+                        window.location.href = cInfo.url;
+                    });
+                }
             }
 
             calCellsContainer.appendChild(cell);

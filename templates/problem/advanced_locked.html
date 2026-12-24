@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.name }} — {% if lock_reason == 'login' %}{{ t('Đăng nhập để làm bài Cơ bản', 'Sign in for Basic Problem') }}{% else %}{{ t('Giới hạn học viên VCoderLog', 'VCoderLog Students Only') }}{% endif %} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell" style="max-width: 780px; margin: 2.5rem auto; padding: 0 1rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 2.25rem 2rem; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06); text-align: center;">
+        {% if lock_reason == 'login' %}
+            <div style="width: 68px; height: 68px; margin: 0 auto 1.25rem; border-radius: 50%; background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.75rem;">
+                <i class="fa fa-user-plus" aria-hidden="true"></i>
+            </div>
+
+            <div style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.32rem 0.85rem; border-radius: 999px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.9rem;">
+                <i class="fa fa-key" aria-hidden="true"></i>
+                {% if roadmap_context %}
+                    <span>{{ t('Chặng', 'Stage') }} {{ roadmap_context.step }} &bull; {{ roadmap_context.category_title }} &bull; {{ t('Mức Cơ bản • Yêu cầu đăng nhập', 'Basic Tier • Sign in Required') }}</span>
+                {% else %}
+                    <span>{{ t('Mức Cơ bản • Yêu cầu đăng nhập', 'Basic Tier • Sign in Required') }}</span>
+                {% endif %}
+            </div>
+
+            <h1 style="margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 800; color: #0f172a;">
+                {{ problem.name }} <span style="color: #64748b; font-weight: 600; font-size: 1.05rem;">(#{{ problem.code|upper }})</span>
+            </h1>
+
+            <p style="margin: 0 auto 1.5rem; max-width: 580px; color: #475569; font-size: 0.97rem; line-height: 1.65;">
+                {{ t(
+                    'Toàn bộ bài tập mức Cơ bản trong tất cả 12 chương của Lộ trình VCoder Arena đều mở miễn phí cho thành viên. Hãy đăng nhập hoặc tạo tài khoản (hỗ trợ đăng nhập nhanh qua Google) để xem đề, chạy thử code và lưu tiến độ học tập.',
+                    'All Basic-tier problems across all 12 Roadmap chapters are free for registered members. Sign in or create an account (Google Sign-In supported) to view statements, run tests, and track your progress.'
+                ) }}
+            </p>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center;">
+                <a href="{{ url('roadmap') }}{% if roadmap_context %}#cat-{{ roadmap_context.slug }}{% endif %}" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1.2rem; border-radius: 10px; background: #f1f5f9; color: #0f172a; font-weight: 600; text-decoration: none; border: 1px solid #cbd5e1;">
+                    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    <span>{{ t('Quay lại Roadmap', 'Back to Roadmap') }}</span>
+                </a>
+                <a href="{{ url('auth_login') }}?next={{ request.path|urlencode }}" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1.3rem; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
+                    <i class="fa fa-sign-in" aria-hidden="true"></i>
+                    <span>{{ t('Đăng nhập / Đăng ký tài khoản', 'Sign In / Create Account') }}</span>
+                </a>
+            </div>
+        {% else %}
+            <div style="width: 68px; height: 68px; margin: 0 auto 1.25rem; border-radius: 50%; background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 1px solid #fed7aa; color: #ea580c; display: flex; align-items: center; justify-content: center; font-size: 1.75rem;">
+                <i class="fa fa-lock" aria-hidden="true"></i>
+            </div>
+
+            <div style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.32rem 0.85rem; border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.9rem;">
+                <i class="fa fa-graduation-cap" aria-hidden="true"></i>
+                {% if roadmap_context %}
+                    <span>{{ t('Chặng', 'Stage') }} {{ roadmap_context.step }} &bull; {{ roadmap_context.category_title }} &bull; {{ t('Mức Nâng cao • Học viên VCoderLog', 'Advanced Tier • VCoderLog Students Only') }}</span>
+                {% else %}
+                    <span>{{ t('Mức Nâng cao • Học viên VCoderLog', 'Advanced Tier • VCoderLog Students Only') }}</span>
+                {% endif %}
+            </div>
+
+            <h1 style="margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 800; color: #0f172a;">
+                {{ problem.name }} <span style="color: #64748b; font-weight: 600; font-size: 1.05rem;">(#{{ problem.code|upper }})</span>
+            </h1>
+
+            <p style="margin: 0 auto 1.4rem; max-width: 580px; color: #475569; font-size: 0.97rem; line-height: 1.65;">
+                {{ t(
+                    'Bài tập mức Nâng cao trong chuyên đề này chỉ mở quyền xem đề, chạy thử và nộp bài cho học viên đã đăng ký chính thức tại VCoderLog Academy.',
+                    'Advanced-tier problems inside this Roadmap chapter are exclusively available to officially enrolled VCoderLog Academy students.'
+                ) }}
+            </p>
+
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.25rem; margin: 0 auto 1.6rem; max-width: 540px; text-align: left; font-size: 0.9rem; color: #334155; line-height: 1.6;">
+                <div style="font-weight: 700; color: #0f172a; margin-bottom: 0.35rem;">
+                    <i class="fa fa-info-circle" style="color: #f97316;" aria-hidden="true"></i>
+                    {{ t('Hướng dẫn mở khóa quyền học viên', 'How to unlock student access') }}
+                </div>
+                <div>
+                    {{ t('• Nếu bạn đã là học viên lớp VCoderLog nhưng chưa được cấp quyền, vui lòng liên hệ giảng viên hoặc Hotline/Zalo ', '• Already a VCoderLog student? Please contact your instructor or Hotline/Zalo ') }}
+                    <strong>083.55.28.228</strong>{{ t(' kèm tên tài khoản.', ' with your account email.') }}
+                </div>
+                <div>
+                    {{ t('• Đăng ký tham gia khóa học Lập trình & Thuật toán VCoderLog tại: ', '• Enroll in VCoderLog Academy courses at: ') }}
+                    <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener" style="color: #ea580c; font-weight: 600;">edu.vcoderlog.com/lien-he</a>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center;">
+                <a href="{{ url('roadmap') }}{% if roadmap_context %}#cat-{{ roadmap_context.slug }}{% endif %}" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1.2rem; border-radius: 10px; background: #f1f5f9; color: #0f172a; font-weight: 600; text-decoration: none; border: 1px solid #cbd5e1;">
+                    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                    <span>{{ t('Quay lại các bài Cơ bản', 'Back to Basic Problems') }}</span>
+                </a>
+                {% if not request.user.is_authenticated %}
+                    <a href="{{ url('auth_login') }}?next={{ request.path|urlencode }}" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1.25rem; border-radius: 10px; background: #0f172a; color: #ffffff; font-weight: 600; text-decoration: none;">
+                        <i class="fa fa-sign-in" aria-hidden="true"></i>
+                        <span>{{ t('Đăng nhập tài khoản học viên', 'Sign in as Student') }}</span>
+                    </a>
+                {% endif %}
+                <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.65rem 1.25rem; border-radius: 10px; background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);">
+                    <i class="fa fa-graduation-cap" aria-hidden="true"></i>
+                    <span>{{ t('Đăng ký học viên VCoderLog', 'Enroll at VCoderLog') }}</span>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

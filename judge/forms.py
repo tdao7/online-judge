@@ -147,6 +147,24 @@ class ProblemSubmitForm(ModelForm):
     judge = ChoiceField(choices=(), widget=forms.HiddenInput(), required=False)
 
     def __init__(self, *args, judge_choices=(), **kwargs):
+        data = kwargs.get('data')
+        if data is None and len(args) > 0 and isinstance(args[0], dict):
+            data = args[0]
+        if data is not None and 'language' in data:
+            lang_val = str(data.get('language') or '').strip()
+            if lang_val and not lang_val.isdigit():
+                matched_lang = (
+                    Language.objects.filter(key__iexact=lang_val).first() or
+                    Language.objects.filter(name__iexact=lang_val).first()
+                )
+                if matched_lang:
+                    data = data.copy()
+                    data['language'] = str(matched_lang.id)
+                    if 'data' in kwargs or len(args) == 0:
+                        kwargs['data'] = data
+                    else:
+                        args = (data,) + args[1:]
+
         super(ProblemSubmitForm, self).__init__(*args, **kwargs)
         self.fields['language'].empty_label = None
         self.fields['language'].label_from_instance = attrgetter('display_name')
@@ -174,12 +192,22 @@ class EditOrganizationForm(ModelForm):
 class CustomAuthenticationForm(AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super(CustomAuthenticationForm, self).__init__(*args, **kwargs)
-        self.fields['username'].widget.attrs.update({'placeholder': _('Username')})
-        self.fields['password'].widget.attrs.update({'placeholder': _('Password')})
+        from arena.services import t
+        self.fields['username'].widget.attrs.update({'placeholder': t('Tên đăng nhập hoặc Email', 'Username or Email')})
+        self.fields['password'].widget.attrs.update({'placeholder': t('Mật khẩu', 'Password')})
 
         self.has_google_auth = self._has_social_auth('GOOGLE_OAUTH2')
+        self.google_client_id = getattr(settings, 'SOCIAL_AUTH_GOOGLE_OAUTH2_KEY', '')
         self.has_facebook_auth = self._has_social_auth('FACEBOOK')
         self.has_github_auth = self._has_social_auth('GITHUB_SECURE')
+
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        if username and '@' in username:
+            matched_user = User.objects.filter(email__iexact=username.strip()).first()
+            if matched_user:
+                self.cleaned_data['username'] = matched_user.username
+        return super(CustomAuthenticationForm, self).clean()
 
     def _has_social_auth(self, key):
         return (getattr(settings, 'SOCIAL_AUTH_%s_KEY' % key, None) and

@@ -1,0 +1,138 @@
+{% set _g_cid = google_client_id or (form.google_client_id if form is defined and form.google_client_id else '') %}
+{% if _g_cid %}
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function () {
+    var CLIENT_ID = {{ _g_cid|tojson }};
+    var TOKEN_URL = {{ url('google_token_login')|tojson }};
+    var DEFAULT_NEXT = {{ (next or '/')|tojson if next is defined else '"/"' }};
+    var LABEL_LOADING = {{ t('Đang xác thực Google...', 'Signing in with Google...')|tojson }};
+    var LABEL_FAIL = {{ t('Không thể đăng nhập bằng Google. Vui lòng thử lại.', 'Google authentication failed. Please try again.')|tojson }};
+
+    function getCsrfToken() {
+        var inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (inp && inp.value) return inp.value;
+        var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function showErrorBanner(msg) {
+        var box = document.getElementById('form-errors');
+        if (!box) {
+            var card = document.querySelector('.auth-card .auth-header');
+            if (card) {
+                box = document.createElement('div');
+                box.id = 'form-errors';
+                box.className = 'auth-alert-error';
+                box.innerHTML = '<i class="fa fa-exclamation-circle"></i><p></p>';
+                card.insertAdjacentElement('afterend', box);
+            }
+        }
+        if (box) {
+            var p = box.querySelector('p') || box;
+            p.textContent = msg || LABEL_FAIL;
+            box.style.display = 'flex';
+        }
+    }
+
+    function submitGooglePayload(payload, btn) {
+        var origHtml = btn ? btn.innerHTML : null;
+        if (btn) {
+            btn.classList.add('is-loading');
+            btn.setAttribute('aria-disabled', 'true');
+            btn.innerHTML = '<span class="google-hero-main"><i class="fa fa-spinner fa-spin" style="color:#EA580C;"></i><span>' + LABEL_LOADING + '</span></span>';
+        }
+        fetch(TOKEN_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCsrfToken()
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+        })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+                if (res.ok && res.data && res.data.ok) {
+                    window.location.href = res.data.redirect || DEFAULT_NEXT || '/';
+                    return;
+                }
+                if (btn && origHtml) {
+                    btn.classList.remove('is-loading');
+                    btn.removeAttribute('aria-disabled');
+                    btn.innerHTML = origHtml;
+                }
+                showErrorBanner((res.data && res.data.error) || LABEL_FAIL);
+            })
+            .catch(function () {
+                if (btn && origHtml) {
+                    btn.classList.remove('is-loading');
+                    btn.removeAttribute('aria-disabled');
+                    btn.innerHTML = origHtml;
+                }
+                showErrorBanner(LABEL_FAIL);
+            });
+    }
+
+    function extractNext(href) {
+        try {
+            var u = new URL(href, window.location.origin);
+            return u.searchParams.get('next') || DEFAULT_NEXT || '/';
+        } catch (e) {
+            return DEFAULT_NEXT || '/';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.btn-google-hero[href*="google-oauth2"]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
+                    return;
+                }
+                e.preventDefault();
+                var nextUrl = extractNext(btn.getAttribute('href') || '');
+                try {
+                    var tokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: CLIENT_ID,
+                        scope: 'openid email profile',
+                        prompt: 'select_account',
+                        callback: function (tokenResponse) {
+                            if (tokenResponse && tokenResponse.access_token) {
+                                submitGooglePayload({ access_token: tokenResponse.access_token, next: nextUrl }, btn);
+                            } else if (tokenResponse && tokenResponse.error && tokenResponse.error !== 'popup_closed_by_user') {
+                                window.location.href = btn.getAttribute('href');
+                            }
+                        },
+                        error_callback: function (err) {
+                            if (err && err.type === 'popup_failed_to_open') {
+                                window.location.href = btn.getAttribute('href');
+                            }
+                        }
+                    });
+                    tokenClient.requestAccessToken();
+                } catch (err) {
+                    window.location.href = btn.getAttribute('href');
+                }
+            });
+        });
+    });
+
+    window.addEventListener('load', function () {
+        try {
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+                window.google.accounts.id.initialize({
+                    client_id: CLIENT_ID,
+                    callback: function (resp) {
+                        if (resp && resp.credential) {
+                            submitGooglePayload({ credential: resp.credential, next: DEFAULT_NEXT }, null);
+                        }
+                    },
+                    auto_select: false
+                });
+            }
+        } catch (e) {}
+    });
+})();
+</script>
+{% endif %}

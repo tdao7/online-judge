@@ -89,6 +89,8 @@ class TOTPEnableView(TOTPView):
         # Make sure users don't get prompted to enter code right after enabling
         self.request.session['2fa_passed'] = True
         del self.request.session['totp_enable_key']
+        from arena.privacy import log_security_event
+        log_security_event('2fa_totp_enabled', request=self.request, user=self.request.user)
         return self.next_page()
 
     @classmethod
@@ -128,6 +130,8 @@ class TOTPDisableView(TOTPView):
         self.profile.totp_key = None
         self.profile.scratch_codes = None
         self.profile.save()
+        from arena.privacy import log_security_event
+        log_security_event('2fa_totp_disabled', request=self.request, user=self.request.user)
         return self.next_page()
 
 
@@ -253,6 +257,8 @@ class TwoFactorLoginView(RedirectURLMixin, TOTPView, ContextMixin):
 
     def form_valid(self, form):
         self.request.session['2fa_passed'] = True
+        from arena.privacy import log_security_event
+        log_security_event('login_2fa_passed', request=self.request, user=self.request.user)
         return self.next_page()
 
     def get_context_data(self, **kwargs):

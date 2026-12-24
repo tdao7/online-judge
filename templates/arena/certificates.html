@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>Arena Hub</span>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Chứng chỉ Lộ trình', 'Skill Certificates') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1>{{ t('Chứng Chỉ Xác Thực Kỹ Năng Lập Trình', 'Verified Programming Skill Certificates') }}</h1>
+        <p>{{ t('Hoàn thành tối thiểu 80% số bài tập trong mỗi chặng hoặc cấp độ lộ trình để được cấp chứng chỉ điện tử có mã xác thực công khai.', 'Complete at least 80% of problems in any curriculum stage or track to earn a verifiable digital certificate.') }}</p>
+    </div>
+
+    <section class="vcoder-module-hero">
+        <div class="hero-left">
+            <span class="hero-eyebrow"><i class="fa fa-certificate"></i> VCODER CERTIFICATES — VERIFIED ACHIEVEMENTS</span>
+            <h2 class="hero-headline">{{ t('Chứng Chỉ Xác Thực', 'Verified Mastery') }} <span>{{ t('Năng Lực Thuật Toán', 'Algorithm Certificates') }}</span></h2>
+            <p class="hero-lead">{{ t('Ghi nhận năng lực thực chiến của bạn qua lộ trình 12 chặng từ Nhập xuất cơ bản đến Cấu trúc dữ liệu & Đồ thị nâng cao. Chứng chỉ dùng để lưu hồ sơ hoặc chia sẻ xác thực trực tuyến.', 'Certify your hands-on mastery across our 12-stage curriculum from Basics to Graphs & Dynamic Programming, complete with public verification IDs.') }}</p>
+            <div class="hero-cta-row">
+                <a href="{{ url('roadmap') }}" class="btn-vcoder-primary"><i class="fa fa-compass"></i> {{ t('Tiếp tục Lộ trình học', 'Continue Roadmap') }}</a>
+                <a href="{{ url('user_page', request.user.username) }}" class="btn-vcoder-glass"><i class="fa fa-user"></i> {{ t('Hồ sơ cá nhân', 'My Profile') }}</a>
+            </div>
+        </div>
+        <div class="hero-stats-glass">
+            <div class="glass-eyebrow">{{ t('HỆ THỐNG CHỨNG CHỈ', 'CREDENTIALS SUMMARY') }}</div>
+            <div class="glass-grid-4">
+                <div class="glass-stat"><i class="fa fa-certificate text-orange"></i><strong>{{ earned_count }}</strong><span>{{ t('Đã đạt', 'Earned') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-unlock text-emerald"></i><strong>{{ eligible_count }}</strong><span>{{ t('Đủ điều kiện', 'Eligible') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-compass text-sky"></i><strong>{{ total_tracks }}</strong><span>{{ t('Lộ trình', 'Tracks') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-check-circle text-amber"></i><strong>80%</strong><span>{{ t('Mốc chuẩn', 'Threshold') }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vcoder-kpi-strip">
+        <div class="kpi-tile"><div class="kpi-ico ico-orange"><i class="fa fa-certificate"></i></div><div><div class="kpi-val">{{ earned_count }}</div><div class="kpi-lbl">{{ t('Chứng chỉ đã cấp', 'Issued Certificates') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-emerald"><i class="fa fa-unlock"></i></div><div><div class="kpi-val">{{ eligible_count }}</div><div class="kpi-lbl">{{ t('Sẵn sàng nhận ngay', 'Ready to Claim') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-blue"><i class="fa fa-cubes"></i></div><div><div class="kpi-val">{{ total_tracks }}</div><div class="kpi-lbl">{{ t('Tổng chuyên đề xét cấp', 'Total Eligible Tracks') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-purple"><i class="fa fa-check-circle"></i></div><div><div class="kpi-val">{{ request.profile.problem_count }}</div><div class="kpi-lbl">{{ t('Tổng bài đã AC', 'Problems Solved') }}</div></div></div>
+    </section>
+
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            <div class="arena-certs-grid">
+                {% for tr in tracks %}
+                    <div class="arena-cert-track-card {% if tr.tier == 'major' %}track-major{% endif %} {% if tr.certificate %}track-earned{% endif %}">
+                        <div>
+                            <div class="cert-track-head">
+                                <span class="badge-cat">{% if tr.tier == 'major' %}{{ t('Cấp độ chính', 'Major Track') }}{% else %}{{ t('Chuyên đề', 'Stage Track') }}{% endif %}</span>
+                                {% if tr.certificate %}
+                                    <span class="cert-status-badge earned"><i class="fa fa-check-circle"></i> {{ t('Đã xác thực', 'Verified') }}</span>
+                                {% elif tr.eligible %}
+                                    <span class="cert-status-badge eligible"><i class="fa fa-unlock"></i> {{ t('Đủ điều kiện', 'Eligible') }}</span>
+                                {% else %}
+                                    <span class="cert-status-badge locked"><i class="fa fa-lock"></i> {{ t('Cần ≥ 80%', 'Needs ≥ 80%') }}</span>
+                                {% endif %}
+                            </div>
+                            <h3 class="cert-card-title">{{ tr.track_title }}</h3>
+                            <div class="cert-progress-meta">
+                                <span>{{ t('Đã giải:', 'Solved:') }} <strong>{{ tr.solved }} / {{ tr.total }}</strong></span>
+                                <strong>{{ tr.pct }}%</strong>
+                            </div>
+                            <div class="cert-progress-bar">
+                                <div class="cert-progress-fill {% if tr.pct >= 80 %}fill-ready{% endif %}" style="width: {{ [tr.pct, 100]|min }}%;"></div>
+                            </div>
+                        </div>
+                        <div class="cert-track-actions">
+                            {% if tr.certificate %}
+                                <a href="{{ url('arena_certificate_detail', tr.certificate.cert_code) }}" class="btn-vcoder-primary btn-sm" style="width:100%;">
+                                    <i class="fa fa-eye"></i> {{ t('Xem chứng chỉ', 'View Certificate') }} ({{ tr.certificate.cert_code }})
+                                </a>
+                            {% elif tr.eligible or request.user.is_staff %}
+                                <form method="post" action="{{ url('arena_claim_certificate', tr.track_key) }}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-vcoder-primary btn-sm" style="width:100%;">
+                                        <i class="fa fa-certificate"></i> {{ t('Nhận Chứng chỉ ngay', 'Claim Certificate') }}
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a href="{{ url('roadmap') }}" class="btn-vcoder-outline btn-sm" style="width:100%;">{{ t('Luyện tiếp lộ trình', 'Keep Practicing') }} &rarr;</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-user text-orange"></i> {{ t('Hồ sơ Năng lực', 'Competency Profile') }}</h3>
+                    <a href="{{ url('user_page', request.user.username) }}" class="head-link">{{ t('Chi tiết', 'Details') }} &rarr;</a>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.85rem;">
+                    <img src="{{ gravatar(request.profile, 44) }}" style="border-radius:50%;" alt="">
+                    <div>
+                        <strong style="display:block;">{{ request.profile.display_name }}</strong>
+                        <small class="arena-muted">@{{ request.user.username }} • {{ request.profile.problem_count }} {{ t('bài AC', 'AC solved') }}</small>
+                    </div>
+                </div>
+                <ul class="sidebar-rules-list">
+                    <li><i class="fa fa-check-circle text-emerald"></i> {{ t('Mỗi chứng chỉ có mã xác thực duy nhất', 'Each credential carries a unique verification ID') }} <code>VC-XXXXXXXX</code>.</li>
+                    <li><i class="fa fa-print text-blue"></i> {{ t('Hỗ trợ xuất in PDF trực tiếp từ trang chứng chỉ công khai.', 'Print or export directly to PDF from any certificate page.') }}</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

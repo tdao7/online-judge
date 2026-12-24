@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>Arena Hub</span>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Lớp học & Đội tuyển', 'Classrooms & Teams') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1>{{ t('Lớp Học Lập Trình & Đội Tuyển Chuyên Tin', 'Programming Classrooms & Training Teams') }}</h1>
+        <p>{{ t('Tổ chức lớp học, giao danh sách bài tập theo tuần, theo dõi ma trận tiến độ AC/WA của từng học viên và xuất báo cáo Excel/CSV.', 'Organize classes, assign weekly problem sets, track student AC/WA matrices, and export CSV progress reports.') }}</p>
+    </div>
+
+    <section class="vcoder-module-hero">
+        <div class="hero-left">
+            <span class="hero-eyebrow"><i class="fa fa-users"></i> VCODER CLASSROOMS</span>
+            <h2 class="hero-headline">{{ t('Lớp Học Lập Trình &', 'Classrooms &') }} <span>{{ t('Quản Lý Học Viên', 'Team Progress Matrix') }}</span></h2>
+            <p class="hero-lead">{{ t('Công cụ đắc lực cho thầy cô và huấn luyện viên đội tuyển: tạo mã lớp trong 5 giây, giao đề luyện tập từ kho 2.100+ bài và chấm ma trận tiến độ tự động.', 'Built for instructors and coaches: generate invite codes in seconds, assign from 2,100+ problems, and monitor live AC/WA completion matrices.') }}</p>
+            <div class="hero-cta-row">
+                <a href="#cls-actions" class="btn-vcoder-primary"><i class="fa fa-graduation-cap"></i> {{ t('Tạo / Tham gia lớp', 'Create / Join Class') }}</a>
+            </div>
+        </div>
+        <div class="hero-stats-glass">
+            <div class="glass-eyebrow">{{ t('TỔNG QUAN LỚP HỌC CỦA BẠN', 'YOUR CLASSROOMS') }}</div>
+            <div class="glass-grid-4">
+                <div class="glass-stat"><i class="fa fa-graduation-cap text-orange"></i><strong>{{ taught_classrooms|length }}</strong><span>{{ t('Lớp dạy', 'Teaching') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-book text-sky"></i><strong>{{ joined_classrooms|length }}</strong><span>{{ t('Đang học', 'Enrolled') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-users text-emerald"></i><strong>{{ total_students }}</strong><span>{{ t('Học viên', 'Students') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-list-ul text-amber"></i><strong>{{ total_assignments }}</strong><span>{{ t('Bài giao', 'Assigned') }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vcoder-kpi-strip" id="cls-actions">
+        <div class="kpi-tile"><div class="kpi-ico ico-orange"><i class="fa fa-graduation-cap"></i></div><div><div class="kpi-val">{{ taught_classrooms|length }}</div><div class="kpi-lbl">{{ t('Lớp phụ trách', 'Classes Teaching') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-blue"><i class="fa fa-book"></i></div><div><div class="kpi-val">{{ joined_classrooms|length }}</div><div class="kpi-lbl">{{ t('Lớp đang theo học', 'Classes Joined') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-emerald"><i class="fa fa-users"></i></div><div><div class="kpi-val">{{ total_students }}</div><div class="kpi-lbl">{{ t('Tổng số học viên', 'Total Students') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-purple"><i class="fa fa-list-ul"></i></div><div><div class="kpi-val">{{ total_assignments }}</div><div class="kpi-lbl">{{ t('Bài tập đã giao', 'Total Assignments') }}</div></div></div>
+    </section>
+
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            <div class="vcoder-section-card">
+                <div class="section-card-head">
+                    <h3><i class="fa fa-graduation-cap text-orange"></i> {{ t('Lớp bạn phụ trách', 'Classes You Teach') }} ({{ taught_classrooms|length }})</h3>
+                </div>
+                <div class="vcoder-rows-list">
+                    {% for c in taught_classrooms %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge ico-orange"><i class="fa fa-code"></i></div>
+                            <div class="row-body">
+                                <div class="row-title-line"><a href="{{ url('arena_classroom_detail', c.pk) }}" class="row-title-link">{{ c.name }}</a></div>
+                                <div class="row-badges-inline">
+                                    <span class="badge-cat">{{ t('Mã lớp:', 'Code:') }} <code>{{ c.join_code }}</code></span>
+                                    <span class="badge-soft"><i class="fa fa-users"></i> {{ c.members.count() }} {{ t('học viên', 'students') }}</span>
+                                    <span class="badge-soft"><i class="fa fa-list-ul"></i> {{ c.assignments.count() }} {{ t('bài giao', 'tasks') }}</span>
+                                </div>
+                                {% if c.description %}<p class="row-summary">{{ c.description }}</p>{% endif %}
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('arena_classroom_detail', c.pk) }}" class="btn-vcoder-primary btn-sm">{{ t('Quản lý', 'Manage') }} &rarr;</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-graduation-cap"></i>
+                            <h4>{{ t('Bạn chưa tạo lớp học nào', 'You have not created a class yet') }}</h4>
+                            <p>{{ t('Dùng biểu mẫu ở cột bên phải để khởi tạo lớp học hoặc đội tuyển Chuyên Tin của bạn.', 'Use the panel on the right to create your classroom or competitive team.') }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="vcoder-section-card">
+                <div class="section-card-head">
+                    <h3><i class="fa fa-users text-orange"></i> {{ t('Lớp bạn đã tham gia', 'Enrolled Classrooms') }} ({{ joined_classrooms|length }})</h3>
+                </div>
+                <div class="vcoder-rows-list">
+                    {% for c in joined_classrooms %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge ico-blue"><i class="fa fa-book"></i></div>
+                            <div class="row-body">
+                                <div class="row-title-line"><a href="{{ url('arena_classroom_detail', c.pk) }}" class="row-title-link">{{ c.name }}</a></div>
+                                <div class="row-badges-inline">
+                                    <span class="badge-soft"><i class="fa fa-user"></i> {{ t('GV:', 'Instructor:') }} {{ c.teacher.display_name }}</span>
+                                    <span class="badge-soft"><i class="fa fa-list-ul"></i> {{ c.assignments.count() }} bài giao</span>
+                                </div>
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('arena_classroom_detail', c.pk) }}" class="btn-vcoder-outline btn-sm">{{ t('Vào lớp', 'Open Class') }} &rarr;</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-users"></i>
+                            <h4>{{ t('Chưa tham gia lớp nào', 'No joined classrooms yet') }}</h4>
+                            <p>{{ t('Nhập mã mời do giáo viên cung cấp ở bên phải để tham gia lớp học.', 'Enter an invite code from your instructor on the right to join a class.') }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head"><h3><i class="fa fa-plus-circle text-orange"></i> {{ t('Tạo Lớp học mới', 'Create New Classroom') }}</h3></div>
+                <form method="post" action="{{ url('arena_classroom_create') }}" class="arena-stack-form">
+                    {% csrf_token %}
+                    <input type="text" name="name" class="arena-input" placeholder="{{ t('Tên lớp (VD: Đội tuyển Tin 10)', 'Class name (e.g., Olympiad CS Team)') }}" required>
+                    <textarea name="description" class="arena-input" rows="2" placeholder="{{ t('Mô tả mục tiêu khóa học...', 'Course goals and description...') }}"></textarea>
+                    <button type="submit" class="btn-vcoder-primary" style="width:100%;">{{ t('Tạo lớp & Lấy mã mời', 'Create & Get Invite Code') }}</button>
+                </form>
+            </div>
+
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head"><h3><i class="fa fa-sign-in text-orange"></i> {{ t('Tham gia bằng Mã mời', 'Join with Invite Code') }}</h3></div>
+                <form method="post" action="{{ url('arena_classroom_join') }}" class="arena-stack-form">
+                    {% csrf_token %}
+                    <input type="text" name="join_code" class="arena-input" placeholder="{{ t('Nhập mã lớp (VD: CLS12AB3)', 'Enter class code (e.g., CLS12AB3)') }}" required>
+                    <button type="submit" class="btn-vcoder-outline" style="width:100%;">{{ t('Tham gia lớp ngay', 'Join Classroom') }}</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

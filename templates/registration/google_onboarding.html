@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Hoàn tất hồ sơ & Đồng thuận dữ liệu', 'Complete Onboarding & Data Consent') }} — {{ SITE_NAME }}{% endblock %}
+
+{% block media %}
+    <link rel="stylesheet" href="{{ static('auth-workspace.css') ~ '?v=20261208_01' }}">
+    <style>
+        .privacy-panel { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+        .privacy-panel h3 { font-size: 0.92rem; font-weight: 700; color: #0F172A; margin: 0 0 8px 0; }
+        .age-radio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .age-card { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 10px; background: #FFF; cursor: pointer; font-size: 0.85rem; }
+        .age-card input { margin-top: 3px; }
+        .consent-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #E2E8F0; font-size: 0.85rem; color: #334155; }
+        .consent-item:last-child { border-bottom: none; }
+        .consent-item input { margin-top: 3px; flex-shrink: 0; }
+        .badge-sensitive { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #B45309; background: #FEF3C7; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+        .badge-required { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #DC2626; background: #FEE2E2; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+        .guardian-box { display: none; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 10px; padding: 12px; margin-top: 8px; }
+        .guardian-box.is-visible { display: block; }
+        @media (max-width: 640px) { .age-radio-row { grid-template-columns: 1fr; } }
+    </style>
+{% endblock %}
+
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="auth-page-container">
+    <div class="auth-card card-wide" style="max-width: 680px;">
+        <div class="auth-header">
+            <div class="auth-logo-badge"><i class="fa fa-shield"></i></div>
+            <h1 class="auth-title">{{ t('Hoàn tất hồ sơ & Quyền riêng tư', 'Complete Your Profile & Privacy Settings') }}</h1>
+            <p class="auth-subtitle">
+                {{ t('Xác nhận email Google:', 'Verified Google email:') }}
+                <strong>{{ pending.email }}</strong> —
+                {{ t('Thiết lập danh tính hiển thị và đồng thuận dữ liệu cá nhân theo Luật 91/2025/QH15 & NĐ 356/2025.', 'Configure display identity & personal data consent (Law 91/2025/QH15 & Decree 356/2025).') }}
+            </p>
+        </div>
+
+        {% if errors %}
+            <div class="auth-alert-error" style="display: block; padding: 12px 14px;">
+                <ul style="margin: 0; padding-left: 18px;">
+                    {% for err in errors %}
+                        <li>{{ err }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" action="" class="auth-form">
+            {% csrf_token %}
+
+            <div class="auth-form-grid-2">
+                <div class="form-group">
+                    <label for="id_username">{{ t('Tên đăng nhập (Username công khai)', 'Public Username') }} *</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-at input-icon"></i>
+                        <input id="id_username" name="username" type="text" required maxlength="30" value="{{ form_data.username }}" placeholder="vd: coder_hsg2026">
+                    </div>
+                    <small style="color:#64748B;">{{ t('Chỉ gồm chữ cái, số hoặc dấu gạch dưới (_).', 'Letters, numbers, or underscore (_) only.') }}</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_display_nickname">{{ t('Biệt danh hiển thị (tuỳ chọn)', 'Public Display Nickname (optional)') }}</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-tag input-icon"></i>
+                        <input id="id_display_nickname" name="display_nickname" type="text" maxlength="40" value="{{ form_data.display_nickname }}" placeholder="{{ t('Không tự dùng họ tên thật từ Google', 'Do not auto-expose Google legal name') }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-form-grid-2">
+                <div class="form-group">
+                    <label for="id_school_affiliation">{{ t('Trường học / CLB thực tế (tuỳ chọn)', 'Actual School / Club (optional)') }}</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-graduation-cap input-icon"></i>
+                        <input id="id_school_affiliation" name="school_affiliation" type="text" maxlength="120" value="{{ form_data.school_affiliation }}" placeholder="{{ t('Để trống nếu là thí sinh tự do', 'Leave blank if independent') }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_language_id">{{ t('Ngôn ngữ lập trình mặc định', 'Default Language') }}</label>
+                    <div class="input-wrap input-wrap-select">
+                        <select id="id_language_id" name="language_id" style="width:100%; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px;">
+                            {% for lang in languages %}
+                                <option value="{{ lang.id }}" {% if form_data.language_id == (lang.id|string) %}selected{% endif %}>{{ lang.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="privacy-panel">
+                <h3>1. {{ t('Nhóm độ tuổi & Bảo vệ trẻ em (<16 tuổi)', 'Age Verification & Child Protection (<16)') }}</h3>
+                <div class="age-radio-row">
+                    <label class="age-card">
+                        <input type="radio" name="age_group" value="adult_16_plus" {% if form_data.age_group != 'under_16' %}checked{% endif %} onchange="toggleGuardianBox()">
+                        <div>
+                            <strong>{{ t('Từ 16 tuổi trở lên', '16 years or older') }}</strong>
+                            <div style="color:#64748B; font-size:0.78rem;">{{ t('Tự quản lý hồ sơ và quyền đồng thuận.', 'Self-managed profile and consents.') }}</div>
+                        </div>
+                    </label>
+                    <label class="age-card">
+                        <input type="radio" name="age_group" value="under_16" {% if form_data.age_group == 'under_16' %}checked{% endif %} onchange="toggleGuardianBox()">
+                        <div>
+                            <strong>{{ t('Dưới 16 tuổi', 'Under 16 years old') }}</strong>
+                            <div style="color:#64748B; font-size:0.78rem;">{{ t('Bật bảo vệ riêng tư mặc định (ẩn khỏi bảng xếp hạng công khai) và cần phụ huynh xác nhận.', 'Privacy-by-Default enabled + requires guardian confirmation.') }}</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div id="guardian-box" class="guardian-box {% if form_data.age_group == 'under_16' %}is-visible{% endif %}">
+                    <label class="consent-item" style="border-bottom:none; padding-top:0;">
+                        <input type="checkbox" name="guardian_confirmed" {% if form_data.guardian_confirmed %}checked{% endif %}>
+                        <span>{{ t('Tôi xác nhận đã có sự đồng ý của Cha/Mẹ hoặc Người giám hộ hợp pháp để tạo tài khoản học thuật này.', 'I confirm parent or legal guardian consent to create this learning account.') }}</span>
+                    </label>
+                    <div class="form-group" style="margin-bottom:0; margin-top:6px;">
+                        <label for="id_guardian_contact_email">{{ t('Email Cha/Mẹ hoặc Người giám hộ (lưu riêng tư để xác minh)', 'Parent/Guardian Email (stored privately for verification)') }} *</label>
+                        <div class="input-wrap">
+                            <i class="fa fa-envelope input-icon"></i>
+                            <input id="id_guardian_contact_email" name="guardian_contact_email" type="email" value="{{ form_data.guardian_contact_email }}" placeholder="phuhuynh@example.com">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="privacy-panel">
+                <h3>2. {{ t('Đồng thuận xử lý dữ liệu theo từng mục đích (NĐ 356/2025)', 'Granular Purpose-Based Consents (ND 356/2025)') }}</h3>
+                <label class="consent-item">
+                    <input type="checkbox" name="accept_legal_core" required {% if form_data.accept_legal_core %}checked{% endif %}>
+                    <span>
+                        <strong>{{ t('Đồng ý xử lý dữ liệu cốt lõi & Điều khoản sử dụng', 'Core Account Processing & Terms of Service') }}</strong>
+                        <span class="badge-required">{{ t('Bắt buộc', 'Required') }}</span><br>
+                        <span style="color:#64748B;">
+                            {{ t('Tôi đã đọc và đồng ý với', 'I have read and agree to the') }}
+                            <a href="{{ url('privacy_policy') }}" target="_blank" style="color:#EA580C;">{{ t('Chính sách Bảo vệ Dữ liệu Cá nhân', 'Privacy Policy') }}</a>,
+                            <a href="{{ url('terms_of_service') }}" target="_blank" style="color:#EA580C;">{{ t('Điều khoản sử dụng', 'Terms of Service') }}</a>
+                            {{ t('và', 'and') }}
+                            <a href="{{ url('cookie_policy') }}" target="_blank" style="color:#EA580C;">{{ t('Chính sách Cookie', 'Cookie Policy') }}</a>
+                            ({{ t('phiên bản', 'v') }} {{ legal.policy_version }}).
+                        </span>
+                    </span>
+                </label>
+
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_ai_processing" {% if form_data.allow_ai_processing %}checked{% endif %}>
+                    <span>
+                        <strong>{{ t('Cho phép AI Sensei xử lý mã nguồn & lịch sử gợi ý', 'Allow AI Sensei source code & hint processing') }}</strong>
+                        <span class="badge-sensitive">{{ t('Dữ liệu nhạy cảm / Tuỳ chọn', 'Sensitive / Optional') }}</span><br>
+                        <span style="color:#64748B;">{{ t('Không bắt buộc để chấm bài. Dùng để tạo gợi ý học thuật cá nhân hoá.', 'Not required to submit code. Used for personalized study hints.') }}</span>
+                    </span>
+                </label>
+
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_learning_analytics" {% if form_data.allow_learning_analytics %}checked{% endif %}>
+                    <span>
+                        <strong>{{ t('Cho phép phân tích hành vi & tiến độ học tập', 'Allow learning behavior & progress analytics') }}</strong>
+                        <span class="badge-sensitive">{{ t('Dữ liệu nhạy cảm / Tuỳ chọn', 'Sensitive / Optional') }}</span><br>
+                        <span style="color:#64748B;">{{ t('Theo dõi chuỗi ngày luyện tập và đề xuất chủ đề phù hợp.', 'Track study streak analytics and recommend topics.') }}</span>
+                    </span>
+                </label>
+
+                <label class="consent-item" id="public-lb-row">
+                    <input type="checkbox" name="allow_public_leaderboard" {% if form_data.allow_public_leaderboard %}checked{% endif %}>
+                    <span>
+                        <strong>{{ t('Hiển thị tên tài khoản trên bảng xếp hạng công khai', 'Display account on public leaderboard') }}</strong><br>
+                        <span style="color:#64748B;">{{ t('Tự động TẮT theo chế độ riêng tư mặc định nếu bạn dưới 16 tuổi.', 'Automatically disabled by Privacy-by-Default for learners under 16.') }}</span>
+                    </span>
+                </label>
+
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_optional_comms" {% if form_data.allow_optional_comms %}checked{% endif %}>
+                    <span>
+                        <strong>{{ t('Nhận thông báo kỳ thi thử & bản tin học thuật', 'Receive contest & academic updates') }}</strong>
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn-auth-submit">
+                <span>{{ t('Xác nhận & Tạo tài khoản VCoder', 'Confirm & Create Account') }}</span>
+                <i class="fa fa-check"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleGuardianBox() {
+    var checked = document.querySelector('input[name="age_group"]:checked');
+    var isMinor = checked && checked.value === 'under_16';
+    var box = document.getElementById('guardian-box');
+    var lb = document.querySelector('input[name="allow_public_leaderboard"]');
+    if (box) box.classList.toggle('is-visible', isMinor);
+    if (lb && isMinor) lb.checked = false;
+}
+document.addEventListener('DOMContentLoaded', toggleGuardianBox);
+</script>
+{% endblock %}

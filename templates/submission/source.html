@@ -1,59 +1,104 @@
 {% extends "submission/info-base.html" %}
 {% block media %}
+    {{ super() }}
     <style>
-        .line {
-            position: relative;
-        }
-
-        .highlighter {
-            position: absolute;
-            width: 9999px;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
-        }
-
-        a:active .line .highlighter {
-            background: rgba(255, 212, 0, 0.48);
-        }
+        .line { position: relative; }
+        .highlighter { position: absolute; width: 9999px; top: 0; bottom: 0; left: 0; right: 0; }
+        a:active .line .highlighter { background: rgba(255, 212, 0, 0.48); }
     </style>
 {% endblock %}
 
 {% block body %}
-    <br>
-    <div><a href="{{ url('submission_status', submission.id) }}">{{ _('View status') }}</a></div>
-    <div><a href="{{ url('submission_source_raw', submission.id) }}">{{ _('View raw source') }}</a></div>
-    {% if request.user == submission.user.user or perms.judge.resubmit_other %}
-        <div><a href="{{ url('problem_submit', submission.problem.code, submission.id) }}">{{ _('Resubmit') }}</a></div>
-    {% endif %}
-    {% if perms.judge.rejudge_submission and not submission.is_locked %}
-        <div>
-            <form action="{{ url('submission_rejudge') }}" method="post">
-                {% csrf_token %}
-                <a href="#" onclick="parentNode.submit()">{{ _('Rejudge') }}</a>
-                <input type="hidden" name="id" value="{{ submission.id }}">
-                <input type="hidden" name="path" value="{{ url('submission_status', submission.id) }}">
-            </form>
+<div class="vcoder-page-shell sub-detail-shell">
+    <!-- Breadcrumb -->
+    <nav class="sub-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
+        <a href="{{ url('all_submissions') }}">{{ t('Danh sách bài nộp', 'Submissions') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem.name }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('submission_status', submission.id) }}">#{{ submission.id }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>{{ t('Mã nguồn', 'Source') }}</span>
+    </nav>
+
+    <!-- Inspector Hero Card -->
+    <header class="sub-hero-card">
+        <div class="sub-hero-left">
+            <div class="sub-hero-top-pills">
+                <span class="sub-id-pill">#{{ submission.id }}</span>
+                {% set r = submission.result or ('Judging' if not submission.is_graded else submission.status) %}
+                <span class="sub-verdict-badge verdict-{{ (r or 'other')|lower }}">{{ r }}</span>
+                <span class="sub-lang-pill"><i class="fa fa-terminal"></i> {{ submission.language }}</span>
+            </div>
+            <h1 class="sub-hero-title">
+                <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem.name }}</a>
+            </h1>
+            <div class="sub-hero-meta">
+                <span><i class="fa fa-user-o"></i> <a href="{{ url('user_page', submission.user.user.username) }}">{{ submission.user.display_name }}</a></span>
+                <span>&bull;</span>
+                <span><i class="fa fa-clock-o"></i> {{ submission.date|date(_('N j, Y, g:i a')) }}</span>
+            </div>
         </div>
-    {% endif %}
-    <br>
-    <hr class="half-hr">
-    <br>
-    <div class="source-wrap">
-        <table>
-            <tr>
-                <td class="source-ln">
-                    <div>
-                        {% for line in raw_source.split('\n') %}
-                            <a href="#line-{{ loop.index }}" name="line-{{ loop.index }}">
-                                <pre class="line">{{ loop.index }}</pre>
-                            </a>
-                        {% endfor %}
-                    </div>
-                </td>
-                <td class="source-code">{{ highlighted_source }}</td>
-            </tr>
-        </table>
-    </div>
+
+        <div class="sub-hero-right">
+            <div class="sub-actions-row">
+                <a href="{{ url('submission_status', submission.id) }}" class="btn-sub-primary">
+                    <i class="fa fa-list-alt"></i> {{ t('Xem kết quả chấm', 'View Verdict & Cases') }}
+                </a>
+                <button type="button" class="btn-sub-secondary" id="btn-copy-raw-source">
+                    <i class="fa fa-clone"></i> <span>{{ t('Sao chép code', 'Copy Code') }}</span>
+                </button>
+                <a href="{{ url('submission_source_raw', submission.id) }}" class="btn-sub-secondary">
+                    <i class="fa fa-file-text-o"></i> {{ t('Bản thô (Raw)', 'Raw Text') }}
+                </a>
+                {% if request.user == submission.user.user or perms.judge.resubmit_other %}
+                    <a href="{{ url('problem_submit', submission.problem.code, submission.id) }}" class="btn-sub-secondary">
+                        <i class="fa fa-repeat"></i> {{ t('Nộp lại', 'Resubmit') }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Syntax Highlighted Code Card -->
+    <section class="vcoder-card sub-body-card sub-source-card">
+        <textarea id="raw-source-clipboard-src" style="display:none;" aria-hidden="true">{{ raw_source }}</textarea>
+        <div class="source-wrap">
+            <table>
+                <tr>
+                    <td class="source-ln">
+                        <div>
+                            {% for line in raw_source.split('\n') %}
+                                <a href="#line-{{ loop.index }}" name="line-{{ loop.index }}">
+                                    <pre class="line">{{ loop.index }}</pre>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="source-code">{{ highlighted_source }}</td>
+                </tr>
+            </table>
+        </div>
+    </section>
+</div>
+<script>
+(function () {
+    var btn = document.getElementById('btn-copy-raw-source');
+    var src = document.getElementById('raw-source-clipboard-src');
+    if (!btn || !src) return;
+    btn.addEventListener('click', function () {
+        var text = src.value || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                var sp = btn.querySelector('span');
+                if (sp) {
+                    var old = sp.textContent;
+                    sp.textContent = '{{ t("Đã sao chép!", "Copied!") }}';
+                    setTimeout(function () { sp.textContent = old; }, 1500);
+                }
+            });
+        }
+    });
+})();
+</script>
 {% endblock %}

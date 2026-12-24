@@ -13,10 +13,17 @@
         const hour = new Date().getHours();
         const badge = document.querySelector('.hero-badge-pill span');
         if (badge) {
-            let greeting = 'Welcome to VCoder Judge';
-            if (hour < 12) greeting = 'Good Morning — Ready to Code?';
-            else if (hour < 18) greeting = 'Good Afternoon — Level Up Today';
-            else greeting = 'Good Evening — Compete & Conquer';
+            const isVi = (document.documentElement.lang || '').toLowerCase().startsWith('vi');
+            let greeting;
+            if (isVi) {
+                if (hour < 12) greeting = 'Chào buổi sáng — Sẵn sàng luyện code?';
+                else if (hour < 18) greeting = 'Chào buổi chiều — Bứt phá hôm nay';
+                else greeting = 'Chào buổi tối — Chinh phục thuật toán';
+            } else {
+                if (hour < 12) greeting = 'Good Morning — Ready to Code?';
+                else if (hour < 18) greeting = 'Good Afternoon — Level Up Today';
+                else greeting = 'Good Evening — Compete & Conquer';
+            }
             badge.textContent = greeting;
         }
     }

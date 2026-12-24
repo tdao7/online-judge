@@ -4,6 +4,7 @@ from operator import itemgetter
 from urllib.parse import quote
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
@@ -16,7 +17,7 @@ from social_core.pipeline.partial import partial
 from social_django.middleware import SocialAuthExceptionMiddleware as OldSocialAuthExceptionMiddleware
 
 from judge.forms import ProfileForm
-from judge.models import Language, Profile
+from judge.models import Language, Organization, Profile
 
 logger = logging.getLogger('judge.social_auth')
 
@@ -75,6 +76,47 @@ def choose_username(backend, user, username=None, *args, **kwargs):
         return render(request, 'registration/username_select.html', {
             'title': 'Choose a username', 'form': form,
         })
+
+
+
+def auto_create_profile(backend, user, response, is_new=False, details=None, *args, **kwargs):
+    if user is None:
+        return
+    if not user.is_active:
+        user.is_active = True
+        user.save(update_fields=['is_active'])
+
+    default_lang = None
+    for key in ('CPP20', 'CPP17', 'CPP14', 'PY3'):
+        default_lang = Language.objects.filter(key=key).first()
+        if default_lang is not None:
+            break
+    if default_lang is None:
+        default_lang = Language.get_default_language()
+
+    full_name = ''
+    if isinstance(details, dict):
+        full_name = (details.get('fullname') or '').strip()
+    if not full_name and isinstance(response, dict):
+        full_name = (response.get('name') or '').strip()
+    full_name = full_name[:100]
+
+    profile, created = Profile.objects.get_or_create(
+        user=user,
+        defaults={
+            'language': default_lang,
+            'timezone': getattr(settings, 'DEFAULT_USER_TIME_ZONE', 'Asia/Ho_Chi_Minh'),
+            'is_unlisted': bool(is_new),
+        },
+    )
+    # Note: Do not copy legal Google fullname into public username_display_override
+    # and do not auto-enroll every user into an Organization.
+
+    try:
+        from arena.models import UserStreak
+        UserStreak.objects.get_or_create(profile=profile)
+    except Exception:
+        pass
 
 
 @partial

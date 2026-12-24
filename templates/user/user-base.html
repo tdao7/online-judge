@@ -4,13 +4,13 @@
 
 {% block media %}
     {{ super() }}
-    <link rel="stylesheet" href="{{ static('user-profile.css') }}">
+    <link rel="stylesheet" href="{{ static('user-profile.css') ~ '?v=20261123_06' }}">
     {% block user_media %}{% endblock %}
 {% endblock %}
 
 {% block js_media %}
     {{ super() }}
-    <script src="{{ static('user-profile.js') }}"></script>
+    <script src="{{ static('user-profile.js') ~ '?v=20261123_06' }}"></script>
     {% block user_js_media %}{% endblock %}
 {% endblock %}
 
@@ -20,102 +20,114 @@
 {% block body %}
 <div class="user-profile-wrapper" id="user-profile-wrapper">
 
-    <!-- 1. Top Bar: Breadcrumbs & Follow Action (Mockup 7.png) -->
+    <!-- 1. Top Bar: Localized Breadcrumbs & Secondary/Primary Actions -->
     <div class="profile-top-bar">
         <nav class="profile-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
-            <a href="{{ url('user_list') }}" class="crumb-link">{{ _("Users") }}</a>
+            <a href="{{ url('user_list') }}" class="crumb-link">{{ t('Thành viên', 'Users') }}</a>
             <span class="crumb-sep"><i class="fa fa-angle-right"></i></span>
             <span class="crumb-current">{{ user.user.username }}</span>
         </nav>
 
         <div class="profile-top-actions">
-            <button type="button" class="btn-follow-user" id="btn-follow-user">
-                <i class="fa fa-plus"></i>
-                <span>{{ _("Follow") }}</span>
-            </button>
-            <button type="button" class="btn-more-options" id="btn-more-options" title="{{ _('More options') }}">
-                <i class="fa fa-ellipsis-h"></i>
-            </button>
+            {% if request.user.is_authenticated and request.user == user.user %}
+                <a href="{{ url('arena_notes') }}" class="btn-profile-secondary">
+                    <i class="fa fa-bookmark"></i>
+                    <span>{{ t('Sổ tay', 'Notebook') }}</span>
+                </a>
+                <a href="{{ url('user_edit_profile') }}" class="btn-profile-primary">
+                    <i class="fa fa-pencil"></i>
+                    <span>{{ t('Chỉnh sửa hồ sơ', 'Edit Profile') }}</span>
+                </a>
+            {% endif %}
         </div>
     </div>
 
-    <!-- 2. User Hero Header Card (Mockup 7.png) -->
+    <!-- 2. User Hero Header Card -->
     <header class="user-hero-card" id="user-hero-card">
         <div class="user-hero-inner">
 
-            <!-- Left: Avatar + Details -->
+            <!-- Left: Avatar + Identity Badges + Meta -->
             <div class="user-identity-col">
-                <div class="user-avatar-wrap">
+                <div class="user-avatar-wrap {{ avatar_frame|default('tier-newbie') }}">
                     <img src="{{ gravatar(user, 110) }}" class="user-hero-avatar" alt="{{ user.user.username }}">
                 </div>
 
                 <div class="user-identity-info">
                     <div class="user-name-row">
-                        <h1 class="user-display-name">{{ user.user.username }}</h1>
-                        <span class="verified-badge-icon" title="{{ _('Verified Contestant') }}">
+                        <h1 class="user-display-name">{{ user.display_name }}</h1>
+                        <span class="verified-badge-icon" title="{{ t('Thành viên VCoder Arena', 'VCoder Arena Member') }}">
                             <i class="fa fa-check-circle"></i>
                         </span>
+                        <span class="arena-profile-rank-badge" title="{{ t('Danh hiệu hiện tại', 'Current Title') }}">
+                            <i class="fa fa-diamond"></i> {{ rank_title|default(t("Tân Binh", "Novice")) }}
+                        </span>
+                        {% if arena_streak is defined and arena_streak %}
+                            <span class="arena-profile-xp-badge" title="{{ t('Điểm kinh nghiệm tích lũy', 'Earned Experience Points') }}">
+                                <i class="fa fa-star"></i> {{ arena_streak.total_xp }} EXP
+                            </span>
+                            {% if arena_streak.current_streak > 0 %}
+                                <span class="arena-profile-streak-badge" title="{{ t('Chuỗi ngày AC liên tiếp', 'Consecutive AC Streak') }}">
+                                    <i class="fa fa-fire"></i> {{ arena_streak.current_streak }} {{ t('ngày', 'day' if arena_streak.current_streak == 1 else 'days') }}
+                                </span>
+                            {% endif %}
+                        {% endif %}
                     </div>
 
                     <div class="user-sub-row">
-                        <span class="user-handle">{{ user.user.username }}</span>
+                        <span class="user-handle">@{{ user.user.username }}</span>
                         <span class="bullet-dot">•</span>
-                        <span class="user-joined">{{ _("Joined %(date)s", date=user.user.date_joined|date("M j, Y")) }}</span>
+                        <span class="user-joined"><i class="fa fa-calendar-o"></i> {{ t('Tham gia', 'Joined') }} {{ user.user.date_joined|date("d/m/Y") }}</span>
                     </div>
 
                     <p class="user-bio-text">
-                        {{ user.about or _("I like algorithms, mathematics, and good problems.") }}
+                        {{ user.about or t('Thành viên luyện thi lập trình và giải thuật trên VCoder Arena.', 'Competitive programming & algorithms learner on VCoder Arena.') }}
                     </p>
 
                     <div class="user-links-row">
                         <div class="link-item">
-                            <i class="fa fa-map-marker"></i>
-                            <span>{{ user.organizations.first().name if user.organizations.exists() else "Canada" }}</span>
+                            <i class="fa fa-university"></i>
+                            <span>{{ user_affiliation(user, LANGUAGE_CODE) }}</span>
                         </div>
                         <div class="link-item">
-                            <i class="fa fa-link"></i>
-                            <a href="#" class="user-site-link">https://{{ user.user.username }}.dmoj.ca</a>
+                            <i class="fa fa-globe"></i>
+                            <span>{{ t('Hạng toàn hệ thống:', 'Global Rank:') }} <strong>#{{ rank|default('—') }}</strong></span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Right: 4 Stat Cards in a row -->
+            <!-- Right: 4 Uniform Numeric KPI Cards -->
             <div class="user-stats-col">
-                <!-- Stat 1: Rating -->
                 <div class="user-stat-card card-rating">
                     <div class="stat-top-row">
-                        <span class="stat-number">{{ user.rating|default(1500)|int }}</span>
-                        <i class="fa fa-line-chart stat-trend-icon"></i>
+                        <span class="kpi-ico ico-orange"><i class="fa fa-line-chart"></i></span>
+                        <span class="stat-number">{{ user.rating|int if user.rating is not none else (user.points|round|int) }}</span>
                     </div>
-                    <span class="stat-label">{{ _("Rating") }}</span>
+                    <span class="stat-label">{{ _("Contest Rating") if user.rating is not none else t('Điểm tích lũy', 'Total Score') }}</span>
                 </div>
 
-                <!-- Stat 2: Rank -->
-                <div class="user-stat-card card-rank">
-                    <div class="stat-top-row">
-                        <i class="fa fa-diamond stat-rank-icon"></i>
-                        <span class="stat-text-val">{{ rank_title|default("Master") }}</span>
-                    </div>
-                    <span class="stat-label">{{ _("Rank") }}</span>
-                </div>
-
-                <!-- Stat 3: Solved Problems -->
                 <div class="user-stat-card card-solved">
                     <div class="stat-top-row">
-                        <i class="fa fa-check-circle stat-solved-icon"></i>
+                        <span class="kpi-ico ico-green"><i class="fa fa-check-circle"></i></span>
                         <span class="stat-number">{{ user.problem_count }}</span>
                     </div>
-                    <span class="stat-label">{{ _("Solved Problems") }}</span>
+                    <span class="stat-label">{{ t('Bài đã giải', 'Problems AC') }}</span>
                 </div>
 
-                <!-- Stat 4: Contests -->
+                <div class="user-stat-card card-elo">
+                    <div class="stat-top-row">
+                        <span class="kpi-ico ico-indigo"><i class="fa fa-bolt"></i></span>
+                        <span class="stat-number">{{ arena_streak.battle_elo if arena_streak is defined and arena_streak else 1200 }}</span>
+                    </div>
+                    <span class="stat-label">{{ t('Hệ số Elo 1v1', 'Battle Elo') }}</span>
+                </div>
+
                 <div class="user-stat-card card-contests">
                     <div class="stat-top-row">
-                        <i class="fa fa-trophy stat-trophy-icon"></i>
-                        <span class="stat-number">{{ ratings|length if ratings else 23 }}</span>
+                        <span class="kpi-ico ico-amber"><i class="fa fa-trophy"></i></span>
+                        <span class="stat-number">{{ contests|default(0) }}</span>
                     </div>
-                    <span class="stat-label">{{ _("Contests") }}</span>
+                    <span class="stat-label">{{ t('Kỳ thi đã đấu', 'Contests') }}</span>
                 </div>
             </div>
 
@@ -126,31 +138,32 @@
     <nav class="profile-nav-tabs" aria-label="{{ _('Profile Navigation') }}">
         <div class="tab-items-group">
             <a href="{{ url('user_page', user.user.username) }}"
-               class="profile-tab-btn {% if tab == 'about' %}active{% endif %}">
+               class="profile-tab-btn{% if tab == 'about' %} active{% endif %}">
                 <i class="fa fa-th-large"></i>
-                <span>{{ _("Overview") }}</span>
+                <span>{{ t('Tổng quan', 'Overview') }}</span>
             </a>
             <a href="{{ url('user_problems', user.user.username) }}"
-               class="profile-tab-btn {% if tab == 'solved' %}active{% endif %}">
+               class="profile-tab-btn{% if tab == 'solved' %} active{% endif %}">
                 <i class="fa fa-check-square-o"></i>
-                <span>{{ _("Problems") }}</span>
+                <span>{{ t('Bài đã giải', 'Solved') }} ({{ user.problem_count }})</span>
             </a>
             <a href="{{ url('all_user_submissions', user.user.username) }}"
-               class="profile-tab-btn">
-                <i class="fa fa-trophy"></i>
-                <span>{{ _("Contests") }}</span>
+               class="profile-tab-btn{% if tab == 'submissions' %} active{% endif %}">
+                <i class="fa fa-history"></i>
+                <span>{{ t('Lịch sử nộp bài', 'Submissions') }}</span>
             </a>
-            <a href="#activity" class="profile-tab-btn">
-                <i class="fa fa-bolt"></i>
-                <span>{{ _("Activity") }}</span>
+            <a href="{{ url('user_page', user.user.username) }}#card-badges-certs"
+               class="profile-tab-btn">
+                <i class="fa fa-certificate"></i>
+                <span>{{ t('Chứng chỉ', 'Certificates') }}</span>
             </a>
         </div>
     </nav>
 
-    <!-- 4. Profile Tab Content Body -->
-    <main class="profile-content-main" id="profile-content-main">
+    <!-- 4. Profile Tab Content Body (Semantic <div> inside outer <main>) -->
+    <div class="profile-content-main" id="profile-content-main">
         {% block user_content %}{% endblock %}
-    </main>
+    </div>
 
 </div>
 {% endblock %}

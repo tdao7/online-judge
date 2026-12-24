@@ -240,57 +240,220 @@ ROADMAP_CATEGORIES = [
     },
 ]
 
+
+ROADMAP_EN_META = {
+    'basic': {
+        'level_label': 'Basic • Foundation',
+        'title': 'Basics & Standard I/O',
+        'short_title': 'I/O & Syntax',
+        'subtitle': 'Learn program structure, variables, primitive types, arithmetic operations, and Standard I/O.',
+        'estimated_hours': '8 hrs',
+        'skills': ['Variables & Data Types', 'Arithmetic Operators', 'Standard Input / Output', 'Type Casting & Formatting'],
+    },
+    'condition': {
+        'level_label': 'Basic • Foundation',
+        'title': 'Conditional Branching',
+        'short_title': 'Conditionals',
+        'subtitle': 'Analyze logical conditions, handle real-world branching scenarios with nested if/else and Boolean expressions.',
+        'estimated_hours': '10 hrs',
+        'skills': ['Boolean Logic (AND/OR)', 'Nested If / Else', 'Input Validation', 'Edge Case Analysis'],
+    },
+    'loop': {
+        'level_label': 'Basic • Foundation',
+        'title': 'Loops & Number Sequences',
+        'short_title': 'Loops & Sequences',
+        'subtitle': 'Automate iterative tasks with for/while loops, compute series sums, extract digits, and optimize iterations.',
+        'estimated_hours': '12 hrs',
+        'skills': ['For / While Loops', 'Sum & Product Accumulators', 'Digit Extraction', 'Sequence Patterns'],
+    },
+    'array1d': {
+        'level_label': 'Basic • Foundation',
+        'title': '1D Arrays',
+        'short_title': '1D Arrays',
+        'subtitle': 'Store and query linear collections, find extrema, count frequencies, and master Prefix Sums.',
+        'estimated_hours': '14 hrs',
+        'skills': ['Array Traversal', 'Extrema (Min / Max)', 'Frequency Counting', 'Prefix Sum Arrays'],
+    },
+    'string': {
+        'level_label': 'Basic • Foundation',
+        'title': 'String Processing',
+        'short_title': 'Strings',
+        'subtitle': 'Manipulate text, ASCII encoding, name normalization, tokenization, palindromes, and basic ciphers.',
+        'estimated_hours': '14 hrs',
+        'skills': ['Characters & ASCII Table', 'Normalization & Splitting', 'Palindromes', 'Pattern Matching & Ciphers'],
+    },
+    'matrix': {
+        'level_label': 'Basic • Foundation',
+        'title': '2D Arrays & Matrices',
+        'short_title': '2D Matrices',
+        'subtitle': 'Master 2D tables, row/column scans, main/anti-diagonals, matrix rotation, and grid neighbors.',
+        'estimated_hours': '16 hrs',
+        'skills': ['Row / Column Traversal', 'Main & Anti-Diagonals', 'Borders & Spiral 2D', '4/8-Direction Grid BFS'],
+    },
+    'recursion': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Functions & Recursion',
+        'short_title': 'Functions & Recursion',
+        'subtitle': 'Modularize programs, design recursive calls, exhaustive Backtracking, and Divide & Conquer.',
+        'estimated_hours': '18 hrs',
+        'skills': ['Problem Decomposition', 'Recursion & Base Cases', 'Backtracking', 'Branch & Bound / D&C'],
+    },
+    'sortsearch': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Sorting & Binary Search',
+        'short_title': 'Sort & Binary Search',
+        'subtitle': 'Optimize complexity from O(N²) to O(N log N) using custom sorting, Binary Search, and Two Pointers.',
+        'estimated_hours': '18 hrs',
+        'skills': ['Multi-Key Sorting', 'Binary Search', 'Binary Search on Answer', 'Two Pointers Technique'],
+    },
+    'number': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Number Theory & Combinatorics',
+        'short_title': 'Number Theory',
+        'subtitle': 'Core olympiad math algorithms: Sieve of Eratosthenes, Euclidean GCD/LCM, modular arithmetic, and combinatorics.',
+        'estimated_hours': '20 hrs',
+        'skills': ['Sieve of Eratosthenes', 'Euclid GCD / LCM', 'Fast Exponentiation & Mod', 'Combinatorics & Inclusion'],
+    },
+    'ds': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Data Structures',
+        'short_title': 'Data Structures',
+        'subtitle': 'Organize data for fast queries: Stack, Queue/Deque, Priority Queue (Heap), Hash Map, and DSU.',
+        'estimated_hours': '22 hrs',
+        'skills': ['Stack & Monotonic Stack', 'Queue & Sliding Deque', 'Priority Queue (Heap)', 'Set / Map & DSU'],
+    },
+    'graph': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Graphs & Trees',
+        'short_title': 'Graphs & Trees',
+        'subtitle': 'Model network problems using adjacency lists, BFS, DFS, connected components, and Dijkstra shortest paths.',
+        'estimated_hours': '24 hrs',
+        'skills': ['Adjacency Lists & Matrices', 'BFS & DFS Traversal', 'Shortest Paths (Dijkstra)', 'Spanning Trees & Cycles'],
+    },
+    'dp': {
+        'level_label': 'Advanced • Algorithms',
+        'title': 'Dynamic Programming',
+        'short_title': 'Dynamic Programming',
+        'subtitle': 'Master competitive programming DP: state formulation, transitions, LIS, Knapsack, and grid DP.',
+        'estimated_hours': '28 hrs',
+        'skills': ['State & Recurrence Design', 'Longest Increasing Subsequence', '0/1 & Unbounded Knapsack', 'Grid & String LCS DP'],
+    },
+}
+
+
+def _localize_cat_meta(meta):
+    from arena.services import t
+    en = ROADMAP_EN_META.get(meta['slug'])
+    if not en:
+        return dict(meta)
+    out = dict(meta)
+    out['level_label'] = t(meta['level_label'], en['level_label'])
+    out['title'] = t(meta['title'], en['title'])
+    out['short_title'] = t(meta['short_title'], en['short_title'])
+    out['subtitle'] = t(meta['subtitle'], en['subtitle'])
+    out['estimated_hours'] = t(meta['estimated_hours'], en['estimated_hours'])
+    out['skills'] = t(meta['skills'], en['skills'])
+    return out
+
 ROADMAP_SLUGS = [c['slug'] for c in ROADMAP_CATEGORIES]
 ROADMAP_QUERY_SLUGS = list({s.lower() for s in ROADMAP_SLUGS} | {s.upper() for s in ROADMAP_SLUGS})
 ROADMAP_BY_SLUG = {c['slug'].lower(): c for c in ROADMAP_CATEGORIES}
+ADVANCED_ROADMAP_SLUGS = frozenset(c['slug'].lower() for c in ROADMAP_CATEGORIES if c['level'] == 'advanced')
+VCODERLOG_STUDENT_GROUP = 'VCoderLog Student'
+ROADMAP_FREE_ADVANCED_PREVIEW_COUNT = 3
+
+
+def is_vcoderlog_student(user):
+    """Return True if user is an enrolled VCoderLog student, staff, or superuser."""
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return True
+    return user.groups.filter(name=VCODERLOG_STUDENT_GROUP).exists()
+
+
+def get_roadmap_problem_sublevel(problem):
+    """Return 'basic' or 'advanced' for problems inside any of the 12 Roadmap chapters, else None."""
+    if not problem:
+        return None
+    group = getattr(problem, 'group', None)
+    if not group or not getattr(group, 'name', None):
+        return None
+    if group.name.lower() not in ROADMAP_BY_SLUG:
+        return None
+    pts = list(
+        Problem.objects.filter(is_public=True, group=group)
+        .order_by('points', 'code')
+        .values_list('points', flat=True)
+    )
+    if not pts:
+        return None
+    cutoff_points = pts[max(0, (len(pts) // 2) - 1)]
+    return 'basic' if problem.points <= cutoff_points else 'advanced'
+
+
+def is_advanced_roadmap_problem(problem):
+    """Return True if problem is an Advanced-tier problem within any Roadmap chapter."""
+    return get_roadmap_problem_sublevel(problem) == 'advanced'
+
+
+def get_roadmap_problem_lock_reason(user, problem, request=None):
+    """Direct access via /problem/<code> or /problems/ is open to all users; Roadmap view handles curating/hiding."""
+    return None
+
+
+def can_access_roadmap_problem(user, problem, request=None):
+    """Return True if user can access this roadmap problem."""
+    return get_roadmap_problem_lock_reason(user, problem, request) is None
 
 
 def _compute_learner_rank(total_solved, total_problems):
+    from arena.services import t
     if total_solved >= 600 or (total_problems and total_solved >= total_problems * 0.5):
         return {
-            'title': 'Kiện Tướng Thuật Toán',
+            'title': t('Kiện Tướng Thuật Toán', 'Algorithm Grandmaster'),
             'tier': 'grandmaster',
             'icon': 'fa-crown',
-            'next_title': 'Đỉnh Cao VCoder (1200 bài)',
+            'next_title': t('Đỉnh Cao VCoder (1200 bài)', 'VCoder Apex (1200 problems)'),
             'next_target': total_problems or 1200,
         }
     if total_solved >= 300:
         return {
-            'title': 'Chuyên Gia Giải Thuật',
+            'title': t('Chuyên Gia Giải Thuật', 'Algorithm Expert'),
             'tier': 'master',
             'icon': 'fa-diamond',
-            'next_title': 'Kiện Tướng Thuật Toán',
+            'next_title': t('Kiện Tướng Thuật Toán', 'Algorithm Grandmaster'),
             'next_target': 600,
         }
     if total_solved >= 100:
         return {
-            'title': 'Chiến Binh Lập Trình',
+            'title': t('Chiến Binh Lập Trình', 'Code Warrior'),
             'tier': 'expert',
             'icon': 'fa-shield',
-            'next_title': 'Chuyên Gia Giải Thuật',
+            'next_title': t('Chuyên Gia Giải Thuật', 'Algorithm Expert'),
             'next_target': 300,
         }
     if total_solved >= 20:
         return {
-            'title': 'Học Viên Tinh Nhuệ',
+            'title': t('Học Viên Tinh Nhuệ', 'Elite Apprentice'),
             'tier': 'specialist',
             'icon': 'fa-rocket',
-            'next_title': 'Chiến Binh Lập Trình',
+            'next_title': t('Chiến Binh Lập Trình', 'Code Warrior'),
             'next_target': 100,
         }
     if total_solved >= 1:
         return {
-            'title': 'Tân Binh Khởi Hành',
+            'title': t('Tân Binh Khởi Hành', 'Rising Novice'),
             'tier': 'apprentice',
             'icon': 'fa-compass',
-            'next_title': 'Học Viên Tinh Nhuệ',
+            'next_title': t('Học Viên Tinh Nhuệ', 'Elite Apprentice'),
             'next_target': 20,
         }
     return {
-        'title': 'Người Mới Bắt Đầu',
+        'title': t('Người Mới Bắt Đầu', 'Getting Started'),
         'tier': 'starter',
         'icon': 'fa-flag-checkered',
-        'next_title': 'Tân Binh Khởi Hành',
+        'next_title': t('Tân Binh Khởi Hành', 'Rising Novice'),
         'next_target': 1,
     }
 
@@ -301,7 +464,10 @@ def build_roadmap_data(user, include_problems=True):
     including per-category Basic vs Advanced sub-level breakdowns, next recommended problems,
     and achievement milestones.
     """
-    profile = getattr(user, 'profile', None) if getattr(user, 'is_authenticated', False) else None
+    from arena.services import t
+    is_authed = bool(getattr(user, 'is_authenticated', False))
+    profile = getattr(user, 'profile', None) if is_authed else None
+    can_access_advanced = is_vcoderlog_student(user)
     completed_ids = set(user_completed_ids(profile)) if profile is not None else set()
     attempted_ids = set(user_attempted_ids(profile)) if profile is not None else set()
 
@@ -333,8 +499,8 @@ def build_roadmap_data(user, include_problems=True):
 
     basic_track_stats = {
         'level': 'basic',
-        'title': 'Level 1: Lộ Trình Cơ Bản (Foundation)',
-        'subtitle': 'Nắm vững tư duy lập trình, cú pháp cốt lõi và xử lý dữ liệu nền tảng qua 6 chuyên đề.',
+        'title': t('Level 1: Lộ Trình Cơ Bản (Foundation)', 'Level 1: Foundation Track (6 Stages)'),
+        'subtitle': t('Nắm vững tư duy lập trình, cú pháp cốt lõi và xử lý dữ liệu nền tảng qua 6 chuyên đề.', 'Master programming fundamentals, core syntax, and essential data manipulation across 6 structured stages.'),
         'total': 0,
         'solved': 0,
         'attempted': 0,
@@ -345,8 +511,8 @@ def build_roadmap_data(user, include_problems=True):
     }
     advanced_track_stats = {
         'level': 'advanced',
-        'title': 'Level 2: Lộ Trình Nâng Cao (Algorithms & DS)',
-        'subtitle': 'Chinh phục cấu trúc dữ liệu, đệ quy, đồ thị và quy hoạch động dành cho học sinh giỏi & thi đấu.',
+        'title': t('Level 2: Lộ Trình Nâng Cao (Algorithms & DS)', 'Level 2: Advanced Track (Algorithms & DS)'),
+        'subtitle': t('Chinh phục cấu trúc dữ liệu, đệ quy, đồ thị và quy hoạch động dành cho học sinh giỏi & thi đấu.', 'Conquer recursion, data structures, graphs, and dynamic programming for competitive contests.'),
         'total': 0,
         'solved': 0,
         'attempted': 0,
@@ -359,8 +525,10 @@ def build_roadmap_data(user, include_problems=True):
     global_next_problem = None
     recommended_marked = False
 
-    for meta in ROADMAP_CATEGORIES:
+    for raw_meta in ROADMAP_CATEGORIES:
+        meta = _localize_cat_meta(raw_meta)
         slug = meta['slug']
+        cat_is_locked = False
         group_obj = groups.get(slug)
         prob_list = problems_by_slug.get(slug, [])
         count = len(prob_list)
@@ -395,6 +563,8 @@ def build_roadmap_data(user, include_problems=True):
         next_basic_problem = None
         next_advanced_problem = None
 
+        adv_seen_in_cat = 0
+        hidden_advanced_count = 0
         serialized_problems = []
 
         for idx, p in enumerate(prob_list, start=1):
@@ -417,6 +587,7 @@ def build_roadmap_data(user, include_problems=True):
                 sub_level = 'advanced'
                 sub_level_label = 'Nâng cao'
                 adv_sub_total += 1
+                adv_seen_in_cat += 1
                 if is_solved:
                     adv_sub_solved += 1
                 if adv_sub_min is None or p.points < adv_sub_min:
@@ -431,6 +602,23 @@ def build_roadmap_data(user, include_problems=True):
             elif is_attempted:
                 cat_attempted += 1
 
+            is_hidden_on_roadmap = (
+                sub_level == 'advanced'
+                and not can_access_advanced
+                and adv_seen_in_cat > ROADMAP_FREE_ADVANCED_PREVIEW_COUNT
+            )
+            if is_hidden_on_roadmap:
+                hidden_advanced_count += 1
+                continue
+
+            if can_access_advanced:
+                prob_lock_reason = None
+            elif sub_level == 'basic':
+                prob_lock_reason = None if is_authed else 'login'
+            else:
+                # First 3 preview Advanced problems in each stage are open on the Roadmap
+                prob_lock_reason = None
+
             prob_entry = {
                 'index': idx,
                 'id': p.id,
@@ -442,6 +630,8 @@ def build_roadmap_data(user, include_problems=True):
                 'status': status,
                 'sub_level': sub_level,
                 'sub_level_label': sub_level_label,
+                'lock_reason': prob_lock_reason,
+                'is_locked': prob_lock_reason is not None,
                 'url': reverse('problem_detail', args=[p.code]),
             }
 
@@ -476,19 +666,19 @@ def build_roadmap_data(user, include_problems=True):
         milestones = [
             {
                 'key': 'starter',
-                'label': 'Khởi Động (10 bài)',
+                'label': t('Khởi Động (10 bài)', 'Warm-up (10 AC)'),
                 'icon': 'fa-bolt',
                 'unlocked': cat_solved >= min(10, max(1, count // 10)),
             },
             {
                 'key': 'basic_master',
-                'label': 'Vững Cơ Bản (50%)',
+                'label': t('Vững Cơ Bản (50%)', 'Halfway Mastery (50%)'),
                 'icon': 'fa-shield',
                 'unlocked': (basic_sub_total > 0 and basic_sub_solved == basic_sub_total) or progress_pct >= 50,
             },
             {
                 'key': 'category_master',
-                'label': 'Làm Chủ Chuyên Đề (100%)',
+                'label': t('Làm Chủ Chuyên Đề (100%)', 'Track Complete (100%)'),
                 'icon': 'fa-trophy',
                 'unlocked': count > 0 and cat_solved == count,
             },
@@ -501,7 +691,7 @@ def build_roadmap_data(user, include_problems=True):
             'total_count': count,
             'solved_count': cat_solved,
             'attempted_count': cat_attempted,
-            'unsolved_count': max(0, count - cat_solved),
+            'unsolved_count': max(0, count - cat_solved - cat_attempted),
             'progress_pct': progress_pct,
             'min_points': int(min_pts) if min_pts == int(min_pts) else min_pts,
             'max_points': int(max_pts) if max_pts == int(max_pts) else max_pts,
@@ -525,7 +715,13 @@ def build_roadmap_data(user, include_problems=True):
                 'next_problem': next_advanced_problem,
             },
             'status': cat_status,
+            'is_locked': False,
+            'basic_all_solved': (basic_sub_total > 0 and basic_sub_solved == basic_sub_total),
+            'cta_problem': (next_problem or (serialized_problems[0] if serialized_problems else None)) if can_access_advanced else (next_basic_problem or next_advanced_problem or (serialized_problems[0] if serialized_problems else None)),
             'next_problem': next_problem or (serialized_problems[0] if serialized_problems else None),
+            'visible_problem_count': len(serialized_problems),
+            'hidden_advanced_count': hidden_advanced_count,
+            'preview_advanced_count': adv_sub_total if can_access_advanced else min(adv_sub_total, ROADMAP_FREE_ADVANCED_PREVIEW_COUNT),
             'milestones': milestones,
             'milestones_unlocked': sum(1 for m in milestones if m['unlocked']),
             'problems': serialized_problems,
@@ -589,8 +785,8 @@ def build_roadmap_data(user, include_problems=True):
     global_badges = [
         {
             'id': 'first_step',
-            'title': 'Bước Chân Đầu Tiên',
-            'desc': 'Giải thành công bài tập đầu tiên trên lộ trình.',
+            'title': t('Bước Chân Đầu Tiên', 'First Step'),
+            'desc': t('Giải thành công bài tập đầu tiên trên lộ trình.', 'Solve your first roadmap problem.'),
             'icon': 'fa-flag',
             'unlocked': total_solved >= 1,
             'current': min(total_solved, 1),
@@ -598,8 +794,8 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'basic_starter',
-            'title': 'Khởi Đầu Vững Chắc',
-            'desc': 'Hoàn thành ít nhất 10 bài tập thuộc Lộ trình Cơ bản.',
+            'title': t('Khởi Đầu Vững Chắc', 'Solid Foundation'),
+            'desc': t('Hoàn thành ít nhất 10 bài tập thuộc Lộ trình Cơ bản.', 'Complete at least 10 problems in the Basic Track.'),
             'icon': 'fa-terminal',
             'unlocked': basic_track_stats['solved'] >= 10,
             'current': min(basic_track_stats['solved'], 10),
@@ -607,17 +803,17 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'basic_half',
-            'title': 'Tinh Thông Cơ Bản',
-            'desc': 'Chinh phục 50 bài tập trong 6 chuyên đề Cơ bản.',
-            'icon': 'fa-Compass' if False else 'fa-compass',
+            'title': t('Tinh Thông Cơ Bản', 'Basic Specialist'),
+            'desc': t('Chinh phục 50 bài tập trong 6 chuyên đề Cơ bản.', 'Solve 50 problems across the 6 Basic stages.'),
+            'icon': 'fa-compass',
             'unlocked': basic_track_stats['solved'] >= 50,
             'current': min(basic_track_stats['solved'], 50),
             'target': 50,
         },
         {
             'id': 'basic_graduate',
-            'title': 'Tốt Nghiệp Lộ Trình Basic',
-            'desc': 'Hoàn thành ít nhất 1 chuyên đề trong Lộ trình Cơ bản (100%).',
+            'title': t('Tốt Nghiệp Lộ Trình Basic', 'Basic Graduate'),
+            'desc': t('Hoàn thành ít nhất 1 chuyên đề trong Lộ trình Cơ bản (100%).', 'Reach 100% completion on any Basic stage.'),
             'icon': 'fa-graduation-cap',
             'unlocked': basic_track_stats['categories_completed'] >= 1,
             'current': min(basic_track_stats['categories_completed'], 1),
@@ -625,8 +821,8 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'algo_explorer',
-            'title': 'Khai Phá Thuật Toán',
-            'desc': 'Giải thành công 10 bài tập thuộc Lộ trình Nâng cao.',
+            'title': t('Khai Phá Thuật Toán', 'Algorithm Explorer'),
+            'desc': t('Giải thành công 10 bài tập thuộc Lộ trình Nâng cao.', 'Complete 10 problems in the Advanced Track.'),
             'icon': 'fa-rocket',
             'unlocked': advanced_track_stats['solved'] >= 10,
             'current': min(advanced_track_stats['solved'], 10),
@@ -634,8 +830,8 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'algo_warrior',
-            'title': 'Chiến Binh Giải Thuật',
-            'desc': 'Giải thành công 50 bài tập thuộc Lộ trình Nâng cao.',
+            'title': t('Chiến Binh Giải Thuật', 'Algorithm Warrior'),
+            'desc': t('Giải thành công 50 bài tập thuộc Lộ trình Nâng cao.', 'Solve 50 problems in the Advanced Track.'),
             'icon': 'fa-shield',
             'unlocked': advanced_track_stats['solved'] >= 50,
             'current': min(advanced_track_stats['solved'], 50),
@@ -643,8 +839,8 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'all_rounder',
-            'title': 'Toàn Diện 12 Chuyên Đề',
-            'desc': 'Có ít nhất 1 bài AC ở cả 12 chuyên đề học tập.',
+            'title': t('Toàn Diện 12 Chuyên Đề', '12-Stage All-Rounder'),
+            'desc': t('Có ít nhất 1 bài AC ở cả 12 chuyên đề học tập.', 'Solve at least 1 problem in all 12 curriculum stages.'),
             'icon': 'fa-globe',
             'unlocked': sum(1 for c in categories_data if c['solved_count'] > 0) == len(categories_data),
             'current': sum(1 for c in categories_data if c['solved_count'] > 0),
@@ -652,8 +848,8 @@ def build_roadmap_data(user, include_problems=True):
         },
         {
             'id': 'grandmaster',
-            'title': 'Bậc Thầy Đấu Trường VCoder',
-            'desc': 'Đạt mốc 300 bài tập hoàn thành trên toàn lộ trình.',
+            'title': t('Bậc Thầy Đấu Trường VCoder', 'VCoder Arena Grandmaster'),
+            'desc': t('Đạt mốc 300 bài tập hoàn thành trên toàn lộ trình.', 'Reach 300 solved problems across the roadmap.'),
             'icon': 'fa-trophy',
             'unlocked': total_solved >= 300,
             'current': min(total_solved, 300),
@@ -672,6 +868,7 @@ def build_roadmap_data(user, include_problems=True):
         'total_problems': total_problems,
         'total_solved': total_solved,
         'total_attempted': total_attempted,
+        'total_unsolved': max(0, total_problems - total_solved - total_attempted),
         'overall_pct': overall_pct,
         'total_points': int(total_points),
         'earned_points': int(earned_points),
@@ -680,6 +877,9 @@ def build_roadmap_data(user, include_problems=True):
         'global_badges': global_badges,
         'badges_unlocked_count': badges_unlocked_count,
         'badges_total_count': len(global_badges),
+        'is_authenticated_user': is_authed,
+        'is_vcoderlog_student': can_access_advanced,
+        'can_access_advanced_roadmap': can_access_advanced,
     }
 
 
@@ -692,9 +892,11 @@ def get_problem_roadmap_context(problem, user):
     if not getattr(problem, 'group', None):
         return None
     slug = problem.group.name.lower()
-    meta = ROADMAP_BY_SLUG.get(slug)
-    if not meta:
+    from arena.services import t
+    raw_meta = ROADMAP_BY_SLUG.get(slug)
+    if not raw_meta:
         return None
+    meta = _localize_cat_meta(raw_meta)
 
     prob_list = list(
         Problem.objects.filter(is_public=True, group=problem.group)
@@ -707,10 +909,20 @@ def get_problem_roadmap_context(problem, user):
 
     cutoff_points = prob_list[max(0, (count // 2) - 1)].points
     sub_level = 'basic' if problem.points <= cutoff_points else 'advanced'
-    sub_level_label = 'Mức Cơ Bản' if sub_level == 'basic' else 'Mức Nâng Cao'
+    sub_level_label = t('Mức Cơ Bản', 'Basic Level') if sub_level == 'basic' else t('Mức Nâng Cao', 'Advanced Level')
 
     profile = getattr(user, 'profile', None) if getattr(user, 'is_authenticated', False) else None
     completed_ids = set(user_completed_ids(profile)) if profile is not None else set()
+
+    can_access_advanced = is_vcoderlog_student(user)
+    hidden_adv_ids = set()
+    if not can_access_advanced:
+        _adv_seen = 0
+        for p in prob_list:
+            if p.points > cutoff_points:
+                _adv_seen += 1
+                if _adv_seen > ROADMAP_FREE_ADVANCED_PREVIEW_COUNT:
+                    hidden_adv_ids.add(p.id)
 
     current_index = 1
     next_prob = None
@@ -722,15 +934,20 @@ def get_problem_roadmap_context(problem, user):
             solved_count += 1
         if p.id == problem.id:
             current_index = idx + 1
-            if idx > 0:
-                prev_prob = prob_list[idx - 1]
-            # Find next unsolved problem after current, or immediately next problem
+            for before_p in reversed(prob_list[:idx]):
+                if before_p.id not in hidden_adv_ids:
+                    prev_prob = before_p
+                    break
+            # Find next visible unsolved problem after current, or next visible problem
             for after_p in prob_list[idx + 1:]:
-                if after_p.id not in completed_ids:
+                if after_p.id not in hidden_adv_ids and after_p.id not in completed_ids:
                     next_prob = after_p
                     break
-            if next_prob is None and idx + 1 < count:
-                next_prob = prob_list[idx + 1]
+            if next_prob is None:
+                for after_p in prob_list[idx + 1:]:
+                    if after_p.id not in hidden_adv_ids:
+                        next_prob = after_p
+                        break
 
     return {
         'step': meta['step'],
@@ -767,6 +984,8 @@ class RoadmapView(TitleMixin, TemplateView):
         roadmap_data = build_roadmap_data(self.request.user, include_problems=True)
         context.update(roadmap_data)
         context['nav_tab'] = 'roadmap'
+        from arena.services import t
+        context['meta_description'] = t('Lộ trình luyện thi Chuyên Tin 12 chặng từ Cơ bản đến Nâng cao trên VCoder Arena với hơn 1.600 bài tập có gợi ý AI và chứng chỉ.', '12-stage structured competitive programming roadmap from Basics to Algorithms & DS on VCoder Arena with AI hints and certificates.')
         context['active_level_filter'] = self.request.GET.get('level', 'all')
         if context['active_level_filter'] not in ('all', 'basic', 'advanced'):
             context['active_level_filter'] = 'all'
@@ -780,9 +999,12 @@ class RoadmapApiSummaryView(View):
         return JsonResponse({
             'total_problems': data['total_problems'],
             'total_solved': data['total_solved'],
+            'total_attempted': data['total_attempted'],
+            'total_unsolved': data['total_unsolved'],
             'overall_pct': data['overall_pct'],
             'basic_track': data['basic_track'],
             'advanced_track': data['advanced_track'],
             'learner_rank': data['learner_rank'],
             'global_next_problem': data['global_next_problem'],
+            'can_access_advanced_roadmap': data['can_access_advanced_roadmap'],
         })

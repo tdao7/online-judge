@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div style="max-width: 640px; margin: 32px auto; background:#FFF; border:1px solid #E2E8F0; border-radius:16px; padding:28px; box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+    <h2 style="margin-top:0; color:#0F172A;">{{ t('Xác nhận của Cha/Mẹ hoặc Người giám hộ hợp pháp', 'Parent / Legal Guardian Consent Verification') }}</h2>
+    <p style="color:#475569; line-height:1.6;">
+        {{ t('Theo Luật Bảo vệ Dữ liệu Cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, tài khoản học sinh dưới 16 tuổi được áp dụng chế độ bảo vệ quyền riêng tư mặc định.', 'Under Law 91/2025/QH15 and Decree 356/2025/ND-CP, learner accounts under 16 apply Privacy-by-Default safeguards.') }}
+    </p>
+    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:14px; margin:16px 0; font-size:0.92rem;">
+        <div><strong>{{ t('Tài khoản học viên:', 'Learner Account:') }}</strong> {{ priv.user.username }}</div>
+        <div><strong>{{ t('Email giám hộ đăng ký:', 'Registered Guardian Email:') }}</strong> {{ priv.guardian_contact_email or '-' }}</div>
+        <div><strong>{{ t('Trạng thái xác minh:', 'Verification Status:') }}</strong>
+            {% if priv.guardian_verified %}
+                <span style="color:#059669; font-weight:700;">{{ t('Đã xác nhận hợp lệ', 'Verified') }}</span>
+            {% else %}
+                <span style="color:#D97706; font-weight:700;">{{ t('Đang chờ xác nhận', 'Pending verification') }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% if verified_now %}
+        <div style="background:#ECFDF5; border:1px solid #6EE7B7; color:#065F46; padding:12px 14px; border-radius:10px; margin-bottom:14px;">
+            {{ t('Cảm ơn Quý phụ huynh! Xác nhận đồng thuận của người giám hộ đã được ghi nhận vào nhật ký kiểm toán.', 'Thank you! Guardian verification has been recorded in the compliance audit log.') }}
+        </div>
+    {% endif %}
+    {% if not priv.guardian_verified %}
+        <form method="post" action="">
+            {% csrf_token %}
+            <button type="submit" style="background:#EA580C; color:#FFF; border:none; border-radius:10px; padding:11px 20px; font-weight:700; cursor:pointer;">
+                {{ t('Tôi xác nhận đồng ý giám hộ cho tài khoản này', 'Confirm Guardian Consent for This Account') }}
+            </button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

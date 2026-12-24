@@ -1,32 +1,33 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _("Lộ Trình Học Tập (Learning Roadmap)") }}{% endblock %}
+{% block title %}{{ t("Lộ Trình Học Tập (Learning Roadmap)", "Learning Roadmap") }}{% endblock %}
 
 {% block media %}
     {{ super() }}
-    <link rel="stylesheet" href="{{ static('roadmap.css') }}">
+    <link rel="stylesheet" href="{{ static('roadmap.css') ~ '?v=20261210_01' }}">
 {% endblock %}
 
 {% block js_media %}
     {{ super() }}
-    <script src="{{ static('roadmap.js') }}"></script>
+    <script src="{{ static('roadmap.js') ~ '?v=20261210_01' }}"></script>
 {% endblock %}
 
 {% block title_row %}{# Suppressed legacy header #}{% endblock %}
 {% block title_ruler %}{# Suppressed legacy ruler #}{% endblock %}
 
 {% block body %}
+{% set total_completed_stages = (basic_track.categories_completed|default(0)) + (advanced_track.categories_completed|default(0)) %}
 <div class="roadmap-workspace" id="roadmap-workspace" data-initial-level="{{ active_level_filter }}" data-initial-category="{{ active_category_slug }}">
 
     <!-- ================================================================== -->
-    <!-- 1. ROADMAP HERO & PERSONAL MASTERY COMMAND CENTER                  -->
+    <!-- 1. COMPACT ROADMAP HERO & PERSONAL MASTERY SUMMARY                 -->
     <!-- ================================================================== -->
     <section class="roadmap-hero-card" id="roadmap-hero">
         <div class="roadmap-hero-grid">
             <div class="hero-left-col">
                 <div class="hero-badges-row">
                     <span class="hero-pill-brand">
-                        <i class="fa fa-map-signs" aria-hidden="true"></i>
+                        <i class="fa fa-compass" aria-hidden="true"></i>
                         <span>VCoder Learning Roadmap</span>
                     </span>
                     <span class="hero-pill-rank tier-{{ learner_rank.tier }}" id="learner-rank-badge">
@@ -36,57 +37,44 @@
                 </div>
 
                 <h1 class="roadmap-hero-title">
-                    Lộ Trình Luyện Tập Từ <span class="text-highlight-basic">Cơ Bản</span> Đến <span class="text-highlight-advanced">Nâng Cao</span>
+                    {{ t('Lộ Trình Luyện Tập Từ', 'Structured Practice Roadmap From') }} <span class="text-highlight-basic">{{ t('Cơ Bản', 'Basic') }}</span> {{ t('Đến', 'To') }} <span class="text-highlight-advanced">{{ t('Nâng Cao', 'Advanced') }}</span>
                 </h1>
                 <p class="roadmap-hero-subtitle">
-                    Hệ thống hóa <strong>{{ total_problems }} bài tập</strong> thành <strong>12 chuyên đề trọng tâm</strong> theo 2 cấp độ <strong>Basic &amp; Advanced</strong>. Trong mỗi chuyên đề, bài tập được phân tầng từ dễ đến khó giúp học sinh rèn luyện từng bước vững chắc.
+                    {{ t('Hệ thống hóa', 'Structured across') }} <strong>{{ total_problems }} {{ t('bài tập', 'problems') }}</strong> {{ t('trong', 'into') }} <strong>{{ t('12 chuyên đề cốt lõi', '12 core stages') }}</strong> (Basic &amp; Advanced), {{ t('phân tầng từ dễ đến khó giúp rèn luyện tư duy thi đấu vững chắc.', 'progressing cleanly from syntax basics to contest algorithms.') }}
                 </p>
 
                 {% if global_next_problem %}
                     <div class="hero-next-recommendation" id="hero-next-recommendation">
-                        <div class="next-rec-label">
-                            <span class="pulse-dot"></span>
-                            <span>Đề xuất luyện tập tiếp theo cho bạn:</span>
-                            <span class="rec-cat-tag">Chặng {{ global_next_problem.category_step }}: {{ global_next_problem.category_title }}</span>
-                            <span class="rec-sublevel-tag sublevel-{{ global_next_problem.sub_level }}">
-                                {% if global_next_problem.sub_level == 'basic' %}🌱 Mức Cơ Bản{% else %}🚀 Mức Nâng Cao{% endif %}
+                        <div class="next-rec-problem">
+                            <span class="next-rec-pill">
+                                <span class="pulse-dot"></span>
+                                {{ t('Đề xuất tiếp theo', 'Next Challenge') }}
                             </span>
+                            <span class="rec-code">{{ global_next_problem.code|upper }}</span>
+                            <a href="{{ global_next_problem.url }}" class="rec-name">{{ global_next_problem.name }}</a>
+                            <span class="rec-points">{{ global_next_problem.points }} pts</span>
                         </div>
-                        <div class="next-rec-body">
-                            <div class="next-rec-problem">
-                                <span class="rec-code">{{ global_next_problem.code|upper }}</span>
-                                <a href="{{ global_next_problem.url }}" class="rec-name">{{ global_next_problem.name }}</a>
-                                <span class="rec-points">{{ global_next_problem.points }} pts</span>
-                            </div>
-                            <div class="next-rec-actions">
-                                <a href="{{ global_next_problem.url }}" class="btn-roadmap-primary" id="btn-roadmap-next-problem">
-                                    <i class="fa fa-play-circle" aria-hidden="true"></i>
-                                    <span>Luyện Tập Ngay</span>
-                                </a>
-                                <a href="#cat-{{ global_next_problem.category_slug }}" class="btn-roadmap-ghost js-scroll-to-cat" data-cat-slug="{{ global_next_problem.category_slug }}">
-                                    <i class="fa fa-list-ul" aria-hidden="true"></i>
-                                    <span>Xem Chặng {{ global_next_problem.category_step }}</span>
-                                </a>
-                            </div>
+                        <div class="next-rec-actions">
+                            <a href="{{ global_next_problem.url }}" class="btn-roadmap-primary" id="btn-roadmap-next-problem">
+                                <i class="fa fa-play-circle" aria-hidden="true"></i>
+                                <span>{{ t('Luyện tập ngay', 'Solve Now') }}</span>
+                            </a>
+                            <a href="#cat-{{ global_next_problem.category_slug }}" class="btn-roadmap-ghost js-scroll-to-cat" data-cat-slug="{{ global_next_problem.category_slug }}">
+                                <span>{{ t('Xem chặng', 'View Stage') }} {{ global_next_problem.category_step }}</span>
+                            </a>
                         </div>
                     </div>
                 {% endif %}
             </div>
 
-            <!-- Right Column: Overall Mastery & Basic vs Advanced Track Split -->
+            <!-- Right Column: Overall Mastery & Compact Track Jump Rows -->
             <div class="hero-right-col">
                 <div class="mastery-summary-panel" id="mastery-summary-panel">
                     <div class="mastery-top-row">
-                        <div>
-                            <div class="mastery-eyebrow">Tiến Độ Toàn Lộ Trình</div>
-                            <div class="mastery-big-numbers">
-                                <span class="solved-num">{{ total_solved }}</span>
-                                <span class="total-num">/ {{ total_problems }} bài đã giải</span>
-                            </div>
-                        </div>
-                        <div class="mastery-pct-circle" aria-label="Tiến độ {{ overall_pct }}%">
-                            <span class="pct-value">{{ overall_pct }}%</span>
-                            <span class="pct-label">Hoàn thành</span>
+                        <span class="mastery-eyebrow">{{ t('Tiến Độ Toàn Lộ Trình', 'Overall Roadmap Progress') }}</span>
+                        <div class="mastery-score-summary">
+                            <strong>{{ total_solved }}</strong> / {{ total_problems }} {{ t('bài', 'solved') }}
+                            <span class="mastery-pct-pill">{{ overall_pct }}%</span>
                         </div>
                     </div>
 
@@ -95,51 +83,38 @@
                     </div>
 
                     <div class="mastery-quick-metrics">
-                        <div class="qm-item">
+                        <span class="qm-pill">
                             <i class="fa fa-star text-amber" aria-hidden="true"></i>
-                            <span><strong>{{ earned_points }}</strong> / {{ total_points }} điểm</span>
-                        </div>
-                        <div class="qm-item">
+                            <span>{{ t('Điểm tích lũy:', 'Points:') }} <strong>{{ earned_points }}</strong>/{{ total_points }}</span>
+                        </span>
+                        <span class="qm-pill">
+                            <i class="fa fa-flag-checkered text-emerald" aria-hidden="true"></i>
+                            <span>{{ t('Chặng hoàn tất:', 'Stages:') }} <strong>{{ total_completed_stages }}</strong>/12</span>
+                        </span>
+                        <span class="qm-pill">
                             <i class="fa fa-trophy text-orange" aria-hidden="true"></i>
-                            <span><strong>{{ badges_unlocked_count }}</strong> / {{ badges_total_count }} huy hiệu</span>
-                        </div>
-                        <div class="qm-item">
-                            <i class="fa fa-fire text-emerald" aria-hidden="true"></i>
-                            <span>Mục tiêu kế: <strong>{{ learner_rank.next_target }} bài</strong></span>
-                        </div>
+                            <span>{{ t('Huy hiệu:', 'Badges:') }} <strong>{{ badges_unlocked_count }}</strong>/{{ badges_total_count }}</span>
+                        </span>
                     </div>
 
-                    <!-- Two Track Summary Cards -->
                     <div class="track-mini-cards">
-                        <!-- Track 1: Basic -->
-                        <div class="track-mini-card track-basic" data-jump-track="basic">
-                            <div class="tmc-header">
-                                <span class="tmc-badge badge-basic">🌱 LEVEL 1: BASIC</span>
-                                <span class="tmc-pct">{{ basic_track.pct }}%</span>
+                        <div class="track-mini-card track-basic" data-jump-track="basic" role="button" tabindex="0">
+                            <div class="tmc-row">
+                                <span class="tmc-label">🌱 {{ t('Level 1: Cơ Bản (6 chặng)', 'Level 1: Basic (6 stages)') }}</span>
+                                <span class="tmc-numbers"><strong>{{ basic_track.solved }}</strong>/{{ basic_track.total }} ({{ basic_track.pct }}%)</span>
                             </div>
-                            <div class="tmc-title">6 Chuyên Đề Nền Tảng</div>
                             <div class="tmc-progress-bar">
                                 <div class="tmc-progress-fill fill-basic" style="width: {{ [basic_track.pct, 100]|min }}%;"></div>
                             </div>
-                            <div class="tmc-footer">
-                                <span><strong>{{ basic_track.solved }}</strong>/{{ basic_track.total }} bài</span>
-                                <span>{{ basic_track.categories_completed }}/6 chặng xong</span>
-                            </div>
                         </div>
 
-                        <!-- Track 2: Advanced -->
-                        <div class="track-mini-card track-advanced" data-jump-track="advanced">
-                            <div class="tmc-header">
-                                <span class="tmc-badge badge-advanced">🚀 LEVEL 2: ADVANCED</span>
-                                <span class="tmc-pct">{{ advanced_track.pct }}%</span>
+                        <div class="track-mini-card track-advanced" data-jump-track="advanced" role="button" tabindex="0">
+                            <div class="tmc-row">
+                                <span class="tmc-label">🚀 {{ t('Level 2: Nâng Cao (6 chặng)', 'Level 2: Advanced (6 stages)') }}</span>
+                                <span class="tmc-numbers"><strong>{{ advanced_track.solved }}</strong>/{{ advanced_track.total }} ({{ advanced_track.pct }}%)</span>
                             </div>
-                            <div class="tmc-title">6 Chuyên Đề Thuật Toán</div>
                             <div class="tmc-progress-bar">
                                 <div class="tmc-progress-fill fill-advanced" style="width: {{ [advanced_track.pct, 100]|min }}%;"></div>
-                            </div>
-                            <div class="tmc-footer">
-                                <span><strong>{{ advanced_track.solved }}</strong>/{{ advanced_track.total }} bài</span>
-                                <span>{{ advanced_track.categories_completed }}/6 chặng xong</span>
                             </div>
                         </div>
                     </div>
@@ -149,27 +124,27 @@
     </section>
 
     <!-- ================================================================== -->
-    <!-- 2. VISUAL SKILL TREE / STEPPED LEARNING MAP (12 CHẶNG)             -->
+    <!-- 2. UNIFORM 12-STAGE INTERACTIVE SKILL MAP                          -->
     <!-- ================================================================== -->
-    <section class="roadmap-skill-tree-card" id="roadmap-skill-tree" aria-label="Sơ đồ lộ trình 12 chặng">
+    <section class="roadmap-skill-tree-card" id="roadmap-skill-tree" aria-label="{{ t('Sơ đồ lộ trình 12 chặng', '12-stage learning map') }}">
         <div class="skill-tree-header">
             <div class="st-title-group">
-                <h2><i class="fa fa-sitemap" aria-hidden="true"></i> Sơ Đồ Lộ Trình 12 Chặng Học Tập</h2>
-                <p>Nhấn vào bất kỳ chặng nào trên sơ đồ để mở danh sách bài tập Cơ bản &amp; Nâng cao tương ứng.</p>
+                <h2><i class="fa fa-sitemap" aria-hidden="true"></i> {{ t('Sơ Đồ Lộ Trình 12 Chặng Học Tập', '12-Stage Interactive Skill Map') }}</h2>
+                <p>{{ t('Chọn một chặng bên dưới để nhảy thẳng tới danh sách bài tập tương ứng.', 'Click any stage below to jump directly to its problem checklist.') }}</p>
             </div>
             <div class="st-legend">
-                <span class="legend-item"><span class="legend-dot dot-completed"></span> Đã hoàn thành</span>
-                <span class="legend-item"><span class="legend-dot dot-in-progress"></span> Đang luyện tập</span>
-                <span class="legend-item"><span class="legend-dot dot-recommended"></span> Chặng đề xuất</span>
-                <span class="legend-item"><span class="legend-dot dot-ready"></span> Sẵn sàng</span>
+                <span class="legend-item"><span class="legend-dot dot-completed"></span> {{ t('Hoàn thành', 'Completed') }}</span>
+                <span class="legend-item"><span class="legend-dot dot-in-progress"></span> {{ t('Đang luyện', 'In Progress') }}</span>
+                <span class="legend-item"><span class="legend-dot dot-recommended"></span> {{ t('Đề xuất', 'Recommended') }}</span>
+                <span class="legend-item"><span class="legend-dot dot-ready"></span> {{ t('Sẵn sàng', 'Ready') }}</span>
             </div>
         </div>
 
         <!-- Tier 1: Basic Track Nodes (Steps 1 - 6) -->
         <div class="skill-tree-tier tier-basic" id="skill-tree-tier-basic">
             <div class="tier-label-bar">
-                <span class="tier-pill pill-basic">🌱 CHẶNG 1 – 6: LEVEL BASIC (NỀN TẢNG LẬP TRÌNH)</span>
-                <span class="tier-summary">{{ basic_track.solved }} / {{ basic_track.total }} bài hoàn thành ({{ basic_track.pct }}%)</span>
+                <span class="tier-pill pill-basic">🌱 {{ t('CHẶNG 1 – 6: LEVEL BASIC (NỀN TẢNG)', 'STAGES 1 – 6: LEVEL BASIC (FOUNDATIONS)') }}</span>
+                <span class="tier-summary">{{ basic_track.solved }} / {{ basic_track.total }} {{ t('bài', 'solved') }} ({{ basic_track.pct }}%)</span>
             </div>
             <div class="skill-nodes-row">
                 {% for cat in basic_categories %}
@@ -177,57 +152,50 @@
                        class="skill-node status-{{ cat.status }} accent-{{ cat.accent }} js-skill-node"
                        data-cat-slug="{{ cat.slug }}"
                        data-level="basic"
-                       id="tree-node-{{ cat.slug }}">
+                       id="tree-node-{{ cat.slug }}"
+                       title="{{ cat.title }}">
                         <div class="node-top">
-                            <span class="node-step">Chặng 0{{ cat.step }}</span>
-                            <span class="node-status-icon" title="{{ cat.status }}">
-                                {% if cat.status == 'completed' %}
-                                    <i class="fa fa-check-circle" aria-hidden="true"></i>
-                                {% elif cat.status == 'in_progress' %}
-                                    <i class="fa fa-fire" aria-hidden="true"></i>
-                                {% elif cat.status == 'recommended' %}
-                                    <i class="fa fa-bullseye" aria-hidden="true"></i>
-                                {% else %}
-                                    <i class="fa fa-circle-o" aria-hidden="true"></i>
-                                {% endif %}
+                            <span class="node-step">{{ t('Chặng', 'Stage') }} 0{{ cat.step }}</span>
+                            <span class="node-top-right">
+                                <span class="node-pts">{{ cat.min_points }}–{{ cat.max_points }}p</span>
+                                <span class="node-status-icon">
+                                    {% if cat.status == 'completed' %}
+                                        <i class="fa fa-check-circle" aria-hidden="true"></i>
+                                    {% elif cat.status == 'in_progress' %}
+                                        <i class="fa fa-fire" aria-hidden="true"></i>
+                                    {% elif cat.status == 'recommended' %}
+                                        <i class="fa fa-bullseye" aria-hidden="true"></i>
+                                    {% else %}
+                                        <i class="fa fa-circle-o" aria-hidden="true"></i>
+                                    {% endif %}
+                                </span>
                             </span>
                         </div>
                         <div class="node-icon-Title">
                             <div class="node-icon-box">
                                 <i class="fa {{ cat.icon }}" aria-hidden="true"></i>
                             </div>
-                            <div class="node-title-wrap">
-                                <div class="node-title">{{ cat.title }}</div>
-                                <div class="node-pts">{{ cat.min_points }}–{{ cat.max_points }} pts</div>
+                            <div class="node-title">{{ cat.title }}</div>
+                        </div>
+                        <div class="node-footer-progress">
+                            <div class="node-progress-bar">
+                                <div class="node-progress-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
                             </div>
-                        </div>
-                        <div class="node-progress-bar">
-                            <div class="node-progress-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
-                        </div>
-                        <div class="node-sublevels-meta">
-                            <span class="sub-chip chip-basic" title="Mức Cơ bản">🌱 {{ cat.basic_sub.solved }}/{{ cat.basic_sub.total }}</span>
-                            <span class="sub-chip chip-adv" title="Mức Nâng cao">🚀 {{ cat.advanced_sub.solved }}/{{ cat.advanced_sub.total }}</span>
-                            <span class="node-pct">{{ cat.progress_pct }}%</span>
+                            <div class="node-sublevels-meta">
+                                <span class="node-count">{{ cat.solved_count }}/{{ cat.total_count }} {{ t('bài', 'solved') }}</span>
+                                <span class="node-pct">{{ cat.progress_pct }}%</span>
+                            </div>
                         </div>
                     </a>
                 {% endfor %}
             </div>
         </div>
 
-        <!-- Connector Bridge Between Basic & Advanced -->
-        <div class="skill-tree-bridge" aria-hidden="true">
-            <div class="bridge-line"></div>
-            <div class="bridge-badge">
-                <i class="fa fa-angle-double-down"></i> Tiến lên Lộ Trình Thuật Toán Nâng Cao (Advanced Level) <i class="fa fa-angle-double-down"></i>
-            </div>
-            <div class="bridge-line"></div>
-        </div>
-
         <!-- Tier 2: Advanced Track Nodes (Steps 7 - 12) -->
         <div class="skill-tree-tier tier-advanced" id="skill-tree-tier-advanced">
             <div class="tier-label-bar">
-                <span class="tier-pill pill-advanced">🚀 CHẶNG 7 – 12: LEVEL ADVANCED (THUẬT TOÁN &amp; CẤU TRÚC DỮ LIỆU)</span>
-                <span class="tier-summary">{{ advanced_track.solved }} / {{ advanced_track.total }} bài hoàn thành ({{ advanced_track.pct }}%)</span>
+                <span class="tier-pill pill-advanced">🚀 {{ t('CHẶNG 7 – 12: LEVEL ADVANCED (THUẬT TOÁN & CTDL)', 'STAGES 7 – 12: LEVEL ADVANCED (ALGORITHMS & DS)') }}</span>
+                <span class="tier-summary">{{ advanced_track.solved }} / {{ advanced_track.total }} {{ t('bài', 'solved') }} ({{ advanced_track.pct }}%)</span>
             </div>
             <div class="skill-nodes-row">
                 {% for cat in advanced_categories %}
@@ -235,37 +203,39 @@
                        class="skill-node status-{{ cat.status }} accent-{{ cat.accent }} js-skill-node"
                        data-cat-slug="{{ cat.slug }}"
                        data-level="advanced"
-                       id="tree-node-{{ cat.slug }}">
+                       id="tree-node-{{ cat.slug }}"
+                       title="{{ cat.title }}">
                         <div class="node-top">
-                            <span class="node-step">Chặng {% if cat.step < 10 %}0{{ cat.step }}{% else %}{{ cat.step }}{% endif %}</span>
-                            <span class="node-status-icon" title="{{ cat.status }}">
-                                {% if cat.status == 'completed' %}
-                                    <i class="fa fa-check-circle" aria-hidden="true"></i>
-                                {% elif cat.status == 'in_progress' %}
-                                    <i class="fa fa-fire" aria-hidden="true"></i>
-                                {% elif cat.status == 'recommended' %}
-                                    <i class="fa fa-bullseye" aria-hidden="true"></i>
-                                {% else %}
-                                    <i class="fa fa-circle-o" aria-hidden="true"></i>
-                                {% endif %}
+                            <span class="node-step">{{ t('Chặng', 'Stage') }} {% if cat.step < 10 %}0{{ cat.step }}{% else %}{{ cat.step }}{% endif %}</span>
+                            <span class="node-top-right">
+                                <span class="node-pts">{{ cat.min_points }}–{{ cat.max_points }}p</span>
+                                <span class="node-status-icon">
+                                    {% if cat.status == 'completed' %}
+                                        <i class="fa fa-check-circle" aria-hidden="true"></i>
+                                    {% elif cat.status == 'in_progress' %}
+                                        <i class="fa fa-fire" aria-hidden="true"></i>
+                                    {% elif cat.status == 'recommended' %}
+                                        <i class="fa fa-bullseye" aria-hidden="true"></i>
+                                    {% else %}
+                                        <i class="fa fa-circle-o" aria-hidden="true"></i>
+                                    {% endif %}
+                                </span>
                             </span>
                         </div>
                         <div class="node-icon-Title">
                             <div class="node-icon-box">
                                 <i class="fa {{ cat.icon }}" aria-hidden="true"></i>
                             </div>
-                            <div class="node-title-wrap">
-                                <div class="node-title">{{ cat.title }}</div>
-                                <div class="node-pts">{{ cat.min_points }}–{{ cat.max_points }} pts</div>
+                            <div class="node-title">{{ cat.title }}</div>
+                        </div>
+                        <div class="node-footer-progress">
+                            <div class="node-progress-bar">
+                                <div class="node-progress-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
                             </div>
-                        </div>
-                        <div class="node-progress-bar">
-                            <div class="node-progress-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
-                        </div>
-                        <div class="node-sublevels-meta">
-                            <span class="sub-chip chip-basic" title="Mức Cơ bản">🌱 {{ cat.basic_sub.solved }}/{{ cat.basic_sub.total }}</span>
-                            <span class="sub-chip chip-adv" title="Mức Nâng cao">🚀 {{ cat.advanced_sub.solved }}/{{ cat.advanced_sub.total }}</span>
-                            <span class="node-pct">{{ cat.progress_pct }}%</span>
+                            <div class="node-sublevels-meta">
+                                <span class="node-count">{{ cat.solved_count }}/{{ cat.total_count }} {{ t('bài', 'solved') }}</span>
+                                <span class="node-pct">{{ cat.progress_pct }}%</span>
+                            </div>
                         </div>
                     </a>
                 {% endfor %}
@@ -274,20 +244,32 @@
     </section>
 
     <!-- ================================================================== -->
-    <!-- 3. MILESTONES & ACHIEVEMENTS TROPHY STRIP                          -->
+    <!-- 3. COLLAPSIBLE MILESTONES & ACHIEVEMENTS SUMMARY BAR               -->
     <!-- ================================================================== -->
     <section class="roadmap-achievements-card" id="roadmap-achievements">
         <div class="achievements-header">
             <div class="ach-title-wrap">
-                <h3><i class="fa fa-trophy text-amber" aria-hidden="true"></i> Cột Mốc &amp; Huy Hiệu Chinh Phục Lộ Trình</h3>
-                <span class="ach-counter-pill">{{ badges_unlocked_count }} / {{ badges_total_count }} Đã mở khóa</span>
+                <h3><i class="fa fa-trophy text-amber" aria-hidden="true"></i> {{ t('Cột Mốc & Huy Hiệu Chinh Phục', 'Roadmap Milestones & Badges') }}</h3>
+                <span class="ach-counter-pill">{{ badges_unlocked_count }} / {{ badges_total_count }} {{ t('Đã mở khóa', 'Unlocked') }}</span>
+                <div class="ach-preview-strip" aria-hidden="true">
+                    {% for badge in global_badges %}
+                        <span class="ach-preview-chip {% if badge.unlocked %}is-unlocked{% else %}is-locked{% endif %}" title="{{ badge.title }} ({{ badge.current }}/{{ badge.target }})">
+                            <i class="fa {{ badge.icon }}"></i>
+                        </span>
+                    {% endfor %}
+                </div>
             </div>
-            <button type="button" class="btn-toggle-achievements" id="btn-toggle-achievements" aria-expanded="true">
-                <span>Thu gọn / Mở rộng</span>
-                <i class="fa fa-chevron-up" aria-hidden="true"></i>
+            <button type="button"
+                    class="btn-toggle-achievements"
+                    id="btn-toggle-achievements"
+                    aria-expanded="false"
+                    data-label-expand="{{ t('Xem', 'View') }} {{ badges_total_count }} {{ t('huy hiệu', 'Badges') }}"
+                    data-label-collapse="{{ t('Thu gọn', 'Collapse') }}">
+                <span>{{ t('Xem', 'View') }} {{ badges_total_count }} {{ t('huy hiệu', 'Badges') }}</span>
+                <i class="fa fa-chevron-down" aria-hidden="true"></i>
             </button>
         </div>
-        <div class="achievements-grid" id="achievements-grid">
+        <div class="achievements-grid" id="achievements-grid" style="display: none;">
             {% for badge in global_badges %}
                 <div class="achievement-item {% if badge.unlocked %}is-unlocked{% else %}is-locked{% endif %}" id="badge-{{ badge.id }}">
                     <div class="ach-icon-circle">
@@ -297,7 +279,7 @@
                         <div class="ach-top-line">
                             <span class="ach-name">{{ badge.title }}</span>
                             {% if badge.unlocked %}
-                                <span class="ach-status-tag unlocked"><i class="fa fa-check"></i> Đạt</span>
+                                <span class="ach-status-tag unlocked"><i class="fa fa-check"></i> {{ t('Đạt', 'Earned') }}</span>
                             {% else %}
                                 <span class="ach-status-tag locked">{{ badge.current }}/{{ badge.target }}</span>
                             {% endif %}
@@ -313,20 +295,18 @@
     </section>
 
     <!-- ================================================================== -->
-    <!-- 4. STICKY FILTER, LEVEL SWITCHER & LIVE SEARCH BAR                 -->
+    <!-- 4. SINGLE-ROW STICKY FILTER & LIVE SEARCH TOOLBAR                  -->
     <!-- ================================================================== -->
-    <section class="roadmap-controls-bar" id="roadmap-controls-bar" aria-label="Bộ lọc lộ trình học tập">
+    <section class="roadmap-controls-bar" id="roadmap-controls-bar" aria-label="{{ t('Bộ lọc lộ trình học tập', 'Roadmap filters') }}">
         <div class="controls-left">
-            <!-- Track Level Filter Tabs (All / Basic / Advanced) -->
-            <div class="track-filter-tabs" role="tablist" aria-label="Chọn cấp độ lộ trình">
+            <div class="track-filter-tabs" role="tablist" aria-label="{{ t('Chọn cấp độ lộ trình', 'Select roadmap tier') }}">
                 <button type="button"
                         class="track-tab-btn {% if active_level_filter == 'all' %}active{% endif %}"
                         data-track-filter="all"
                         id="tab-track-all"
                         role="tab"
                         aria-selected="{{ 'true' if active_level_filter == 'all' else 'false' }}">
-                    <i class="fa fa-layer-group fa-th-large" aria-hidden="true"></i>
-                    <span>Tất cả (12 Chặng)</span>
+                    <span>{{ t('Tất cả (12)', 'All (12)') }}</span>
                 </button>
                 <button type="button"
                         class="track-tab-btn tab-basic {% if active_level_filter == 'basic' %}active{% endif %}"
@@ -334,7 +314,7 @@
                         id="tab-track-basic"
                         role="tab"
                         aria-selected="{{ 'true' if active_level_filter == 'basic' else 'false' }}">
-                    <span>🌱 Level Basic (6 Chặng Cơ Bản)</span>
+                    <span>🌱 {{ t('Cơ bản (6)', 'Basic (6)') }}</span>
                 </button>
                 <button type="button"
                         class="track-tab-btn tab-advanced {% if active_level_filter == 'advanced' %}active{% endif %}"
@@ -342,77 +322,98 @@
                         id="tab-track-advanced"
                         role="tab"
                         aria-selected="{{ 'true' if active_level_filter == 'advanced' else 'false' }}">
-                    <span>🚀 Level Advanced (6 Chặng Nâng Cao)</span>
+                    <span>🚀 {{ t('Nâng cao (6)', 'Advanced (6)') }}</span>
                 </button>
             </div>
         </div>
 
         <div class="controls-right">
-            <!-- Global Sub-Level Problem Filter (Basic vs Advanced inside each category) -->
-            <div class="control-select-group">
-                <label for="global-sublevel-select" class="sr-only">Độ khó bài tập trong danh mục</label>
-                <select id="global-sublevel-select" class="roadmap-filter-select" title="Lọc bài tập theo cấp độ trong mỗi danh mục">
-                    <option value="all">🎯 Mọi cấp độ bài (Basic + Advanced)</option>
-                    <option value="basic">🌱 Chỉ bài Mức Cơ Bản (Basic)</option>
-                    <option value="advanced">🚀 Chỉ bài Mức Nâng Cao (Advanced)</option>
-                </select>
-            </div>
-
-            <!-- Global Status Filter -->
-            <div class="control-select-group">
-                <label for="global-status-select" class="sr-only">Trạng thái làm bài</label>
-                <select id="global-status-select" class="roadmap-filter-select" title="Lọc theo trạng thái hoàn thành">
-                    <option value="all">📋 Mọi trạng thái</option>
-                    <option value="unsolved">○ Chưa giải ({{ total_problems - total_solved }})</option>
-                    <option value="attempted">● Đang thử ({{ total_attempted }})</option>
-                    <option value="solved">✔ Đã hoàn thành ({{ total_solved }})</option>
-                </select>
-            </div>
-
-            <!-- Live Problem Search within Roadmap -->
             <div class="roadmap-search-box">
                 <i class="fa fa-search search-icon" aria-hidden="true"></i>
                 <input type="text"
                        id="roadmap-search-input"
                        class="roadmap-search-input"
-                       placeholder="Tìm bài tập, mã bài, kỹ năng..."
+                       placeholder="{{ t('Tìm mã bài, tên bài, kỹ năng...', 'Search code, title, skill...') }}"
                        autocomplete="off">
-                <button type="button" class="btn-clear-roadmap-search" id="btn-clear-roadmap-search" style="display: none;" title="Xóa tìm kiếm">
+                <button type="button" class="btn-clear-roadmap-search" id="btn-clear-roadmap-search" style="display: none;" title="{{ t('Xóa tìm kiếm', 'Clear search') }}">
                     <i class="fa fa-times" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <!-- Expand / Collapse All Drawers -->
-            <button type="button" class="btn-expand-all" id="btn-toggle-all-drawers" data-expanded="false">
+            <div class="control-select-group">
+                <label for="global-sublevel-select" class="sr-only">{{ t('Cấp độ bài tập', 'Problem tier') }}</label>
+                <select id="global-sublevel-select" class="roadmap-filter-select">
+                    <option value="all">{{ t('Mọi cấp độ', 'All Tiers') }}</option>
+                    <option value="basic">🌱 {{ t('Chỉ Basic', 'Basic Only') }}</option>
+                    <option value="advanced">🚀 {{ t('Chỉ Advanced', 'Advanced Only') }}</option>
+                </select>
+            </div>
+
+            <div class="control-select-group">
+                <label for="global-status-select" class="sr-only">{{ t('Trạng thái làm bài', 'Solve status') }}</label>
+                <select id="global-status-select" class="roadmap-filter-select">
+                    <option value="all">{{ t('Mọi trạng thái', 'All Statuses') }}</option>
+                    <option value="unsolved">○ {{ t('Chưa giải', 'Unsolved') }} ({{ total_unsolved }})</option>
+                    <option value="attempted">● {{ t('Đang thử', 'Attempted') }} ({{ total_attempted }})</option>
+                    <option value="solved">✔ {{ t('Đã giải', 'Solved') }} ({{ total_solved }})</option>
+                </select>
+            </div>
+
+            <button type="button"
+                    class="btn-expand-all"
+                    id="btn-toggle-all-drawers"
+                    data-expanded="false"
+                    data-label-expand="{{ t('Mở tất cả', 'Expand All') }}"
+                    data-label-collapse="{{ t('Thu gọn tất cả', 'Collapse All') }}">
                 <i class="fa fa-angle-double-down" aria-hidden="true"></i>
-                <span>Mở tất cả bài tập</span>
+                <span>{{ t('Mở tất cả', 'Expand All') }}</span>
             </button>
         </div>
     </section>
 
     <!-- ================================================================== -->
-    <!-- 5. TRACK 1: BASIC ROADMAP (CHẶNG 1 – 6: CƠ BẢN & NỀN TẢNG)         -->
+    <!-- 5. TRACK 1 & TRACK 2 CURRICULUM LIST                               -->
     <!-- ================================================================== -->
+    {% if not can_access_advanced_roadmap %}
+    <div class="roadmap-advanced-lock-banner" id="roadmap-advanced-lock-banner">
+        <div class="ralb-left">
+            <div class="ralb-icon"><i class="fa {% if not request.user.is_authenticated %}fa-user-plus{% else %}fa-lock{% endif %}" aria-hidden="true"></i></div>
+            <div class="ralb-copy">
+                {% if not request.user.is_authenticated %}
+                    <h3>{{ t('Lộ trình Cơ bản & Nâng cao: Xem trước 3 bài Nâng cao đầu mỗi chương', 'Structured Roadmap: Basic Tier + First 3 Advanced Previews per Stage') }}</h3>
+                    <p>{{ t('Trong mỗi chương (Chặng 1 – 12), lộ trình hiển thị đầy đủ phần Cơ bản (🌱) và 3 bài Nâng cao (🚀) đầu tiên để xem trước. Các bài Nâng cao tuyển chọn còn lại trên Roadmap được ẩn cho tới khi bạn đăng ký Học viên VCoderLog (Zalo/Hotline 083.55.28.228). Bạn vẫn có thể mở bài trực tiếp từ Kho bài tập.', 'Each chapter shows all Basic problems and previews the first 3 Advanced problems. Remaining curated Advanced roadmap problems are hidden for non-students (enroll via Hotline/Zalo 083.55.28.228). Direct problem links from the catalog remain open.') }}</p>
+                {% else %}
+                    <h3>{{ t('Đã mở khóa toàn bộ Cơ bản (🌱) & 3 bài Nâng cao (🚀) xem trước mỗi chương', 'All Basic Problems Unlocked & First 3 Advanced Previews Open per Stage') }}</h3>
+                    <p>{{ t('Lộ trình hiển thị toàn bộ bài Cơ bản (🌱) và 3 bài Nâng cao (🚀) đầu tiên trong mỗi chương. Phần bài tập Nâng cao chuyên sâu còn lại trên Roadmap được ẩn dành riêng cho Học viên VCoderLog (Zalo/Hotline 083.55.28.228).', 'The Roadmap displays all Basic problems and the first 3 Advanced problems per stage. Remaining curated Advanced roadmap problems are hidden for enrolled VCoderLog Students (Hotline/Zalo 083.55.28.228).') }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="ralb-actions">
+            {% if not request.user.is_authenticated %}
+                <a href="{{ url('auth_login') }}?next={{ url('roadmap') }}" class="ralb-btn ralb-btn-secondary">
+                    <i class="fa fa-sign-in" aria-hidden="true"></i>
+                    <span>{{ t('Đăng nhập / Đăng ký', 'Sign in / Register') }}</span>
+                </a>
+            {% endif %}
+            <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener" class="ralb-btn ralb-btn-primary">
+                <i class="fa fa-graduation-cap" aria-hidden="true"></i>
+                <span>{{ t('Đăng ký học viên VCoderLog', 'Enroll at VCoderLog') }}</span>
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="roadmap-tracks-container" id="roadmap-tracks-container">
 
         <section class="roadmap-track-section track-section-basic" id="roadmap-track-basic" data-track-section="basic">
             <div class="track-section-banner banner-basic">
                 <div class="tsb-left">
-                    <div class="tsb-badge">🌱 LEVEL 1 • BASIC TRACK</div>
+                    <span class="tsb-badge">🌱 LEVEL 1 • BASIC</span>
                     <h2 class="tsb-title">{{ basic_track.title }}</h2>
-                    <p class="tsb-desc">{{ basic_track.subtitle }}</p>
+                    <span class="tsb-desc-inline">— {{ basic_track.subtitle }}</span>
                 </div>
                 <div class="tsb-right">
-                    <div class="tsb-stat">
-                        <span class="tsb-stat-val">{{ basic_track.solved }} / {{ basic_track.total }}</span>
-                        <span class="tsb-stat-lbl">Bài tập đã giải ({{ basic_track.pct }}%)</span>
-                    </div>
-                    {% if basic_track.next_problem %}
-                        <a href="{{ basic_track.next_problem.url }}" class="btn-tsb-action">
-                            <i class="fa fa-play" aria-hidden="true"></i>
-                            <span>Luyện tiếp Level Basic: {{ basic_track.next_problem.code|upper }}</span>
-                        </a>
-                    {% endif %}
+                    <span class="tsb-progress-pill">{{ basic_track.solved }} / {{ basic_track.total }} {{ t('bài hoàn thành', 'solved') }} ({{ basic_track.pct }}%)</span>
                 </div>
             </div>
 
@@ -423,27 +424,15 @@
             </div>
         </section>
 
-        <!-- ============================================================== -->
-        <!-- 6. TRACK 2: ADVANCED ROADMAP (CHẶNG 7 – 12: THUẬT TOÁN & CTDL) -->
-        <!-- ============================================================== -->
         <section class="roadmap-track-section track-section-advanced" id="roadmap-track-advanced" data-track-section="advanced">
             <div class="track-section-banner banner-advanced">
                 <div class="tsb-left">
-                    <div class="tsb-badge">🚀 LEVEL 2 • ADVANCED TRACK</div>
+                    <span class="tsb-badge">🚀 LEVEL 2 • ADVANCED</span>
                     <h2 class="tsb-title">{{ advanced_track.title }}</h2>
-                    <p class="tsb-desc">{{ advanced_track.subtitle }}</p>
+                    <span class="tsb-desc-inline">— {{ advanced_track.subtitle }}</span>
                 </div>
                 <div class="tsb-right">
-                    <div class="tsb-stat">
-                        <span class="tsb-stat-val">{{ advanced_track.solved }} / {{ advanced_track.total }}</span>
-                        <span class="tsb-stat-lbl">Bài tập đã giải ({{ advanced_track.pct }}%)</span>
-                    </div>
-                    {% if advanced_track.next_problem %}
-                        <a href="{{ advanced_track.next_problem.url }}" class="btn-tsb-action btn-tsb-advanced">
-                            <i class="fa fa-rocket" aria-hidden="true"></i>
-                            <span>Luyện tiếp Level Advanced: {{ advanced_track.next_problem.code|upper }}</span>
-                        </a>
-                    {% endif %}
+                    <span class="tsb-progress-pill">{{ advanced_track.solved }} / {{ advanced_track.total }} {{ t('bài hoàn thành', 'solved') }} ({{ advanced_track.pct }}%)</span>
                 </div>
             </div>
 

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('arena_community') }}">{{ t('Cộng đồng Thuật toán', 'Algorithm Community') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Viết bài mới', 'New Article') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1><i class="fa fa-pencil text-orange"></i> {{ t('Viết Bài Chia Sẻ Thuật Toán & Editorial', 'Publish Algorithm Guide & Editorial') }}</h1>
+        <p>{{ t('Chia sẻ chuyên đề giải thuật, mẹo tối ưu C++20 hoặc phân tích đề thi Chuyên Tin/HSG cho cộng đồng VCoder Arena.', 'Share algorithm tutorials, C++20 optimization notes, or contest editorials with the VCoder Arena community.') }}</p>
+    </div>
+
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            <div class="vcoder-section-card">
+                <form method="post" class="arena-stack-form">
+                    {% csrf_token %}
+                    <div>
+                        <label class="vcoder-field-lbl">{{ t('Tiêu đề bài viết', 'Article Title') }}</label>
+                        <input type="text" name="title" class="arena-input" placeholder="{{ t('VD: Tổng hợp 5 dạng Quy hoạch động cơ bản thi vào 10 Chuyên Tin', 'e.g., Dynamic Programming Patterns for Olympiad Contests') }}" required>
+                    </div>
+
+                    <div class="form-row-grid">
+                        <div>
+                            <label class="vcoder-field-lbl">{{ t('Chuyên mục', 'Category') }}</label>
+                            <select name="category" class="arena-input">
+                                {% for val, lbl in categories %}
+                                    <option value="{{ val }}">{{ lbl }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="vcoder-field-lbl">{{ t('Tags (ngăn cách bởi dấu phẩy)', 'Tags (comma separated)') }}</label>
+                            <input type="text" name="tags" class="arena-input" placeholder="dp, c++20, chuyen-tin">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="vcoder-field-lbl">{{ t('Nội dung (hỗ trợ Markdown, KaTeX $...$ và khối code ```cpp)', 'Content (supports Markdown, KaTeX $...$, and ```cpp code blocks)') }}</label>
+                        <textarea name="content_md" class="arena-note-textarea" rows="15" placeholder="{{ t('Trình bày ý tưởng thuật toán, phân tích độ phức tạp O(N log N) và ví dụ code C++20 minh họa...', 'Explain the core algorithm idea, complexity O(N log N), and C++20 sample implementation...') }}" required></textarea>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="submit" class="btn-vcoder-primary"><i class="fa fa-paper-plane"></i> {{ t('Đăng bài viết', 'Publish Article') }}</button>
+                        <a href="{{ url('arena_community') }}" class="btn-vcoder-outline">{{ t('Hủy', 'Cancel') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-lightbulb-o text-orange"></i> {{ t('Hướng dẫn Soạn thảo Chuẩn', 'Formatting Cheatsheet') }}</h3>
+                </div>
+                <ul class="sidebar-rules-list">
+                    <li><i class="fa fa-header text-orange"></i> {{ t('Dùng ## cho tiêu đề mục lớn để hệ thống tự sinh Mục lục bài viết (TOC).', 'Use ## for section headings to automatically generate the Table of Contents.') }}</li>
+                    <li><i class="fa fa-code text-blue"></i> {{ t('Dùng ```cpp để bọc code nguồn C++20 kèm nút Copy tự động.', 'Wrap C++20 source snippets in ```cpp fences for syntax highlight and one-click Copy.') }}</li>
+                    <li><i class="fa fa-superscript text-emerald"></i> {{ t('Bọc công thức toán bằng $...$ như $O(N \log N)$ hoặc $a_i \le 10^9$.', 'Wrap math formulas in $...$ such as $O(N \log N)$ or $a_i \le 10^9$.') }}</li>
+                    <li><i class="fa fa-hashtag text-purple"></i> {{ t('Đính kèm mã bài như `b01_001` bằng dấu backtick để tự liên kết tới bài tập thực hành.', 'Mention problem codes like `b01_001` in backticks to link directly in the sidebar.') }}</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

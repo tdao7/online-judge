@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Cập nhật đồng thuận dữ liệu cá nhân', 'Update Personal Data Consent') }} — {{ SITE_NAME }}{% endblock %}
+
+{% block media %}
+    <link rel="stylesheet" href="{{ static('auth-workspace.css') ~ '?v=20261208_01' }}">
+    <style>
+        .privacy-panel { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+        .consent-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #E2E8F0; font-size: 0.85rem; color: #334155; }
+        .consent-item:last-child { border-bottom: none; }
+        .consent-item input { margin-top: 3px; }
+        .badge-sensitive { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #B45309; background: #FEF3C7; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+        .guardian-box { display: none; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 10px; padding: 12px; margin-top: 8px; }
+        .guardian-box.is-visible { display: block; }
+    </style>
+{% endblock %}
+
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="auth-page-container">
+    <div class="auth-card card-wide" style="max-width: 660px;">
+        <div class="auth-header">
+            <div class="auth-logo-badge"><i class="fa fa-check-square-o"></i></div>
+            <h1 class="auth-title">{{ t('Cập nhật đồng thuận quyền riêng tư', 'Privacy & Consent Update') }}</h1>
+            <p class="auth-subtitle">
+                {{ t('VCoderLog cập nhật chính sách bảo vệ dữ liệu theo Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP (hiệu lực 01/01/2026). Vui lòng rà soát lựa chọn cho tài khoản', 'We updated our personal data policy (v' ~ legal.policy_version ~ '). Please review settings for') }}
+                <strong>{{ request.user.username }}</strong>.
+            </p>
+        </div>
+
+        {% if errors %}
+            <div class="auth-alert-error" style="display: block; padding: 12px 14px;">
+                <ul style="margin: 0; padding-left: 18px;">
+                    {% for err in errors %}<li>{{ err }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" action="" class="auth-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="auth-form-grid-2">
+                <div class="form-group">
+                    <label>{{ t('Nhóm độ tuổi', 'Age Group') }}</label>
+                    <select name="age_group" id="id_age_group_rc" class="vc-select" onchange="toggleRcGuardian()">
+                        <option value="adult_16_plus" {% if priv.age_group != 'under_16' %}selected{% endif %}>{{ t('Từ 16 tuổi trở lên', '16 years or older') }}</option>
+                        <option value="under_16" {% if priv.age_group == 'under_16' %}selected{% endif %}>{{ t('Dưới 16 tuổi', 'Under 16') }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>{{ t('Trường học / CLB thực tế (tuỳ chọn)', 'School / Club (optional)') }}</label>
+                    <input type="text" name="school_affiliation" class="vc-input" maxlength="120" value="{{ priv.school_affiliation }}" placeholder="{{ t('Không mặc định gán tổ chức khác', 'Actual school/club only') }}">
+                </div>
+            </div>
+
+            <div id="rc-guardian-box" class="guardian-box {% if priv.age_group == 'under_16' %}is-visible{% endif %}">
+                <label class="consent-item" style="border-bottom:none;">
+                    <input type="checkbox" name="guardian_confirmed" {% if priv.guardian_confirmed %}checked{% endif %}>
+                    <span>{{ t('Đã có sự đồng ý của Cha/Mẹ hoặc Người giám hộ hợp pháp.', 'Parent or legal guardian consent confirmed.') }}</span>
+                </label>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>{{ t('Email Cha/Mẹ / Người giám hộ', 'Parent / Guardian Email') }}</label>
+                    <input type="email" name="guardian_contact_email" class="vc-input" value="{{ priv.guardian_contact_email }}" placeholder="phuhuynh@example.com">
+                </div>
+            </div>
+
+            <div class="privacy-panel">
+                <label class="consent-item">
+                    <input type="checkbox" name="accept_legal_core" required>
+                    <span>
+                        <strong>{{ t('Xác nhận Chính sách Dữ liệu Cá nhân & Điều khoản', 'Agree to Personal Data Policy & Terms') }} ({{ legal.policy_version }})</strong><br>
+                        <a href="{{ url('privacy_policy') }}" target="_blank" style="color:#EA580C;">{{ t('Đọc Chính sách Bảo mật', 'Read Privacy Policy') }}</a> ·
+                        <a href="{{ url('terms_of_service') }}" target="_blank" style="color:#EA580C;">{{ t('Điều khoản', 'Terms') }}</a> ·
+                        <a href="{{ url('cookie_policy') }}" target="_blank" style="color:#EA580C;">Cookie</a>
+                    </span>
+                </label>
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_ai_processing" {% if priv.allow_ai_processing %}checked{% endif %}>
+                    <span><strong>{{ t('AI Sensei & Nhật ký gợi ý', 'AI Sensei & Hint Logs') }}</strong> <span class="badge-sensitive">{{ t('Tuỳ chọn', 'Optional') }}</span></span>
+                </label>
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_learning_analytics" {% if priv.allow_learning_analytics %}checked{% endif %}>
+                    <span><strong>{{ t('Phân tích tiến độ & hành vi học tập', 'Learning Behavior Analytics') }}</strong> <span class="badge-sensitive">{{ t('Tuỳ chọn', 'Optional') }}</span></span>
+                </label>
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_public_leaderboard" {% if priv.allow_public_leaderboard %}checked{% endif %}>
+                    <span><strong>{{ t('Hiển thị trên bảng xếp hạng công khai', 'Show on public leaderboard') }}</strong></span>
+                </label>
+                <label class="consent-item">
+                    <input type="checkbox" name="allow_optional_comms" {% if priv.allow_optional_comms %}checked{% endif %}>
+                    <span><strong>{{ t('Thông báo kỳ thi thử & cập nhật học thuật', 'Contest & study notifications') }}</strong></span>
+                </label>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <button type="submit" class="btn-auth-submit" style="flex:1;">
+                    <span>{{ t('Lưu đồng thuận & Tiếp tục', 'Save Consent & Continue') }}</span>
+                    <i class="fa fa-arrow-right"></i>
+                </button>
+                <a href="{{ url('privacy_center') }}" class="button" style="padding:11px 16px; border-radius:10px; border:1px solid #CBD5E1; text-decoration:none; color:#334155;">
+                    {{ t('Trung tâm Dữ liệu / Xoá tài khoản', 'Data Center / Delete Account') }}
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function toggleRcGuardian() {
+    var sel = document.getElementById('id_age_group_rc');
+    var box = document.getElementById('rc-guardian-box');
+    if (box && sel) box.classList.toggle('is-visible', sel.value === 'under_16');
+}
+</script>
+{% endblock %}

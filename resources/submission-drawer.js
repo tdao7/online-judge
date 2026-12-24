@@ -81,7 +81,7 @@
     if (!submissionId) return;
 
     // Find row by data-submission-id or id
-    var selector = '[data-submission-id="' + submissionId + '"], #sub-' + submissionId + ', #' + submissionId;
+    var selector = '[data-submission-id="' + submissionId + '"], #sub-' + submissionId + ', [id="' + submissionId + '"]';
     var row = document.querySelector(selector);
     if (row) {
       row.classList.add('active-drawer-row');
@@ -229,6 +229,11 @@
     // Highlight row in submissions table
     highlightTableRow(submissionId);
 
+    var pageLayout = document.getElementById('submissions-page-layout');
+    if (pageLayout) {
+      pageLayout.classList.add('drawer-open');
+    }
+
     // Slide open drawer
     els.drawer.classList.remove('closed');
     els.drawer.classList.add('open');
@@ -325,6 +330,14 @@
       els.backdrop.setAttribute('aria-hidden', 'true');
     }
 
+    var pageLayout = document.getElementById('submissions-page-layout');
+    if (pageLayout) {
+      pageLayout.classList.remove('drawer-open');
+    }
+    document.querySelectorAll('tr.submission-row').forEach(function (r) {
+      r.classList.remove('selected', 'active');
+    });
+
     // Remove active highlight from all rows
     highlightTableRow(null);
 
@@ -364,8 +377,23 @@
    * Bind global table click delegation and keyboard shortcuts
    */
   function init() {
-    // 1. Row click delegation on submissions table
+    // Listen to Submissions Catalog selection events
+    window.addEventListener('vcoder:submission-selected', function (e) {
+      if (e && e.detail && e.detail.id) {
+        open(parseInt(e.detail.id, 10));
+      }
+    });
+    window.addEventListener('vcoder:drawer-closed', function () {
+      if (state.isOpen) {
+        close();
+      }
+    });
+
+    // 1. Row click delegation (when submissions-list.js is not present)
     document.addEventListener('click', function (e) {
+      if (document.getElementById('submissions-page-layout')) {
+        return;
+      }
       // Ignore clicks on links, buttons, inputs or their children
       var interactiveEl = e.target.closest('a, button, input, select, label, form, .sub-prop, .copy-btn');
       if (interactiveEl) {

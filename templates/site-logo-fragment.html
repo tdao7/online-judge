@@ -3,6 +3,14 @@
 {% elif logo_override_image is defined and logo_override_image %}
     <img src="{{ logo_override_image|camo }}" alt="{{ SITE_NAME }}" height="44" style="border: none">
 {% else %}
-    <img src="{{ static('icons/logo.svg') }}" alt="{{ SITE_NAME }}" width="160" height="44"
-         onerror="this.src=&quot;{{ static('icons/logo.png') }}&quot;; this.onerror=null" style="border: none">
+    <span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: inherit;">
+        <svg viewBox="0 0 64 64" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 14c-6 0-8 3-8 8v4c0 3-2 6-5 6 3 0 5 3 5 6v4c0 5 2 8 8 8" />
+            <path d="M46 14c6 0 8 3 8 8v4c0 3 2 6 5 6-3 0-5 3-5 6v4c0 5-2 8-8 8" />
+            <path d="M22 22 15 32l7 10" />
+            <path d="m42 22 7 10-7 10" />
+            <path d="m25 22 7 20 7-20" stroke="#f59e0b" stroke-width="5" />
+        </svg>
+        <span>VCoder<span style="color: #f59e0b;">Log</span> Arena</span>
+    </span>
 {% endif %}

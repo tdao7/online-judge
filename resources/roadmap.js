@@ -146,7 +146,9 @@
                 var span = toggleAllBtn.querySelector('span');
                 var icon = toggleAllBtn.querySelector('i');
                 if (span) {
-                    span.textContent = nextState ? 'Thu gọn tất cả' : 'Mở tất cả bài tập';
+                    var collapseLbl = toggleAllBtn.getAttribute('data-label-collapse') || 'Thu gọn tất cả';
+                    var expandLbl = toggleAllBtn.getAttribute('data-label-expand') || 'Mở tất cả';
+                    span.textContent = nextState ? collapseLbl : expandLbl;
                 }
                 if (icon) {
                     icon.className = nextState ? 'fa fa-angle-double-up' : 'fa fa-angle-double-down';
@@ -176,7 +178,7 @@
                 return 0;
             }
             var rows = tbody.querySelectorAll('.roadmap-problem-row');
-            var pageLimit = parseInt(tbody.getAttribute('data-page-limit') || '20', 10);
+            var pageLimit = parseInt(tbody.getAttribute('data-page-limit') || '12', 10);
             var showAllUnlocked = Boolean(state.expandedAllLimits[slug]) || query.length > 0 || effectiveSublevel !== 'all' || effectiveStatus !== 'all';
 
             var matchedCount = 0;
@@ -218,6 +220,12 @@
                 } else {
                     showMoreBar.style.display = '';
                 }
+            }
+
+            var paywallGate = card.querySelector('.js-advanced-paywall-gate');
+            if (paywallGate) {
+                var showPaywall = !query && (effectiveSublevel === 'all' || effectiveSublevel === 'advanced');
+                paywallGate.style.display = showPaywall ? 'flex' : 'none';
             }
 
             return matchedCount;
@@ -376,6 +384,12 @@
                 var next = !expanded;
                 toggleAchBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
                 achGrid.style.display = next ? '' : 'none';
+                var achSpan = toggleAchBtn.querySelector('span');
+                if (achSpan) {
+                    var achCollapseLbl = toggleAchBtn.getAttribute('data-label-collapse') || 'Thu gọn';
+                    var achExpandLbl = toggleAchBtn.getAttribute('data-label-expand') || 'Xem huy hiệu';
+                    achSpan.textContent = next ? achCollapseLbl : achExpandLbl;
+                }
                 var icon = toggleAchBtn.querySelector('i');
                 if (icon) {
                     icon.className = next ? 'fa fa-chevron-up' : 'fa fa-chevron-down';

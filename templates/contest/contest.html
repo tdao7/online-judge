@@ -12,11 +12,11 @@
 
 {% block js_media %}
     {{ super() }}
-    <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
-    <script src="{{ static('contest-workspace.js') }}"></script>
     {% if enable_comments %}
         {% include "comments/media-js.html" %}
     {% endif %}
+    <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
+    <script src="{{ static('contest-workspace.js') }}?v=20261123_09"></script>
 {% endblock %}
 
 {% block title_row %}{# Overridden for unified modern contest workspace header #}{% endblock %}
@@ -76,7 +76,7 @@
                     <i class="fa fa-hourglass-half timer-icon" aria-hidden="true"></i>
                 </div>
                 <div class="card-data-col">
-                    <span class="card-label">{{ _("Time Remaining") }}</span>
+                    <span class="card-label">{{ t('Thời gian còn lại', 'Time Remaining') }}</span>
                     <span class="card-val timer-val"
                           id="contest-countdown-display"
                           data-target-time="{{ (contest.end_time if contest.end_time > now else contest.start_time)|date('c') }}">
@@ -92,7 +92,7 @@
             <!-- Card 2: My Score -->
             <div class="contest-metric-card card-score">
                 <div class="card-data-col full-width">
-                    <span class="card-label">{{ _("My Score") }}</span>
+                    <span class="card-label">{{ t('Điểm của tôi', 'My Score') }}</span>
                     <div class="score-ratio-row">
                         <span class="score-current">{{ user_score|int }}</span>
                         <span class="score-sep">/</span>
@@ -107,7 +107,7 @@
             <!-- Card 3: Rank -->
             <div class="contest-metric-card card-rank">
                 <div class="card-data-col">
-                    <span class="card-label">{{ _("Rank") }}</span>
+                    <span class="card-label">{{ t('Xếp hạng', 'Rank') }}</span>
                     <div class="rank-ratio-row">
                         <span class="rank-current">{{ user_rank }}</span>
                         <span class="rank-sep">/</span>
@@ -126,19 +126,19 @@
         <div class="tab-items-group">
             <button type="button" class="contest-tab-btn active" id="btn-tab-problems" data-view="problems">
                 <i class="fa fa-th-list"></i>
-                <span>{{ _("Problems") }}</span>
+                <span>{{ t('Các bài', 'Problems') }}</span>
             </button>
             <a href="{% if request.user.is_authenticated %}{{ url('contest_all_user_submissions', contest.key, request.user.username) }}{% else %}{{ url('all_submissions') }}?contest={{ contest.key }}{% endif %}" class="contest-tab-btn" id="btn-tab-submissions">
                 <i class="fa fa-history"></i>
-                <span>{{ _("Submissions") }}</span>
+                <span>{{ t('Các bài nộp', 'Submissions') }}</span>
             </a>
             <a href="{{ url('contest_ranking', contest.key) }}" class="contest-tab-btn" id="btn-tab-standings">
                 <i class="fa fa-trophy"></i>
-                <span>{{ _("Standings") }}</span>
+                <span>{{ t('Bảng xếp hạng', 'Standings') }}</span>
             </a>
             <button type="button" class="contest-tab-btn" id="btn-tab-clarifications" data-view="clarifications">
                 <i class="fa fa-comments-o"></i>
-                <span>{{ _("Clarifications") }}</span>
+                <span>{{ t('Giải đáp', 'Clarifications') }}</span>
             </button>
         </div>
     </nav>
@@ -150,14 +150,14 @@
             <!-- Col 1: Contest Problem Switcher Sidebar (A, B, C...) -->
             <aside class="contest-problems-sidebar" id="contest-problems-sidebar" aria-label="{{ _('Contest Problems') }}">
                 <div class="problems-sidebar-header">
-                    <span class="sidebar-title">{{ _("Problems") }}</span>
+                    <span class="sidebar-title">{{ t('Các bài', 'Problems') }}</span>
                     <span class="sidebar-count">{{ workspace_problems|length }}</span>
                 </div>
 
                 <div class="problems-list-stack">
                     {% for cp in workspace_problems %}
                         <a href="?problem={{ cp.problem.code }}"
-                           class="problem-nav-card {% if active_cp and active_cp.problem.code == cp.problem.code %}active{% endif %}"
+                           class="problem-nav-card {% if active_cp and active_cp.problem.code == cp.problem.code %}active{% endif %}{% if cp.user_solved %} is-solved{% elif cp.user_attempted %} is-attempted{% endif %}"
                            data-code="{{ cp.problem.code }}">
                             <div class="problem-letter-box">
                                 {{ cp.letter }}
@@ -171,6 +171,11 @@
                                     {% endif %}
                                 </div>
                             </div>
+                            {% if cp.user_solved %}
+                                <span class="problem-solved-badge solved" title="{{ t('Đã giải AC', 'Accepted') }}"><i class="fa fa-check-circle"></i></span>
+                            {% elif cp.user_attempted %}
+                                <span class="problem-solved-badge attempted" title="{{ t('Đã nộp bài (chưa AC)', 'Attempted') }}"><i class="fa fa-circle-o"></i></span>
+                            {% endif %}
                         </a>
                     {% else %}
                         <div class="no-problems-notice">
@@ -200,8 +205,8 @@
                         <span class="meta-pill pill-points">{{ active_cp.points|int }} {{ _("points") }}</span>
                         <span class="meta-pill pill-time"><i class="fa fa-clock-o"></i> {{ active_problem.time_limit }} s</span>
                         <span class="meta-pill pill-memory"><i class="fa fa-microchip"></i> {{ (active_problem.memory_limit / 1024)|int }} MB</span>
-                        {% for t in active_cp.tag_list %}
-                            <span class="meta-pill pill-tag">{{ t.name }}</span>
+                        {% for ptag in active_cp.tag_list %}
+                            <span class="meta-pill pill-tag">{{ ptag.name }}</span>
                         {% endfor %}
                     </div>
 
@@ -223,33 +228,62 @@
                         <div class="language-select-wrap">
                             <select id="contest-language-select" class="contest-language-select" aria-label="{{ _('Select Language') }}">
                                 {% for lang in languages %}
-                                    <option value="{{ lang.key }}"
+                                    <option value="{{ lang.id }}"
+                                            data-key="{{ lang.key }}"
                                             data-ace="{{ lang.ace }}"
-                                            {% if default_language and default_language.key == lang.key %}selected{% endif %}>
+                                            {% if default_language and default_language.id == lang.id %}selected{% endif %}>
                                         {{ lang.name }}
                                     </option>
                                 {% endfor %}
                             </select>
                             <i class="fa fa-angle-down select-caret"></i>
                         </div>
-                        <button type="button" class="btn-editor-tool" id="btn-editor-settings" title="{{ _('Editor Settings') }}">
-                            <i class="fa fa-cog"></i>
-                        </button>
+                        <div class="editor-settings-wrap">
+                            <button type="button" class="btn-editor-tool" id="btn-editor-settings" title="{{ _('Editor Settings') }}">
+                                <i class="fa fa-cog"></i>
+                            </button>
+                            <div class="contest-editor-settings-menu" id="contest-editor-settings-menu" style="display:none;">
+                                <div class="settings-menu-row">
+                                    <label for="contest-editor-fontsize">{{ t('Cỡ chữ', 'Font Size') }}</label>
+                                    <select id="contest-editor-fontsize">
+                                        <option value="13">13px</option>
+                                        <option value="14" selected>14px</option>
+                                        <option value="16">16px</option>
+                                        <option value="18">18px</option>
+                                    </select>
+                                </div>
+                                <div class="settings-menu-row">
+                                    <label for="contest-editor-theme">{{ t('Giao diện', 'Theme') }}</label>
+                                    <select id="contest-editor-theme">
+                                        <option value="ace/theme/github" selected>GitHub Light</option>
+                                        <option value="ace/theme/tomorrow_night">Tomorrow Dark</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="editor-tools-right">
                         {% if active_problem %}
+                        <button type="button"
+                                class="btn-workspace-run"
+                                id="btn-contest-run"
+                                data-run-url="{{ url('problem_run', active_problem.code) }}"
+                                data-problem-code="{{ active_problem.code }}">
+                            <i class="fa fa-play"></i>
+                            <span>{{ t('Chạy thử', 'Run Code') }}</span>
+                        </button>
                         <form id="contest-submit-form"
                               action="{{ url('problem_submit', active_problem.code) }}"
                               method="POST"
                               class="submit-form-inline">
                             {% csrf_token %}
-                            <input type="hidden" name="language" id="form-language-input" value="{{ default_language.key if default_language else 'PY3' }}">
+                            <input type="hidden" name="language" id="form-language-input" value="{{ default_language.id if default_language else '8' }}">
                             <textarea name="source" id="form-source-textarea" style="display:none;"></textarea>
 
                             <button type="button" class="btn-workspace-submit" id="btn-contest-submit">
                                 <i class="fa fa-paper-plane"></i>
-                                <span>{{ _("Submit") }}</span>
+                                <span>{{ t('Nộp bài', 'Submit') }}</span>
                                 <span class="shortcut-label">(Ctrl+Enter)</span>
                             </button>
                         </form>
@@ -267,73 +301,116 @@
                     <div class="console-tabs-bar">
                         <div class="console-tabs-left">
                             <button type="button" class="console-tab-item active" data-tab="testcases">
-                                {{ _("Test Cases") }}
+                                {{ t('Test mẫu', 'Test Cases') }}
                             </button>
                             <button type="button" class="console-tab-item" data-tab="submissions">
-                                {{ _("Submissions") }}
+                                {{ t('Các bài nộp', 'Submissions') }}
                             </button>
                             <button type="button" class="console-tab-item" data-tab="output">
                                 {{ _("Output") }}
                             </button>
                         </div>
                         <div class="console-tabs-right">
-                            <div class="sample-tests-dropdown">
-                                <button type="button" class="btn-sample-dropdown" id="btn-sample-dropdown">
-                                    {{ _("Sample Tests") }} <i class="fa fa-angle-down"></i>
-                                </button>
-                            </div>
+                            <span class="sample-count-hint">
+                                {% if sample_tests %}
+                                    {{ sample_tests|length }} {{ t('test mẫu', 'sample tests') }}
+                                {% else %}
+                                    {{ t('Test tuỳ chỉnh', 'Custom test') }}
+                                {% endif %}
+                            </span>
                         </div>
                     </div>
 
-                    <!-- Testcases Tab Content -->
+                    <!-- Testcases Tab Content (Real Samples / Custom Test Runner) -->
                     <div class="console-panel active" id="panel-testcases">
-                        <div class="sample-test-rows">
-                            <!-- Sample 1 -->
-                            <div class="sample-test-row">
-                                <div class="test-row-header">
-                                    <span class="test-name"><i class="fa fa-angle-right"></i> {{ _("Sample Test 1") }}</span>
-                                    <div class="test-meta-stats">
-                                        <span class="test-verdict-badge verdict-ac">{{ _("AC") }}</span>
-                                        <span class="test-time">3 ms</span>
-                                        <span class="test-mem">1.2 MB</span>
+                        <div class="sample-test-rows contest-sample-cards" id="contest-sample-cards">
+                            {% if sample_tests %}
+                                {% for st in sample_tests %}
+                                <div class="sample-test-row contest-test-card" data-sample-idx="{{ loop.index0 }}">
+                                    <div class="test-row-header">
+                                        <span class="test-name"><i class="fa fa-flask"></i> {{ t('Ví dụ', 'Sample') }} #{{ loop.index }}</span>
+                                        <div class="test-meta-stats">
+                                            <span class="test-verdict-badge verdict-idle" data-sample-verdict="{{ loop.index0 }}">{{ t('Chưa chạy', 'Ready') }}</span>
+                                            <span class="test-time" data-sample-time="{{ loop.index0 }}">—</span>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                            <!-- Sample 2 -->
-                            <div class="sample-test-row">
-                                <div class="test-row-header">
-                                    <span class="test-name"><i class="fa fa-angle-right"></i> {{ _("Sample Test 2") }}</span>
-                                    <div class="test-meta-stats">
-                                        <span class="test-verdict-badge verdict-ac">{{ _("AC") }}</span>
-                                        <span class="test-time">2 ms</span>
-                                        <span class="test-mem">1.1 MB</span>
+                                    <div class="contest-test-io-grid">
+                                        <div class="test-io-col">
+                                            <label>Input</label>
+                                            <textarea class="contest-sample-input" rows="2" spellcheck="false">{{ st.input }}</textarea>
+                                        </div>
+                                        <div class="test-io-col">
+                                            <label>{{ t('Đầu ra chuẩn', 'Expected') }}</label>
+                                            <textarea class="contest-sample-expected" rows="2" spellcheck="false">{{ st.output }}</textarea>
+                                        </div>
                                     </div>
+                                    <div class="contest-actual-out" data-sample-actual="{{ loop.index0 }}" style="display:none;"></div>
                                 </div>
-                            </div>
-                            <!-- Sample 3 -->
-                            <div class="sample-test-row">
-                                <div class="test-row-header">
-                                    <span class="test-name"><i class="fa fa-angle-right"></i> {{ _("Sample Test 3") }}</span>
-                                    <div class="test-meta-stats">
-                                        <span class="test-verdict-badge verdict-ac">{{ _("AC") }}</span>
-                                        <span class="test-time">3 ms</span>
-                                        <span class="test-mem">1.3 MB</span>
+                                {% endfor %}
+                            {% else %}
+                                <div class="sample-test-row contest-test-card" data-sample-idx="0">
+                                    <div class="test-row-header">
+                                        <span class="test-name"><i class="fa fa-terminal"></i> {{ t('Test tuỳ chỉnh #1', 'Custom Test #1') }}</span>
+                                        <div class="test-meta-stats">
+                                            <span class="test-verdict-badge verdict-idle" data-sample-verdict="0">{{ t('Chưa chạy', 'Ready') }}</span>
+                                            <span class="test-time" data-sample-time="0">—</span>
+                                        </div>
                                     </div>
+                                    <div class="contest-test-io-grid">
+                                        <div class="test-io-col">
+                                            <label>Input</label>
+                                            <textarea class="contest-sample-input" rows="2" spellcheck="false" placeholder="{{ t('Nhập input chạy thử...', 'Enter custom input...') }}"></textarea>
+                                        </div>
+                                        <div class="test-io-col">
+                                            <label>{{ t('Đầu ra kỳ vọng (tuỳ chọn)', 'Expected (optional)') }}</label>
+                                            <textarea class="contest-sample-expected" rows="2" spellcheck="false"></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="contest-actual-out" data-sample-actual="0" style="display:none;"></div>
                                 </div>
-                            </div>
+                            {% endif %}
                         </div>
                     </div>
 
                     <!-- Submissions Tab Content -->
                     <div class="console-panel" id="panel-submissions" style="display:none;">
-                        <div class="console-empty-state">
-                            <p>{{ _("No recent submissions for this problem in this session.") }}</p>
-                        </div>
+                        {% if problem_submissions %}
+                            <div class="contest-sub-table-wrap">
+                                <table class="contest-sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>{{ t('Kết quả', 'Result') }}</th>
+                                            <th>{{ t('Thời gian', 'Time') }}</th>
+                                            <th>{{ t('Ngôn ngữ', 'Language') }}</th>
+                                            <th>{{ t('Lúc', 'Submitted') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for sub in problem_submissions %}
+                                        <tr>
+                                            <td><a href="{{ url('submission_status', sub.id) }}" class="sub-id-link">#{{ sub.id }}</a></td>
+                                            <td>
+                                                <span class="contest-sub-res res-{{ (sub.result or 'QU')|lower }}">{{ sub.result or 'QU' }}</span>
+                                            </td>
+                                            <td>{% if sub.time is not none %}{{ (sub.time * 1000)|round|int }} ms{% else %}—{% endif %}</td>
+                                            <td>{{ sub.language.name }}</td>
+                                            <td>{{ sub.date|date('H:i d/m') }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="console-empty-state">
+                                <p>{{ t('Bạn chưa có bài nộp nào cho bài toán này.', 'You have no submissions for this problem yet.') }}</p>
+                            </div>
+                        {% endif %}
                     </div>
 
                     <!-- Output Tab Content -->
                     <div class="console-panel" id="panel-output" style="display:none;">
-                        <pre class="console-log-output">Ready to execute.</pre>
+                        <pre class="console-log-output" id="contest-output-pre">{{ t('Nhấn "Chạy thử" để kiểm tra trên Sample Test hoặc "Nộp bài" để chấm chính thức.', 'Click "Run Code" to test on sample cases or "Submit" to judge.') }}</pre>
                     </div>
                 </div>
             </section>

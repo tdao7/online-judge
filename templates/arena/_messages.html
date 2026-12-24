@@ -1,0 +1,10 @@
+{% if messages %}
+    <div class="arena-messages-stack">
+        {% for msg in messages %}
+            <div class="arena-flash flash-{{ msg.tags|default('info') }}">
+                <i class="fa {% if 'error' in (msg.tags|default('')) %}fa-exclamation-circle{% elif 'success' in (msg.tags|default('')) %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                <span>{{ msg }}</span>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

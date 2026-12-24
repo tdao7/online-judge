@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div class="vc-workspace">
+    <div class="vc-page-head">
+        <div>
+            <h1 class="vc-page-title">{{ t('Trung tâm Bảo mật & Xác thực Quốc tế', 'International Security & Auth Center') }}</h1>
+            <p class="vc-page-sub">
+                {{ t('Quản lý mật khẩu, Google SSO, xác thực 2 lớp (TOTP), Hardware Passkey (WebAuthn), phiên đăng nhập và nhật ký bảo mật.', 'Manage password, Google SSO, TOTP 2FA, WebAuthn Passkeys, active sessions, and security logs.') }}
+            </p>
+        </div>
+        <div class="vc-head-actions">
+            <a href="{{ url('privacy_center') }}" class="vc-btn vc-btn-ghost">
+                <i class="fa fa-shield"></i> {{ t('Trung tâm Quyền riêng tư', 'Privacy Center') }}
+            </a>
+            <a href="{{ url('user_edit_profile') }}" class="vc-btn vc-btn-ghost">
+                <i class="fa fa-sliders"></i> {{ t('Chỉnh sửa Hồ sơ', 'Edit Profile') }}
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="vc-alert vc-alert-info">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="vc-grid-3">
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-key"></i> {{ t('Mật khẩu & Google SSO', 'Password & Google SSO') }}</h3>
+            <div style="margin-bottom:12px; font-size:0.88rem; line-height:1.6;">
+                <div><strong>{{ t('Mật khẩu nội bộ:', 'Local Password:') }}</strong>
+                    {% if has_password %}
+                        <span class="vc-badge vc-badge-ok">{{ t('Đã thiết lập', 'Configured') }}</span>
+                        <a href="{{ url('password_change') }}" style="color:#EA580C; margin-left:6px; font-weight:600;">{{ t('Đổi mật khẩu', 'Change') }}</a>
+                    {% else %}
+                        <span class="vc-badge vc-badge-warn">{{ t('Chưa đặt (Google-only)', 'Not set (Google-only)') }}</span>
+                    {% endif %}
+                </div>
+                <div style="margin-top:6px;"><strong>Google SSO:</strong>
+                    {% if google_links %}
+                        <span class="vc-badge vc-badge-ok">{{ t('Đã liên kết', 'Linked') }}</span>
+                        <div style="font-size:0.8rem; color:#64748B; word-break:break-all;">{{ request.user.email }}</div>
+                    {% else %}
+                        <span class="vc-badge vc-badge-info">{{ t('Chưa liên kết', 'Not linked') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if not has_password %}
+                <form method="post" action="{{ url('security_set_password') }}" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px; margin-bottom:10px;">
+                    {% csrf_token %}
+                    <div style="font-weight:700; font-size:0.84rem; margin-bottom:8px;">{{ t('Đặt mật khẩu dự phòng', 'Set Fallback Local Password') }}</div>
+                    <input type="password" name="new_password1" required class="vc-input" placeholder="{{ t('Mật khẩu mới (>=8 ký tự)', 'New password') }}" style="margin-bottom:6px;">
+                    <input type="password" name="new_password2" required class="vc-input" placeholder="{{ t('Nhập lại mật khẩu', 'Confirm password') }}" style="margin-bottom:8px;">
+                    <button type="submit" class="vc-btn vc-btn-dark" style="width:100%;">{{ t('Lưu mật khẩu', 'Set Password') }}</button>
+                </form>
+            {% endif %}
+
+            {% if google_links and has_password %}
+                <form method="post" action="{{ url('security_disconnect_google') }}">
+                    {% csrf_token %}
+                    <button type="submit" class="vc-btn vc-btn-danger-outline" style="width:100%;">
+                        {{ t('Ngắt liên kết Google SSO', 'Disconnect Google SSO') }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-mobile"></i> {{ t('Xác thực 2 lớp (TOTP)', 'Two-Factor Auth (TOTP)') }}</h3>
+            <p style="font-size:0.84rem; color:#64748B; margin:0 0 12px;">
+                {{ t('Áp dụng cho cả đăng nhập mật khẩu và đăng nhập Google.', 'Enforced on both password and Google Sign-In logins.') }}
+            </p>
+            <div style="margin-bottom:12px;">
+                <strong>{{ t('Trạng thái:', 'Status:') }}</strong>
+                {% if profile and profile.is_totp_enabled %}
+                    <span class="vc-badge vc-badge-ok">{{ t('Đang bật', 'Enabled') }}</span>
+                {% else %}
+                    <span class="vc-badge vc-badge-warn">{{ t('Chưa bật', 'Disabled') }}</span>
+                {% endif %}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% if profile and profile.is_totp_enabled %}
+                    <a href="{{ url('edit_2fa') }}" class="vc-btn vc-btn-dark">{{ t('Đổi khoá TOTP', 'Edit TOTP') }}</a>
+                    <a href="{{ url('disable_2fa') }}" class="vc-btn vc-btn-danger-outline">{{ t('Tắt TOTP', 'Disable') }}</a>
+                {% else %}
+                    <a href="{{ url('enable_2fa') }}" class="vc-btn vc-btn-primary">{{ t('Bật 2FA Authenticator', 'Enable TOTP 2FA') }}</a>
+                {% endif %}
+            </div>
+            <div style="margin-top:12px; font-size:0.82rem; color:#64748B;">
+                {{ t('Mã dự phòng (Scratch codes):', 'Backup scratch codes:') }} <strong>{{ scratch_count }}</strong> &middot;
+                <a href="{{ url('user_edit_profile') }}" style="color:#EA580C; font-weight:600;">{{ t('Quản lý trong Hồ sơ', 'Manage in Profile') }}</a>
+            </div>
+        </div>
+
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-usb"></i> {{ t('Hardware Passkey (WebAuthn)', 'Hardware Passkeys (WebAuthn)') }}</h3>
+            <div style="font-size:0.82rem; color:#64748B; margin-bottom:10px;">
+                RP ID: <code>{{ webauthn_rp_id or 'disabled' }}</code>
+            </div>
+            {% if webauthn_creds %}
+                <ul style="list-style:none; padding:0; margin:0 0 12px; font-size:0.84rem;">
+                    {% for cred in webauthn_creds %}
+                        <li style="margin-bottom:6px; padding:7px 10px; border:1px solid #E2E8F0; border-radius:8px; background:#F8FAFC; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span><strong>{{ cred.name }}</strong></span>
+                            <form method="post" action="{{ url('webauthn_delete', cred.id) }}" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:600; font-size:0.8rem;">{{ t('Xoá', 'Remove') }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="font-size:0.84rem; color:#64748B; margin:0 0 12px;">{{ t('Chưa đăng ký Passkey / Touch ID / YubiKey nào.', 'No WebAuthn Passkeys registered yet.') }}</p>
+            {% endif %}
+            {% if webauthn_enabled_setting %}
+                <a href="{{ url('user_edit_profile') }}" class="vc-btn vc-btn-dark">
+                    <i class="fa fa-plus"></i> {{ t('Thêm / Quản lý Passkey', 'Add / Manage Passkeys') }}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="vc-grid-2" style="margin-top:18px;">
+        <div class="vc-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <h3 class="vc-card-title" style="margin:0;"><i class="fa fa-laptop"></i> {{ t('Phiên đăng nhập hoạt động', 'Active Sessions') }}</h3>
+                <form method="post" action="{{ url('security_revoke_sessions') }}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="vc-btn vc-btn-danger" style="padding:6px 12px; font-size:0.78rem;">
+                        {{ t('Đăng xuất thiết bị khác', 'Revoke Others') }}
+                    </button>
+                </form>
+            </div>
+            <div style="max-height:240px; overflow-y:auto; font-size:0.83rem;">
+                {% for s in sessions %}
+                    <div style="padding:8px 0; border-bottom:1px dashed #E2E8F0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <code>{{ s.key_preview }}</code>
+                            {% if s.is_current %}<span class="vc-badge vc-badge-ok">{{ t('Hiện tại', 'Current') }}</span>{% endif %}
+                            {% if s.two_fa_passed %}<span class="vc-badge vc-badge-info">2FA OK</span>{% endif %}
+                        </div>
+                        <span style="color:#64748B;">{{ t('Hết hạn:', 'Expires:') }} {{ s.expire_date.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                {% else %}
+                    <div style="color:#64748B;">{{ t('Không tìm thấy phiên hoạt động.', 'No active sessions found.') }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-shield"></i> {{ t('Nhật ký Sự kiện Bảo mật', 'Security Audit Timeline') }}</h3>
+            <div style="max-height:240px; overflow-y:auto; font-size:0.83rem;">
+                {% for log in audit_logs %}
+                    <div style="padding:8px 0; border-bottom:1px dashed #E2E8F0; display:flex; justify-content:space-between; gap:8px;">
+                        <div>
+                            <strong>{{ log.event_type }}</strong>
+                            <span style="color:#64748B;">({{ log.status }})</span>
+                        </div>
+                        <span style="color:#64748B; white-space:nowrap;">{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                {% else %}
+                    <div style="color:#64748B;">{{ t('Chưa có sự kiện bảo mật nào.', 'No security events yet.') }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

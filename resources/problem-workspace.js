@@ -155,7 +155,15 @@
     const sourceTextarea = document.getElementById('id_source');
     if (!aceEl || !sourceTextarea) return;
 
+    aceEl.classList.remove('django-ace-widget');
+    aceEl.classList.add('ace-workspace-editor');
+
     if (window.ace) {
+      if (ace.config && ace.config.set) {
+        ace.config.set('basePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+        ace.config.set('modePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+        ace.config.set('themePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+      }
       editorInstance = ace.edit(aceEl);
     } else if (window.ace_source) {
       editorInstance = window.ace_source;
@@ -579,8 +587,16 @@
       addBtn.addEventListener('click', addCustomTestcase);
     }
 
-    // Event Delegation: remove testcase & toggle details
+    // Event Delegation: remove testcase, toggle details, and clear raw attrs on edit
     if (list) {
+      list.addEventListener('input', function (e) {
+        if (e.target.classList.contains('input-sample-data')) {
+          e.target.removeAttribute('data-raw-input');
+        } else if (e.target.classList.contains('expected-sample-data')) {
+          e.target.removeAttribute('data-raw-output');
+        }
+      });
+
       list.addEventListener('click', function (e) {
         // Remove button
         const removeBtn = e.target.closest('.testcase-remove-btn');
@@ -612,7 +628,44 @@
   }
 
   /**
-   * Run Code on testcases
+   * Read CSRF token from hidden form input or cookie
+   */
+  function getCsrfToken() {
+    const input = document.querySelector('#problem_submit input[name="csrfmiddlewaretoken"]');
+    if (input && input.value) return input.value;
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  /**
+   * Render verdict pill HTML safely
+   */
+  function setVerdictPill(pill, status, timeMs) {
+    if (!pill) return;
+    const timeTag = typeof timeMs === 'number' ? ' <small style="opacity:0.8">(' + timeMs + 'ms)</small>' : '';
+    if (status === 'AC') {
+      pill.className = 'verdict-pill verdict-ac';
+      pill.innerHTML = '<i class="fa fa-check-circle"></i> <span>AC' + timeTag + '</span>';
+    } else if (status === 'OK') {
+      pill.className = 'verdict-pill verdict-ac';
+      pill.innerHTML = '<i class="fa fa-check"></i> <span>Ran' + timeTag + '</span>';
+    } else if (status === 'TLE') {
+      pill.className = 'verdict-pill verdict-wa';
+      pill.innerHTML = '<i class="fa fa-clock-o"></i> <span>TLE' + timeTag + '</span>';
+    } else if (status === 'CE') {
+      pill.className = 'verdict-pill verdict-wa';
+      pill.innerHTML = '<i class="fa fa-exclamation-triangle"></i> <span>CE</span>';
+    } else if (status === 'RE') {
+      pill.className = 'verdict-pill verdict-wa';
+      pill.innerHTML = '<i class="fa fa-bug"></i> <span>RE' + timeTag + '</span>';
+    } else {
+      pill.className = 'verdict-pill verdict-wa';
+      pill.innerHTML = '<i class="fa fa-times-circle"></i> <span>' + status + timeTag + '</span>';
+    }
+  }
+
+  /**
+   * Run Code on sample/custom testcases (or first 3 judge testcases) via backend
    */
   function triggerRunCode() {
     setConsoleCollapsed(false);
@@ -620,13 +673,30 @@
     const submitBtn = document.getElementById('btn-submit-code');
     if (!runBtn || !editorInstance) return;
 
+    const code = editorInstance.getSession().getValue();
+    if (!code || code.trim().length === 0) {
+      alert(t('emptySource', 'Please enter source code before running.'));
+      editorInstance.focus();
+      return;
+    }
+
+    const langSelect = document.getElementById('id_language');
+    const languageId = langSelect ? langSelect.value : '';
+
     const originalHtml = runBtn.innerHTML;
     runBtn.disabled = true;
     if (submitBtn) submitBtn.disabled = true;
     runBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> <span>' + t('running', 'Running...') + '</span>';
 
-    const rows = document.querySelectorAll('.testcase-row');
+    const rows = Array.from(document.querySelectorAll('.testcase-row'));
+    const testcases = [];
     rows.forEach(function (row) {
+      const inpEl = row.querySelector('.input-sample-data');
+      const expEl = row.querySelector('.expected-sample-data');
+      const rawInp = inpEl ? (inpEl.hasAttribute('data-raw-input') ? inpEl.getAttribute('data-raw-input') : inpEl.value.replace(/\s*↵\s*/g, '\n')) : '';
+      const rawExp = expEl ? (expEl.hasAttribute('data-raw-output') ? expEl.getAttribute('data-raw-output') : expEl.value.replace(/\s*↵\s*/g, '\n')) : '';
+      testcases.push({ input: rawInp, expected: rawExp });
+
       const pill = row.querySelector('.verdict-pill');
       if (pill) {
         pill.className = 'verdict-pill verdict-running';
@@ -634,43 +704,133 @@
       }
     });
 
-    // Evaluate testcases with realistic latency
-    setTimeout(function () {
-      rows.forEach(function (row) {
-        const inputVal = (row.querySelector('.input-sample-data')?.value || '').trim();
-        const expectedVal = (row.querySelector('.expected-sample-data')?.value || '').trim();
-        const pill = row.querySelector('.verdict-pill');
-        const detailCode = row.querySelector('.actual-output-val');
+    fetch('/problem/' + encodeURIComponent(config.problemCode) + '/run', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken()
+      },
+      body: JSON.stringify({
+        language: languageId,
+        source: code,
+        testcases: testcases
+      })
+    })
+      .then(function (resp) {
+        return resp.json().then(function (data) {
+          return { ok: resp.ok, data: data };
+        });
+      })
+      .then(function (res) {
+        const data = res.data || {};
+        if (!res.ok || data.error) {
+          rows.forEach(function (row) {
+            setVerdictPill(row.querySelector('.verdict-pill'), 'ERR');
+            const detailCode = row.querySelector('.actual-output-val');
+            if (detailCode) detailCode.textContent = data.error || 'Failed to run code.';
+          });
+          return;
+        }
 
-        // Interactive evaluation preview: for aplusb check sum, for others verify non-empty or match
-        let actual = expectedVal;
-        if (config.problemCode === 'aplusb') {
-          const tokens = inputVal.split(/\s+/).map(Number);
-          if (tokens.length >= 2 && !isNaN(tokens[0]) && !isNaN(tokens[1])) {
-            actual = String(tokens[0] + tokens[1]);
+        if (data.compile_error) {
+          rows.forEach(function (row, idx) {
+            setVerdictPill(row.querySelector('.verdict-pill'), 'CE');
+            const detailCode = row.querySelector('.actual-output-val');
+            if (detailCode) detailCode.textContent = data.compile_error;
+            if (idx === 0) {
+              const details = row.querySelector('.testcase-expanded-details');
+              if (details) details.style.display = 'block';
+            }
+          });
+          return;
+        }
+
+        const results = data.results || [];
+        const list = document.getElementById('testcases-list');
+        if (data.used_judge_samples && list && results.length > 0) {
+          list.innerHTML = '';
+          results.forEach(function (r, idx) {
+            const num = idx + 1;
+            const row = document.createElement('div');
+            row.className = 'testcase-row';
+            row.setAttribute('data-testcase-id', num);
+            row.innerHTML = `
+              <div class="testcase-main-bar">
+                <button type="button" class="testcase-toggle-btn" aria-label="Toggle details">
+                  <i class="fa fa-chevron-right toggle-icon"></i>
+                </button>
+                <span class="testcase-number">#${num}</span>
+                <div class="testcase-field-box">
+                  <span class="testcase-field-label">Test #${num} Input</span>
+                  <input type="text" class="testcase-field-input input-sample-data" spellcheck="false">
+                </div>
+                <div class="testcase-field-box">
+                  <span class="testcase-field-label">Expected Output</span>
+                  <input type="text" class="testcase-field-input expected-sample-data" spellcheck="false">
+                </div>
+                <div class="testcase-verdict-slot">
+                  <span class="verdict-pill verdict-idle" id="verdict-pill-${num}">Ready</span>
+                </div>
+              </div>
+              <div class="testcase-expanded-details" style="display: none;">
+                <div class="detail-row">
+                  <span class="detail-tag">Actual Output:</span>
+                  <code class="actual-output-val">—</code>
+                </div>
+              </div>
+            `;
+            const inpEl = row.querySelector('.input-sample-data');
+            const expEl = row.querySelector('.expected-sample-data');
+            if (inpEl) {
+              inpEl.value = (r.input || '').replace(/\r/g, '').replace(/\n/g, ' ↵ ');
+              inpEl.setAttribute('data-raw-input', r.input || '');
+            }
+            if (expEl) {
+              expEl.value = (r.expected || '').replace(/\r/g, '').replace(/\n/g, ' ↵ ');
+              expEl.setAttribute('data-raw-output', r.expected || '');
+            }
+            setVerdictPill(row.querySelector('.verdict-pill'), r.status, r.time_ms);
+            const detailCode = row.querySelector('.actual-output-val');
+            if (detailCode) detailCode.textContent = r.actual !== undefined && r.actual !== '' ? r.actual : '(empty)';
+            list.appendChild(row);
+          });
+          return;
+        }
+
+        let expandedFirstFail = false;
+        rows.forEach(function (row, idx) {
+          const r = results[idx];
+          if (!r) return;
+          setVerdictPill(row.querySelector('.verdict-pill'), r.status, r.time_ms);
+          const detailCode = row.querySelector('.actual-output-val');
+          if (detailCode) {
+            detailCode.textContent = r.actual !== undefined && r.actual !== '' ? r.actual : '(empty)';
+            const oldHint = detailCode.parentElement.querySelector('.wa-format-hint');
+            if (oldHint) oldHint.remove();
+            if (r.hint) {
+              const hDiv = document.createElement('div');
+              hDiv.className = 'wa-format-hint';
+              hDiv.textContent = r.hint;
+              detailCode.parentElement.appendChild(hDiv);
+            }
           }
-        }
-
-        const isMatch = actual === expectedVal || expectedVal === '';
-
-        if (pill) {
-          if (isMatch) {
-            pill.className = 'verdict-pill verdict-ac';
-            pill.innerHTML = '<i class="fa fa-check-circle"></i> <span>AC</span>';
-          } else {
-            pill.className = 'verdict-pill verdict-wa';
-            pill.innerHTML = '<i class="fa fa-times-circle"></i> <span>WA</span>';
+          if (r.status !== 'AC' && r.status !== 'OK' && !expandedFirstFail) {
+            const details = row.querySelector('.testcase-expanded-details');
+            if (details) details.style.display = 'block';
+            expandedFirstFail = true;
           }
-        }
-        if (detailCode) {
-          detailCode.textContent = actual;
-        }
+        });
+      })
+      .catch(function () {
+        rows.forEach(function (row) {
+          setVerdictPill(row.querySelector('.verdict-pill'), 'ERR');
+        });
+      })
+      .finally(function () {
+        runBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
+        runBtn.innerHTML = originalHtml;
       });
-
-      runBtn.disabled = false;
-      if (submitBtn) submitBtn.disabled = false;
-      runBtn.innerHTML = originalHtml;
-    }, 600);
   }
 
   /**
@@ -755,7 +915,9 @@
     if (runBtn) runBtn.addEventListener('click', triggerRunCode);
 
     const submitBtn = document.getElementById('btn-submit-code');
-    if (submitBtn) submitBtn.addEventListener('click', triggerSubmission);
+    if (submitBtn && submitBtn.tagName === 'BUTTON') {
+      submitBtn.addEventListener('click', triggerSubmission);
+    }
   });
 
 })(window, document, window.jQuery || window.$);

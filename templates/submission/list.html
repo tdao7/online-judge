@@ -3,6 +3,7 @@
 {% block media %}
     {{ super() }}
     <link rel="stylesheet" href="{{ static('submissions-list.css') }}">
+    <link rel="stylesheet" href="{{ static('submission-drawer.css') ~ '?v=20261123_08' }}">
 {% endblock %}
 
 {% block js_media %}
@@ -143,6 +144,7 @@
             }
         </script>
     {% endcompress %}
+    <script type="text/javascript" src="{{ static('submission-drawer.js') ~ '?v=20261123_09' }}"></script>
 
     {% if dynamic_update and last_msg %}
         <script type="text/javascript">
@@ -545,21 +547,9 @@
         <!-- Backdrop Overlay for Mobile/Tablet or Modal Mode -->
         <div class="submission-drawer-backdrop drawer-backdrop" id="submission-drawer-backdrop"></div>
 
-        <!-- Right Pane: Submission Detail Slide-Out Drawer (Screen 3: 3.png) -->
+        <!-- Right Pane: Live Submission Detail Slide-Out Drawer -->
         <aside class="submissions-drawer-pane" id="submission-detail-drawer" aria-label="{{ _('Submission Details') }}">
-            <div class="drawer-header" id="submission-drawer-header">
-                <span class="drawer-title" id="submission-drawer-title">#48231756</span>
-                <button type="button" class="btn-close-drawer" id="btn-close-drawer" title="{{ _('Close Drawer') }}" aria-label="{{ _('Close') }}">
-                    <i class="fa fa-times"></i>
-                </button>
-            </div>
-            <div class="drawer-body" id="submission-drawer-body">
-                <!-- Detailed Inspector content (Testcases grid, metrics, code) populated by Explorer 2 / Drawer module -->
-                <div class="drawer-placeholder" id="drawer-placeholder">
-                    <i class="fa fa-spinner fa-spin"></i>
-                    <span>{{ _('Loading submission details...') }}</span>
-                </div>
-            </div>
+            <div class="drawer-body" id="submission-detail-drawer-content" style="padding: 0;"></div>
         </aside>
     </div>
 

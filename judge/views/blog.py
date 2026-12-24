@@ -98,7 +98,73 @@ class PostList(ListView):
                            .select_related('user')[:5]
         )
         from judge.views.roadmap import build_roadmap_data
+        from arena.services import (
+            clean_markdown_excerpt,
+            get_avatar_frame,
+            get_community_category_label,
+            get_exam_category,
+            get_or_create_daily_challenge,
+            get_or_create_user_streak,
+            t,
+        )
+        from arena.models import CommunityArticle, DuelRoom, UserStreak
         context['roadmap_summary'] = build_roadmap_data(self.request.user, include_problems=False)
+        context['daily_challenge'] = get_or_create_daily_challenge(user=self.request.user)
+
+        public_exams_qs = (
+            Contest.objects.filter(is_visible=True, is_organization_private=False)
+            .prefetch_related('contest_problems')
+            .order_by('-start_time', '-id')
+        )
+        featured_exams = []
+        for ex in public_exams_qs[:3]:
+            cat_slug, cat_label = get_exam_category(ex)
+            cprobs = list(ex.contest_problems.all())
+            featured_exams.append({
+                'contest': ex,
+                'cat_slug': cat_slug,
+                'category': cat_label,
+                'problem_count': len(cprobs),
+                'duration_mins': int(ex.time_limit.total_seconds() // 60) if ex.time_limit else 0,
+            })
+        context['featured_exams'] = featured_exams
+
+        latest_articles = list(
+            CommunityArticle.objects.select_related('author__user')
+            .prefetch_related('likes')
+            .order_by('-is_pinned', '-created_at')[:3]
+        )
+        for art in latest_articles:
+            art.excerpt = clean_markdown_excerpt(art.content_md, length=125)
+            art.reading_mins = max(2, len((art.content_md or '').split()) // 160)
+            art.category_label = get_community_category_label(art.category)
+            art.likes_total = art.likes.count()
+        context['latest_community_articles'] = latest_articles
+
+        top_duelists_home = []
+        for st_obj in UserStreak.objects.select_related('profile__user').order_by('-battle_elo', '-total_xp')[:3]:
+            top_duelists_home.append({
+                'profile': st_obj.profile,
+                'elo': st_obj.battle_elo,
+                'xp': st_obj.total_xp,
+                'avatar_frame': get_avatar_frame(st_obj.profile.problem_count, st_obj.battle_elo),
+            })
+        context['top_duelists_home'] = top_duelists_home
+
+        context['arena_stats'] = {
+            'exams_count': public_exams_qs.count(),
+            'waiting_duels_count': DuelRoom.objects.filter(status='waiting').count(),
+            'active_duels_count': DuelRoom.objects.filter(status='active').count(),
+            'community_count': CommunityArticle.objects.count(),
+        }
+        context['meta_description'] = t(
+            'VCoder Arena — Hệ thống chấm bài trực tuyến chuẩn C++20/Python với 2.100+ bài tập Chuyên Tin, Lộ trình 12 chặng, Thi thử Virtual Contest, Đấu 1v1 Duel và Trợ lý AI Sensei.',
+            'VCoder Arena — High-performance competitive programming judge supporting C++20/Python with 2,100+ curated problems, 12-stage Roadmap, Virtual Contests, 1v1 Speed Duels, and AI Sensei.',
+        )
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['user_streak'] = get_or_create_user_streak(self.request.user.profile)
+        else:
+            context['user_streak'] = None
         return context
 
 

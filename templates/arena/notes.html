@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>Arena Hub</span>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Sổ tay & Ôn tập', 'Revision Notebook') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1>{{ t('Sổ Tay Ghi Chú & Danh Sách Cần Ôn Tập', 'Personal Notes & Revision Notebook') }}</h1>
+        <p>{{ t('Lưu giữ mẹo giải bài, lỗi bẫy cần nhớ và danh sách bài tập đánh dấu sao hoặc cần luyện lại trước các kỳ thi quan trọng.', 'Save key problem insights, subtle edge cases, starred favorites, and problems flagged for upcoming exam review.') }}</p>
+    </div>
+
+    <section class="vcoder-module-hero">
+        <div class="hero-left">
+            <span class="hero-eyebrow"><i class="fa fa-bookmark-o"></i> VCODER STUDY NOTEBOOK</span>
+            <h2 class="hero-headline">{{ t('Sổ Tay Thuật Toán', 'Your Personalized') }} <span>{{ t('Cá Nhân Hóa', 'Study Notebook') }}</span></h2>
+            <p class="hero-lead">{{ t('Ghi chú ngay trong IDE khi đang làm bài, gắn cờ "Cần ôn lại" để ôn tập có hệ thống trước kỳ thi Chuyên Tin & HSG.', 'Take notes directly inside the problem IDE and flag key challenges as "Needs Review" for focused exam revision.') }}</p>
+            <div class="hero-cta-row">
+                <a href="{{ url('problem_list') }}" class="btn-vcoder-primary"><i class="fa fa-code"></i> {{ t('Mở kho bài tập', 'Browse Problems') }}</a>
+                <a href="{{ url('roadmap') }}" class="btn-vcoder-glass"><i class="fa fa-compass"></i> {{ t('Về Lộ trình học', 'Back to Roadmap') }}</a>
+            </div>
+        </div>
+        <div class="hero-stats-glass">
+            <div class="glass-eyebrow">{{ t('THỐNG KÊ SỔ TAY', 'NOTEBOOK SUMMARY') }}</div>
+            <div class="glass-grid-4">
+                <div class="glass-stat"><i class="fa fa-bookmark-o text-orange"></i><strong>{{ total_notes }}</strong><span>{{ t('Mục đã lưu', 'Saved') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-refresh text-amber"></i><strong>{{ review_count }}</strong><span>{{ t('Cần ôn lại', 'Review') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-star text-emerald"></i><strong>{{ bookmark_count }}</strong><span>{{ t('Yêu thích', 'Starred') }}</span></div>
+                <div class="glass-stat"><i class="fa fa-pencil text-sky"></i><strong>{{ written_count }}</strong><span>{{ t('Có ghi chú', 'Noted') }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vcoder-kpi-strip">
+        <div class="kpi-tile"><div class="kpi-ico ico-orange"><i class="fa fa-bookmark-o"></i></div><div><div class="kpi-val">{{ total_notes }}</div><div class="kpi-lbl">{{ t('Tổng mục đã lưu', 'Total Saved Entries') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-amber"><i class="fa fa-refresh"></i></div><div><div class="kpi-val">{{ review_count }}</div><div class="kpi-lbl">{{ t('Bài cần ôn lại', 'Flagged for Review') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-emerald"><i class="fa fa-star"></i></div><div><div class="kpi-val">{{ bookmark_count }}</div><div class="kpi-lbl">{{ t('Đánh dấu sao', 'Starred Favorites') }}</div></div></div>
+        <div class="kpi-tile"><div class="kpi-ico ico-blue"><i class="fa fa-pencil"></i></div><div><div class="kpi-val">{{ written_count }}</div><div class="kpi-lbl">{{ t('Có ghi chú chi tiết', 'Detailed Notes') }}</div></div></div>
+    </section>
+
+    <div class="vcoder-filter-toolbar">
+        <div class="filter-pills-group">
+            <a href="{{ url('arena_notes') }}" class="vcoder-filter-pill {% if filter_mode == 'all' %}active{% endif %}">{{ t('Tất cả', 'All') }} ({{ total_notes }})</a>
+            <a href="{{ url('arena_notes') }}?filter=review" class="vcoder-filter-pill {% if filter_mode == 'review' %}active{% endif %}"><i class="fa fa-refresh"></i> {{ t('Cần ôn lại', 'Needs Review') }} ({{ review_count }})</a>
+            <a href="{{ url('arena_notes') }}?filter=bookmarked" class="vcoder-filter-pill {% if filter_mode == 'bookmarked' %}active{% endif %}"><i class="fa fa-star"></i> {{ t('Đánh dấu Sao', 'Starred') }} ({{ bookmark_count }})</a>
+            <a href="{{ url('arena_notes') }}?filter=notes" class="vcoder-filter-pill {% if filter_mode == 'notes' %}active{% endif %}"><i class="fa fa-pencil"></i> {{ t('Có ghi chú', 'With Notes') }} ({{ written_count }})</a>
+        </div>
+    </div>
+
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            <div class="vcoder-section-card">
+                <div class="section-card-head"><h3><i class="fa fa-bookmark-o text-orange"></i> {{ t('Danh sách Ghi chú', 'Notebook Entries') }} ({{ notes|length }})</h3></div>
+                <div class="vcoder-rows-list">
+                    {% for n in notes %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge ico-purple"><i class="fa fa-bookmark-o"></i></div>
+                            <div class="row-body">
+                                <div class="row-title-line"><a href="{{ url('problem_detail', n.problem.code) }}" class="row-title-link">{{ n.problem.name }}</a></div>
+                                <div class="row-badges-inline">
+                                    <span class="code-chip">{{ n.problem.code|upper }}</span>
+                                    {% if n.needs_review %}<span class="badge-amber"><i class="fa fa-refresh"></i> {{ t('Cần ôn lại', 'Needs Review') }}</span>{% endif %}
+                                    {% if n.is_bookmarked %}<span class="badge-emerald"><i class="fa fa-star"></i> {{ t('Yêu thích', 'Starred') }}</span>{% endif %}
+                                </div>
+                                <p class="row-summary">{{ n.note_md or t("Đã đánh dấu để làm lại sau.", "Bookmarked for later revision.") }}</p>
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('problem_detail', n.problem.code) }}" class="btn-vcoder-primary btn-sm">{{ t('Mở IDE', 'Open IDE') }} &rarr;</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-bookmark-o"></i>
+                            <h4>{{ t('Chưa có ghi chú nào trong sổ tay', 'Your notebook is empty') }}</h4>
+                            <p>{{ t('Mở bất kỳ bài tập nào trong IDE, chọn tab Ghi chú hoặc bấm biểu tượng ngôi sao để lưu lại tại đây.', 'Open any problem in the IDE and use the Notes tab or star icon to save entries here.') }}</p>
+                            <a href="{{ url('problem_list') }}" class="btn-vcoder-primary">{{ t('Luyện tập ngay', 'Start Practicing') }}</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head"><h3><i class="fa fa-lightbulb-o text-orange"></i> {{ t('Phương pháp Ôn tập', 'Spaced Revision Method') }}</h3></div>
+                <ul class="sidebar-rules-list">
+                    <li><i class="fa fa-check-circle text-emerald"></i> {{ t('Sau khi AC bài khó, ghi chú 1 dòng về ý tưởng cốt lõi và lỗi sai từng mắc.', 'After solving a hard challenge, summarize the core insight and past pitfalls in one line.') }}</li>
+                    <li><i class="fa fa-refresh text-amber"></i> {{ t('Gắn cờ Cần ôn lại nếu bạn phải xem gợi ý mới làm được, rồi code lại sau 3 ngày không nhìn gợi ý.', 'Flag as Needs Review whenever you needed hints, then re-implement from scratch 3 days later.') }}</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

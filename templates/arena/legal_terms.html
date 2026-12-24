@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Điều khoản Sử dụng Nền tảng', 'Terms of Service') }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div class="vc-workspace vc-workspace-narrow">
+    <div class="vc-card vc-legal-doc">
+        <div class="vc-page-head" style="border-bottom:1px solid #E2E8F0; padding-bottom:14px; margin-bottom:20px;">
+            <div>
+                <h1 class="vc-page-title">{{ t('Điều khoản Sử dụng Nền tảng', 'Terms of Service') }}</h1>
+                <p class="vc-page-sub">
+                    {{ legal.site_brand }} &middot; {{ t('Phiên bản:', 'Version:') }} <strong>{{ legal.policy_version }}</strong> &middot;
+                    {{ t('Hiệu lực:', 'Effective:') }} <strong>{{ legal.effective_date.strftime('%d/%m/%Y') }}</strong>
+                </p>
+            </div>
+        </div>
+
+        <h3>1. {{ t('Phạm vi Dịch vụ Học thuật & Tách biệt Vai trò', 'Educational Scope & Role Separation') }}</h3>
+        <p>
+            {{ legal.site_brand }}
+            {{ t(
+                'cung cấp môi trường luyện thuật toán, chấm bài trực tuyến, bảng xếp hạng công khai (tuỳ chọn đồng thuận), đấu trường 1v1 và lộ trình học tập. Việc sở hữu tài khoản miễn phí không đồng nghĩa với tư cách học viên chính thức của tổ chức hay học viện nếu chưa được xác nhận nhóm học viên tương ứng.',
+                'provides an online algorithm judge, practice catalog, opt-in public rankings, 1v1 duels, and curated learning roadmaps. Creating a free account does not automatically imply enrollment in an academy or organization unless separately verified.'
+            ) }}
+        </p>
+
+        <h3>2. {{ t('Quy tắc Trung thực & An toàn Hệ thống Chấm bài', 'Academic Integrity & Judge Security') }}</h3>
+        <ul>
+            <li>{{ t('Không gửi mã độc, khai thác tài nguyên máy chấm (fork bomb, truy cập tệp hệ thống trái phép, quét mạng nội bộ).', 'Do not submit malicious code or attempt to abuse judge sandboxes (fork bombs, unauthorized file access, or network probing).') }}</li>
+            <li>{{ t('Tôn trọng quy chế kỳ thi thử và xếp hạng công bằng; hệ thống bảo lưu quyền tạm khoá tài khoản vi phạm kỹ thuật nghiêm trọng.', 'Respect contest fair-play rules; we reserve the right to suspend accounts engaging in severe technical abuse.') }}</li>
+        </ul>
+
+        <h3>3. {{ t('Bảo vệ Tài khoản & Quyền Dữ liệu', 'Account Security & Privacy Rights') }}</h3>
+        <p>
+            {{ t('Người dùng được khuyến khích bật Xác thực 2 lớp (TOTP Authenticator hoặc Hardware Passkey/WebAuthn) tại', 'Users are encouraged to enable Two-Factor Authentication (TOTP or Hardware Passkey/WebAuthn) in the') }}
+            <a href="{{ url('security_center') }}" style="color:#EA580C;">{{ t('Trung tâm Bảo mật', 'Security Center') }}</a>.
+            {{ t('Việc xử lý dữ liệu cá nhân tuân thủ', 'Personal data processing is governed by our') }}
+            <a href="{{ url('privacy_policy') }}" style="color:#EA580C;">{{ t('Chính sách Bảo vệ Dữ liệu Cá nhân', 'Personal Data Protection Policy') }}</a>.
+            {{ t('Liên hệ hỗ trợ:', 'Support contact:') }}
+            <a href="mailto:{{ legal.support_email }}" style="color:#EA580C;">{{ legal.support_email }}</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

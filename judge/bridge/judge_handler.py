@@ -233,6 +233,9 @@ class JudgeHandler(ZlibPacketHandler):
 
     def submit(self, id, problem, language, source):
         data = self.get_related_submission_data(id)
+        if data is None:
+            logger.warning('Skipping vanished submission %s before dispatch to %s', id, self.name)
+            return False
         self._working = id
         self._no_response_job = threading.Timer(20, self._kill_if_no_response)
         self.send({
@@ -252,6 +255,7 @@ class JudgeHandler(ZlibPacketHandler):
                 'user-notes': data.user_notes,
             },
         })
+        return True
 
     def _kill_if_no_response(self):
         logger.error('Judge failed to acknowledge submission: %s: %s', self.name, self._working)

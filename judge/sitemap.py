@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from judge.models import BlogPost, Contest, Organization, Problem, Solution
+from arena.models import CommunityArticle
 
 
 class ProblemSitemap(Sitemap):
@@ -74,6 +75,18 @@ class SolutionSitemap(Sitemap):
         return reverse('problem_editorial', args=obj)
 
 
+
+class CommunityArticleSitemap(Sitemap):
+    changefreq = 'weekly'
+    priority = 0.8
+
+    def items(self):
+        return CommunityArticle.objects.values_list('slug', flat=True)
+
+    def location(self, slug):
+        return reverse('arena_community_detail', args=[slug])
+
+
 class HomePageSitemap(Sitemap):
     priority = 1.0
     changefreq = 'hourly'
@@ -106,7 +119,12 @@ sitemaps = {
     'home': HomePageSitemap,
     'pages': UrlSitemap([
         {'location': '/about/', 'priority': 0.9},
+        {'location': '/roadmap/', 'priority': 0.9},
+        {'location': '/arena/exams/', 'priority': 0.85},
+        {'location': '/arena/duels/', 'priority': 0.85},
+        {'location': '/arena/community/', 'priority': 0.85},
     ]),
+    'community': CommunityArticleSitemap,
     'problem': ProblemSitemap,
     'solutions': SolutionSitemap,
     'blog': BlogPostSitemap,

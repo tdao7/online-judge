@@ -163,7 +163,7 @@
                         <span class="metric-value lang-name">{{ submission.language.name }}</span>
                     </div>
                 </div>
-                <div class="metric-limit lang-compiler" title="{{ compiler_version }}">{{ compiler_version }}</div>
+                <div class="metric-limit lang-compiler">{{ submission.language.description or submission.language.key }}</div>
             </div>
         </div>
 

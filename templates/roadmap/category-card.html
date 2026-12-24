@@ -1,4 +1,4 @@
-{% set is_default_open = (cat.status == 'recommended' or cat.status == 'in_progress' or (active_category_slug and active_category_slug == cat.slug) or cat.step == 1) %}
+{% set is_default_open = (active_category_slug and active_category_slug == cat.slug) %}
 <article class="roadmap-category-card status-{{ cat.status }} accent-{{ cat.accent }} {% if is_default_open %}is-drawer-open{% endif %}"
          id="cat-{{ cat.slug }}"
          data-cat-slug="{{ cat.slug }}"
@@ -6,204 +6,155 @@
          data-cat-level="{{ cat.level }}"
          data-cat-skills="{{ cat.skills|join(' ')|lower }} {{ cat.title|lower }}">
 
-    <!-- Top Card Content -->
-    <div class="cat-card-body">
-        <!-- Left Column: Identity, Skills & Milestones -->
+    <!-- Clean 2-Zone Stage Card -->
+    <div class="cat-card-main">
+        <!-- Left Column: Metadata, Heading & Core Skills -->
         <div class="cat-info-col">
             <div class="cat-badges-row">
-                <span class="cat-step-pill">CHẶNG {% if cat.step < 10 %}0{{ cat.step }}{% else %}{{ cat.step }}{% endif %}</span>
+                <span class="cat-step-pill">{{ t('CHẶNG', 'STAGE') }} {% if cat.step < 10 %}0{{ cat.step }}{% else %}{{ cat.step }}{% endif %}</span>
                 <span class="cat-level-pill level-{{ cat.level }}">
-                    {% if cat.level == 'basic' %}🌱{% else %}🚀{% endif %} {{ cat.level_label }}
+                    {% if cat.level == 'basic' %}🌱 {{ t('Cơ bản', 'Basic') }}{% else %}🚀 {{ t('Nâng cao', 'Advanced') }}{% endif %}
                 </span>
-                <span class="cat-time-pill" title="Thời lượng luyện tập khuyến nghị">
-                    <i class="fa fa-clock-o" aria-hidden="true"></i> {{ cat.estimated_hours }}
-                </span>
-                <span class="cat-pts-pill">
-                    <i class="fa fa-star-o" aria-hidden="true"></i> {{ cat.min_points }}–{{ cat.max_points }} pts
+                <span class="cat-meta-inline">
+                    <i class="fa fa-clock-o" aria-hidden="true"></i> {{ cat.estimated_hours }} &bull; {{ cat.min_points }}–{{ cat.max_points }} pts &bull; {{ cat.total_points }} {{ t('điểm tối đa', 'total pts') }}
                 </span>
                 {% if cat.status == 'completed' %}
-                    <span class="cat-status-badge badge-completed"><i class="fa fa-check-circle"></i> Đã hoàn thành</span>
+                    <span class="cat-status-badge badge-completed"><i class="fa fa-check-circle"></i> {{ t('Hoàn thành', 'Completed') }}</span>
                 {% elif cat.status == 'in_progress' %}
-                    <span class="cat-status-badge badge-in-progress"><i class="fa fa-fire"></i> Đang luyện tập</span>
+                    <span class="cat-status-badge badge-in-progress"><i class="fa fa-fire"></i> {{ t('Đang luyện', 'In Progress') }}</span>
                 {% elif cat.status == 'recommended' %}
-                    <span class="cat-status-badge badge-recommended"><i class="fa fa-bullseye"></i> Chặng đề xuất</span>
+                    <span class="cat-status-badge badge-recommended"><i class="fa fa-bullseye"></i> {{ t('Đề xuất', 'Recommended') }}</span>
                 {% endif %}
+
             </div>
 
             <div class="cat-title-row">
                 <div class="cat-icon-badge">
                     <i class="fa {{ cat.icon }}" aria-hidden="true"></i>
                 </div>
-                <div>
+                <div class="cat-title-text">
                     <h3 class="cat-title">{{ cat.title }}</h3>
                     <p class="cat-subtitle">{{ cat.subtitle }}</p>
                 </div>
             </div>
 
-            <!-- Core Skills Learned -->
-            <div class="cat-skills-row" aria-label="Kỹ năng trọng tâm">
-                <span class="skills-label">Kỹ năng đạt được:</span>
+            <div class="cat-skills-row" aria-label="{{ t('Kỹ năng trọng tâm', 'Core skills') }}">
                 {% for skill in cat.skills %}
-                    <span class="skill-tag-chip"><i class="fa fa-check" aria-hidden="true"></i> {{ skill }}</span>
-                {% endfor %}
-            </div>
-
-            <!-- Category Milestones -->
-            <div class="cat-milestones-row" aria-label="Cột mốc chuyên đề">
-                {% for ms in cat.milestones %}
-                    <span class="cat-milestone-pill {% if ms.unlocked %}ms-unlocked{% else %}ms-locked{% endif %}">
-                        <i class="fa {{ ms.icon }}" aria-hidden="true"></i>
-                        <span>{{ ms.label }}</span>
-                    </span>
+                    <span class="skill-tag-chip">{{ skill }}</span>
                 {% endfor %}
             </div>
         </div>
 
-        <!-- Right Column: Overall Progress + Basic vs Advanced Sub-Level Breakdown -->
-        <div class="cat-progress-col">
-            <div class="cat-overall-progress-box">
-                <div class="cop-top">
-                    <span class="cop-label">Tiến độ chuyên đề</span>
-                    <span class="cop-numbers">
-                        <strong>{{ cat.solved_count }}</strong> / {{ cat.total_count }} bài
-                        <span class="cop-pct-badge">{{ cat.progress_pct }}%</span>
-                    </span>
-                </div>
-                <div class="cop-bar" role="progressbar" aria-valuenow="{{ cat.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
-                    <div class="cop-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
-                </div>
-                <div class="cop-meta">
-                    <span><i class="fa fa-trophy text-amber"></i> Đạt <strong>{{ cat.earned_points }}</strong>/{{ cat.total_points }} pts</span>
-                    {% if cat.attempted_count > 0 %}
-                        <span class="attempted-note"><i class="fa fa-spinner"></i> {{ cat.attempted_count }} bài đang thử</span>
+        <!-- Right Column: Unified Progress, Sub-Track Filter Pills & Actions -->
+        <div class="cat-action-panel">
+            <div class="cat-overall-progress-head">
+                <span class="cop-label">{{ t('Tiến độ chuyên đề', 'Stage Progress') }}</span>
+                <span class="cop-numbers">
+                    <strong>{{ cat.solved_count }}</strong> / {{ cat.total_count }} {{ t('bài', 'solved') }}
+                    <span class="cop-pct-badge">{{ cat.progress_pct }}%</span>
+                </span>
+            </div>
+
+            <div class="cop-bar" role="progressbar" aria-valuenow="{{ cat.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="cop-fill" style="width: {{ [cat.progress_pct, 100]|min }}%;"></div>
+            </div>
+
+            <div class="cat-subtrack-pills">
+                <button type="button"
+                        class="cat-subpill subpill-basic js-open-sublevel"
+                        data-cat-slug="{{ cat.slug }}"
+                        data-sublevel="basic"
+                        title="{{ t('Lọc bài tập mức Cơ bản', 'Filter Basic tier problems') }}">
+                    <span>🌱 {{ t('Cơ bản', 'Basic') }}: <strong>{{ cat.basic_sub.solved }}/{{ cat.basic_sub.total }}</strong></span>
+                    <span class="subpill-pts">({{ cat.basic_sub.min_pts }}–{{ cat.basic_sub.max_pts }}p)</span>
+                </button>
+                <button type="button"
+                        class="cat-subpill subpill-advanced js-open-sublevel"
+                        data-cat-slug="{{ cat.slug }}"
+                        data-sublevel="advanced"
+                        title="{{ t('Lọc bài tập mức Nâng cao', 'Filter Advanced tier problems') }}">
+                    <span>🚀 {{ t('Nâng cao', 'Advanced') }}: <strong>{{ cat.advanced_sub.solved }}/{{ cat.advanced_sub.total }}</strong>{% if cat.hidden_advanced_count > 0 %} <i class="fa fa-lock" style="margin-left:3px;font-size:0.75em;opacity:0.85;" title="{{ t('Hiển thị trước ' ~ cat.preview_advanced_count ~ '/' ~ cat.advanced_sub.total ~ ' bài nâng cao', 'Previewing ' ~ cat.preview_advanced_count ~ '/' ~ cat.advanced_sub.total ~ ' Advanced problems') }}"></i>{% endif %}</span>
+                    <span class="subpill-pts">({{ cat.advanced_sub.min_pts }}–{{ cat.advanced_sub.max_pts }}p)</span>
+                </button>
+            </div>
+
+            <div class="cat-cta-row">
+                {% if not request.user.is_authenticated %}
+                    <a href="{{ url('auth_login') }}?next={{ url('roadmap') }}%23cat-{{ cat.slug }}" class="btn-cat-start is-login-gate" id="btn-practice-{{ cat.slug }}">
+                        <i class="fa fa-sign-in" aria-hidden="true"></i>
+                        <span>{{ t('Đăng nhập để luyện', 'Sign in to Practice') }}</span>
+                    </a>
+                {% elif not can_access_advanced_roadmap %}
+                    {% if cat.cta_problem %}
+                        <a href="{{ cat.cta_problem.url }}" class="btn-cat-start" id="btn-practice-{{ cat.slug }}" title="{{ cat.cta_problem.name }}">
+                            <i class="fa fa-play" aria-hidden="true"></i>
+                            <span>{{ t('Luyện ngay:', 'Practice:') }} #{{ cat.cta_problem.code|upper }}</span>
+                        </a>
+                    {% else %}
+                        <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener" class="btn-cat-start is-locked" id="btn-practice-{{ cat.slug }}">
+                            <i class="fa fa-lock" aria-hidden="true"></i>
+                            <span>{{ t('Mở khóa Nâng cao', 'Unlock Advanced') }}</span>
+                        </a>
                     {% endif %}
-                </div>
-            </div>
+                {% elif cat.next_problem and cat.solved_count < cat.total_count %}
+                    <a href="{{ cat.next_problem.url }}" class="btn-cat-start" id="btn-practice-{{ cat.slug }}" title="{{ cat.next_problem.name }}">
+                        <i class="fa fa-play" aria-hidden="true"></i>
+                        <span>{{ t('Luyện tiếp:', 'Practice:') }} #{{ cat.next_problem.code|upper }}</span>
+                    </a>
+                {% elif cat.solved_count == cat.total_count and cat.total_count > 0 %}
+                    <a href="{{ cat.catalog_url }}" class="btn-cat-start is-completed" id="btn-practice-{{ cat.slug }}">
+                        <i class="fa fa-check" aria-hidden="true"></i>
+                        <span>{{ t('Đã hoàn tất', 'Completed') }}</span>
+                    </a>
+                {% else %}
+                    <a href="{{ cat.catalog_url }}" class="btn-cat-start" id="btn-practice-{{ cat.slug }}">
+                        <i class="fa fa-folder-open" aria-hidden="true"></i>
+                        <span>{{ t('Mở chuyên đề', 'Open Stage') }}</span>
+                    </a>
+                {% endif %}
 
-            <!-- Dual Sub-Level Split (Basic vs Advanced Practice within this Category) -->
-            <div class="cat-sublevels-grid">
-                <!-- Sub-level 1: Basic Practice -->
-                <div class="sublevel-box sublevel-basic">
-                    <div class="sl-header">
-                        <span class="sl-title">🌱 Mức Cơ Bản (Basic)</span>
-                        <span class="sl-pts">{{ cat.basic_sub.min_pts }}–{{ cat.basic_sub.max_pts }} pts</span>
-                    </div>
-                    <div class="sl-stats-row">
-                        <span class="sl-count"><strong>{{ cat.basic_sub.solved }}</strong>/{{ cat.basic_sub.total }} bài</span>
-                        <span class="sl-pct">{{ cat.basic_sub.pct }}%</span>
-                    </div>
-                    <div class="sl-bar">
-                        <div class="sl-fill fill-basic" style="width: {{ [cat.basic_sub.pct, 100]|min }}%;"></div>
-                    </div>
-                    <div class="sl-actions">
-                        <button type="button"
-                                class="btn-sl-filter js-open-sublevel"
-                                data-cat-slug="{{ cat.slug }}"
-                                data-sublevel="basic">
-                            <span>Xem {{ cat.basic_sub.total }} bài Basic</span>
-                        </button>
-                        {% if cat.basic_sub.next_problem %}
-                            <a href="{{ cat.basic_sub.next_problem.url }}" class="btn-sl-play" title="Làm bài Cơ bản tiếp theo: {{ cat.basic_sub.next_problem.name }}">
-                                <span>Làm #{{ cat.basic_sub.next_problem.code|upper }} &rarr;</span>
-                            </a>
-                        {% else %}
-                            <span class="sl-done-tag"><i class="fa fa-check"></i> Hoàn tất</span>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Sub-level 2: Advanced Practice -->
-                <div class="sublevel-box sublevel-advanced">
-                    <div class="sl-header">
-                        <span class="sl-title">🚀 Mức Nâng Cao (Advanced)</span>
-                        <span class="sl-pts">{{ cat.advanced_sub.min_pts }}–{{ cat.advanced_sub.max_pts }} pts</span>
-                    </div>
-                    <div class="sl-stats-row">
-                        <span class="sl-count"><strong>{{ cat.advanced_sub.solved }}</strong>/{{ cat.advanced_sub.total }} bài</span>
-                        <span class="sl-pct">{{ cat.advanced_sub.pct }}%</span>
-                    </div>
-                    <div class="sl-bar">
-                        <div class="sl-fill fill-advanced" style="width: {{ [cat.advanced_sub.pct, 100]|min }}%;"></div>
-                    </div>
-                    <div class="sl-actions">
-                        <button type="button"
-                                class="btn-sl-filter js-open-sublevel"
-                                data-cat-slug="{{ cat.slug }}"
-                                data-sublevel="advanced">
-                            <span>Xem {{ cat.advanced_sub.total }} bài Advanced</span>
-                        </button>
-                        {% if cat.advanced_sub.next_problem %}
-                            <a href="{{ cat.advanced_sub.next_problem.url }}" class="btn-sl-play" title="Làm bài Nâng cao tiếp theo: {{ cat.advanced_sub.next_problem.name }}">
-                                <span>Làm #{{ cat.advanced_sub.next_problem.code|upper }} &rarr;</span>
-                            </a>
-                        {% else %}
-                            <span class="sl-done-tag"><i class="fa fa-check"></i> Hoàn tất</span>
-                        {% endif %}
-                    </div>
-                </div>
+                <button type="button"
+                        class="btn-cat-drawer-toggle js-toggle-cat-drawer"
+                        data-cat-slug="{{ cat.slug }}"
+                        aria-expanded="{{ 'true' if is_default_open else 'false' }}"
+                        aria-controls="drawer-{{ cat.slug }}">
+                    <span>{{ t('Danh sách', 'Problems') }} ({{ cat.total_count }})</span>
+                    <i class="fa fa-chevron-down toggle-chevron" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- Action Bar Footer -->
-    <div class="cat-card-footer">
-        <div class="footer-left-actions">
-            {% if cat.next_problem %}
-                <a href="{{ cat.next_problem.url }}" class="btn-cat-practice" id="btn-practice-{{ cat.slug }}">
-                    <i class="fa fa-play-circle" aria-hidden="true"></i>
-                    <span>
-                        {% if cat.solved_count > 0 and cat.solved_count < cat.total_count %}
-                            Luyện tiếp: {{ cat.next_problem.code|upper }} – {{ cat.next_problem.name }}
-                        {% elif cat.solved_count == cat.total_count %}
-                            Ôn tập lại: {{ cat.next_problem.code|upper }} – {{ cat.next_problem.name }}
-                        {% else %}
-                            Bắt đầu Chặng {{ cat.step }}: {{ cat.next_problem.code|upper }} – {{ cat.next_problem.name }}
-                        {% endif %}
-                    </span>
-                    <span class="practice-pts-pill">{{ cat.next_problem.points }} pts</span>
-                </a>
-            {% endif %}
-        </div>
-
-        <div class="footer-right-actions">
-            <button type="button"
-                    class="btn-cat-drawer-toggle js-toggle-cat-drawer"
-                    data-cat-slug="{{ cat.slug }}"
-                    aria-expanded="{{ 'true' if is_default_open else 'false' }}"
-                    aria-controls="drawer-{{ cat.slug }}">
-                <i class="fa fa-list-alt" aria-hidden="true"></i>
-                <span>Danh sách {{ cat.total_count }} bài tập (Basic &amp; Advanced)</span>
-                <i class="fa fa-chevron-down toggle-chevron" aria-hidden="true"></i>
-            </button>
-            <a href="{{ cat.catalog_url }}" class="btn-cat-catalog-link" title="Mở trong bảng bài tập đầy đủ">
-                <span>Kho bài tập</span>
-                <i class="fa fa-external-link" aria-hidden="true"></i>
-            </a>
-        </div>
-    </div>
-
-    <!-- Expandable Problem Checklist Drawer -->
+    <!-- Expandable Problem Checklist Drawer (Streamlined 6 Columns) -->
     <div class="cat-problems-drawer" id="drawer-{{ cat.slug }}" {% if not is_default_open %}style="display: none;"{% endif %}>
         <div class="drawer-toolbar">
-            <div class="drawer-sublevel-tabs" role="tablist" aria-label="Lọc bài tập trong chuyên đề {{ cat.title }}">
+            <div class="drawer-sublevel-tabs" role="tablist" aria-label="{{ t('Lọc bài tập trong chuyên đề', 'Filter stage problems') }} {{ cat.title }}">
                 <button type="button" class="drawer-tab-btn active js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="all" data-filter-status="all">
-                    Tất cả ({{ cat.total_count }})
+                    {{ t('Tất cả', 'All') }} ({{ cat.total_count }})
                 </button>
                 <button type="button" class="drawer-tab-btn tab-sub-basic js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="basic" data-filter-status="all">
-                    🌱 Mức Cơ Bản ({{ cat.basic_sub.total }} bài • {{ cat.basic_sub.min_pts }}–{{ cat.basic_sub.max_pts }}p)
+                    🌱 {{ t('Cơ bản', 'Basic') }} ({{ cat.basic_sub.total }} • {{ cat.basic_sub.min_pts }}–{{ cat.basic_sub.max_pts }}p)
                 </button>
                 <button type="button" class="drawer-tab-btn tab-sub-advanced js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="advanced" data-filter-status="all">
-                    🚀 Mức Nâng Cao ({{ cat.advanced_sub.total }} bài • {{ cat.advanced_sub.min_pts }}–{{ cat.advanced_sub.max_pts }}p)
+                    🚀 {{ t('Nâng cao', 'Advanced') }} ({{ cat.advanced_sub.total }} • {{ cat.advanced_sub.min_pts }}–{{ cat.advanced_sub.max_pts }}p)
                 </button>
                 <button type="button" class="drawer-tab-btn js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="all" data-filter-status="unsolved">
-                    ○ Chưa giải ({{ cat.unsolved_count }})
+                    ○ {{ t('Chưa giải', 'Unsolved') }} ({{ cat.unsolved_count }})
                 </button>
+                {% if cat.attempted_count > 0 %}
+                <button type="button" class="drawer-tab-btn tab-sub-attempted js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="all" data-filter-status="attempted">
+                    ● {{ t('Đang thử', 'Attempted') }} ({{ cat.attempted_count }})
+                </button>
+                {% endif %}
                 <button type="button" class="drawer-tab-btn js-drawer-filter" data-cat-slug="{{ cat.slug }}" data-filter-sublevel="all" data-filter-status="solved">
-                    ✔ Đã giải ({{ cat.solved_count }})
+                    ✔ {{ t('Đã giải', 'Solved') }} ({{ cat.solved_count }})
                 </button>
             </div>
             <div class="drawer-meta-hint">
-                <span><i class="fa fa-sort-numeric-asc"></i> Sắp xếp từ dễ đến khó theo điểm số</span>
+                <span><i class="fa fa-sort-numeric-asc"></i> {{ t('Sắp xếp từ dễ đến khó', 'Easiest to hardest') }}</span>
+                <a href="{{ cat.catalog_url }}" class="drawer-catalog-link">
+                    {{ t('Kho bài tập', 'Full List') }} <i class="fa fa-external-link" aria-hidden="true"></i>
+                </a>
             </div>
         </div>
 
@@ -212,35 +163,27 @@
                 <thead>
                     <tr>
                         <th class="col-idx">#</th>
-                        <th class="col-status">Trạng thái</th>
-                        <th class="col-code">Mã bài</th>
-                        <th class="col-title">Tên bài tập luyện tập</th>
-                        <th class="col-sublevel">Cấp độ trong mục</th>
-                        <th class="col-pts">Điểm</th>
-                        <th class="col-ac">Tỉ lệ AC</th>
-                        <th class="col-action">Thao tác</th>
+                        <th class="col-code">{{ t('Mã bài', 'Code') }}</th>
+                        <th class="col-title">{{ t('Tên bài tập', 'Problem Title') }}</th>
+                        <th class="col-sublevel">{{ t('Phân mức', 'Tier') }}</th>
+                        <th class="col-pts">{{ t('Điểm / AC', 'Points / AC') }}</th>
+                        <th class="col-action">{{ t('Thao tác', 'Action') }}</th>
                     </tr>
                 </thead>
-                <tbody class="js-problems-tbody" data-cat-slug="{{ cat.slug }}" data-page-limit="20">
+                <tbody class="js-problems-tbody" data-cat-slug="{{ cat.slug }}" data-page-limit="12">
                     {% for prob in cat.problems %}
-                        <tr class="roadmap-problem-row status-{{ prob.status }} sublevel-{{ prob.sub_level }} {% if loop.index > 20 %}is-paginated-hidden{% endif %}"
+                        {% set is_next_prob = (cat.next_problem and prob.code == cat.next_problem.code and cat.solved_count < cat.total_count) %}
+                        <tr class="roadmap-problem-row status-{{ prob.status }} sublevel-{{ prob.sub_level }} {% if loop.index > 12 %}is-paginated-hidden{% endif %} {% if is_next_prob %}is-next-row{% endif %}"
                             data-sublevel="{{ prob.sub_level }}"
                             data-status="{{ prob.status }}"
                             data-search="{{ prob.code|lower }} {{ prob.name|lower }}">
-                            <td class="col-idx">{{ prob.index }}</td>
-                            <td class="col-status">
+                            <td class="col-idx">
                                 {% if prob.status == 'solved' %}
-                                    <span class="prob-status-pill pill-solved" title="Đã giải thành công (AC)">
-                                        <i class="fa fa-check-circle" aria-hidden="true"></i> Đã giải
-                                    </span>
+                                    <span class="row-status-dot status-solved" title="{{ t('Đã giải (AC)', 'Solved (AC)') }}"><i class="fa fa-check" aria-hidden="true"></i></span>
                                 {% elif prob.status == 'attempted' %}
-                                    <span class="prob-status-pill pill-attempted" title="Đã nộp bài nhưng chưa AC">
-                                        <i class="fa fa-adjust" aria-hidden="true"></i> Đang thử
-                                    </span>
+                                    <span class="row-status-dot status-attempted" title="{{ t('Đang thử', 'Attempted') }}"><i class="fa fa-adjust" aria-hidden="true"></i></span>
                                 {% else %}
-                                    <span class="prob-status-pill pill-unsolved" title="Chưa làm">
-                                        <i class="fa fa-circle-thin" aria-hidden="true"></i> Chưa làm
-                                    </span>
+                                    <span class="row-num">{{ prob.index }}</span>
                                 {% endif %}
                             </td>
                             <td class="col-code">
@@ -248,29 +191,39 @@
                             </td>
                             <td class="col-title">
                                 <a href="{{ prob.url }}" class="prob-title-link">{{ prob.name }}</a>
+                                {% if is_next_prob %}
+                                    <span class="prob-next-tag">{{ t('Đề xuất', 'Next') }}</span>
+                                {% endif %}
                             </td>
                             <td class="col-sublevel">
                                 {% if prob.sub_level == 'basic' %}
-                                    <span class="sublevel-pill pill-sub-basic">🌱 Cơ bản</span>
+                                    <span class="sublevel-pill pill-sub-basic">🌱 {{ t('Cơ bản', 'Basic') }}</span>
                                 {% else %}
-                                    <span class="sublevel-pill pill-sub-advanced">🚀 Nâng cao</span>
+                                    <span class="sublevel-pill pill-sub-advanced">🚀 {{ t('Nâng cao', 'Advanced') }}</span>
                                 {% endif %}
                             </td>
                             <td class="col-pts">
                                 <span class="pts-badge">{{ prob.points }} pts</span>
-                            </td>
-                            <td class="col-ac">
-                                <span class="ac-text">{{ prob.ac_rate }}%</span>
-                                <small class="ac-users">({{ prob.user_count }} AC)</small>
+                                <span class="ac-inline">{{ prob.ac_rate }}% AC</span>
                             </td>
                             <td class="col-action">
-                                <a href="{{ prob.url }}" class="btn-prob-solve {% if prob.status == 'solved' %}is-solved{% endif %}">
-                                    {% if prob.status == 'solved' %}
-                                        <span>Xem lại</span> <i class="fa fa-check" aria-hidden="true"></i>
-                                    {% else %}
-                                        <span>Làm bài</span> <i class="fa fa-arrow-right" aria-hidden="true"></i>
-                                    {% endif %}
-                                </a>
+                                {% if prob.lock_reason == 'login' %}
+                                    <a href="{{ url('auth_login') }}?next={{ prob.url|urlencode }}" class="btn-prob-solve is-login-locked" title="{{ t('Đăng nhập để lưu tiến độ lộ trình Cơ bản', 'Sign in to track Basic roadmap progress') }}">
+                                        <i class="fa fa-sign-in" aria-hidden="true"></i> <span>{{ t('Đăng nhập', 'Sign in') }}</span>
+                                    </a>
+                                {% elif prob.lock_reason == 'student' %}
+                                    <a href="{{ prob.url }}" class="btn-prob-solve is-locked" title="{{ t('Chỉ dành cho học viên VCoderLog', 'VCoderLog Students Only') }}">
+                                        <i class="fa fa-lock" aria-hidden="true"></i> <span>{{ t('Học viên', 'Students') }}</span>
+                                    </a>
+                                {% else %}
+                                    <a href="{{ prob.url }}" class="btn-prob-solve {% if prob.status == 'solved' %}is-solved{% elif is_next_prob %}is-next-cta{% endif %}">
+                                        {% if prob.status == 'solved' %}
+                                            <span>{{ t('Xem lại', 'Review') }}</span> <i class="fa fa-check" aria-hidden="true"></i>
+                                        {% else %}
+                                            <span>{{ t('Làm bài', 'Solve') }}</span> <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                                        {% endif %}
+                                    </a>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
@@ -279,17 +232,39 @@
 
             <div class="drawer-empty-state js-drawer-empty" data-cat-slug="{{ cat.slug }}" style="display: none;">
                 <i class="fa fa-filter" aria-hidden="true"></i>
-                <p>Không có bài tập nào khớp với bộ lọc hiện tại trong chuyên đề này.</p>
+                <p>{{ t('Không có bài tập nào khớp với bộ lọc hiện tại trong chuyên đề này.', 'No problems match your current filter.') }}</p>
             </div>
 
-            {% if cat.total_count > 20 %}
+            {% if cat.hidden_advanced_count > 0 %}
+                <div class="drawer-advanced-paywall-gate js-advanced-paywall-gate"
+                     data-cat-slug="{{ cat.slug }}"
+                     style="margin:12px 14px 14px; padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,#FFF7ED,#FEF3C7); border:1px solid #FDBA74; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:flex-start; gap:10px; min-width:240px; flex:1;">
+                        <span style="width:32px; height:32px; border-radius:9px; background:#EA580C; color:#FFF; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+                            <i class="fa fa-lock" aria-hidden="true"></i>
+                        </span>
+                        <div style="font-size:0.86rem; color:#7C2D12; line-height:1.45;">
+                            <strong>{{ t('Còn ' ~ cat.hidden_advanced_count ~ ' bài Nâng cao chuyên sâu đang ẩn trong Chặng ' ~ cat.step, cat.hidden_advanced_count ~ ' remaining Advanced problems are hidden in Stage ' ~ cat.step) }}</strong>
+                            <div style="color:#9A3412; font-size:0.81rem; margin-top:2px;">
+                                {{ t('Bạn đang xem trước ' ~ cat.preview_advanced_count ~ '/' ~ cat.advanced_sub.total ~ ' bài Nâng cao đầu tiên theo lộ trình. Đăng ký Học viên VCoderLog để mở danh sách bài nâng cao tuyển chọn đầy đủ (Zalo/Hotline: 083.55.28.228).', 'Previewing ' ~ cat.preview_advanced_count ~ '/' ~ cat.advanced_sub.total ~ ' Advanced problems on the Roadmap. Enroll at VCoderLog to reveal the full curated list (Hotline/Zalo: 083.55.28.228).') }}
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener"
+                       style="background:#EA580C; color:#FFF; text-decoration:none; padding:9px 15px; border-radius:10px; font-weight:700; font-size:0.83rem; white-space:nowrap;">
+                        <i class="fa fa-graduation-cap" aria-hidden="true"></i> {{ t('Đăng ký VCoderLog', 'Enroll VCoderLog') }}
+                    </a>
+                </div>
+            {% endif %}
+
+            {% if cat.visible_problem_count > 12 %}
                 <div class="drawer-show-more-bar" id="show-more-bar-{{ cat.slug }}">
                     <button type="button"
                             class="btn-show-all-problems js-show-all-problems"
                             data-cat-slug="{{ cat.slug }}"
-                            data-total="{{ cat.total_count }}">
+                            data-total="{{ cat.visible_problem_count }}">
                         <i class="fa fa-plus-circle" aria-hidden="true"></i>
-                        <span>Hiển thị toàn bộ {{ cat.total_count }} bài tập trong Chặng {{ cat.step }} ({{ cat.basic_sub.total }} Basic + {{ cat.advanced_sub.total }} Advanced)</span>
+                        <span>{{ t('Hiển thị toàn bộ', 'Show all') }} {{ cat.visible_problem_count }} {{ t('bài tập đang mở trong Chặng', 'visible problems in Stage') }} {{ cat.step }} ({{ cat.basic_sub.total }} Basic + {{ cat.preview_advanced_count }}/{{ cat.advanced_sub.total }} Advanced)</span>
                     </button>
                 </div>
             {% endif %}

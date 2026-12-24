@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="{{ static('contests-list.css') }}">
 {% endblock %}
 
+{% block title_row %}{# Overridden #}{% endblock %}
+{% block title_ruler %}{# Overridden #}{% endblock %}
+
 {% block body %}
 <div class="contests-catalog-wrapper" id="contests-catalog-wrapper">
 
@@ -48,24 +51,24 @@
     <nav class="contests-filter-nav" aria-label="{{ _('Contest status filters') }}">
         <div class="filter-pill-group" id="contest-status-pills">
             <button type="button" class="filter-pill-btn active" data-tab="all">
-                <i class="fa fa-th-large"></i> {{ _("All Contests") }}
+                <i class="fa fa-th-large"></i> {{ t('Tất cả kỳ thi', 'All Contests') }}
             </button>
             <button type="button" class="filter-pill-btn" data-tab="ongoing">
                 <span class="live-dot-pulse"></span>
-                {{ _("Ongoing") }}
+                {{ t('Đang diễn ra', 'Ongoing') }}
                 {% if current_contests or active_participations %}
                     <span class="pill-badge pill-badge-live">{{ (current_contests|length) + (active_participations|length) }}</span>
                 {% endif %}
             </button>
             <button type="button" class="filter-pill-btn" data-tab="upcoming">
                 <i class="fa fa-calendar-check-o"></i>
-                {{ _("Upcoming") }}
+                {{ t('Sắp diễn ra', 'Upcoming') }}
                 {% if future_contests %}
                     <span class="pill-badge">{{ future_contests|length }}</span>
                 {% endif %}
             </button>
             <button type="button" class="filter-pill-btn" data-tab="past">
-                <i class="fa fa-history"></i> {{ _("Past") }}
+                <i class="fa fa-history"></i> {{ t('Đã kết thúc', 'Past') }}
             </button>
         </div>
     </nav>
@@ -77,7 +80,7 @@
             <div class="featured-content-col">
                 <div class="featured-badge-row">
                     <span class="badge-featured-label">
-                        <i class="fa fa-star"></i> {{ _("FEATURED CONTEST") }}
+                        <i class="fa fa-star"></i> {{ t('KỲ THI NỔI BẬT', 'FEATURED CONTEST') }}
                     </span>
                     {% if featured_contest.is_rated %}
                         <span class="badge-tag-pill tag-rated">{{ _("Rated") }}</span>
@@ -130,11 +133,11 @@
                         {% elif featured_contest.end_time < now %}
                             <i class="fa fa-bar-chart"></i> {{ _("View Results & Standings") }}
                         {% else %}
-                            <i class="fa fa-play-circle"></i> {{ _("Enter Contest") }}
+                            <i class="fa fa-play-circle"></i> {{ t('Vào thi ngay', 'Enter Contest') }}
                         {% endif %}
                     </a>
                     <a href="{{ url('contest_ranking', featured_contest.key) }}" class="btn-hero-secondary">
-                        <i class="fa fa-trophy"></i> {{ _("Scoreboard") }}
+                        <i class="fa fa-trophy"></i> {{ t('Bảng xếp hạng', 'Scoreboard') }}
                     </a>
                 </div>
             </div>
@@ -144,11 +147,11 @@
                 <div class="timer-card-box">
                     <div class="timer-box-header">
                         {% if featured_contest.start_time > now %}
-                            <span class="timer-label">{{ _("Starts In") }}</span>
+                            <span class="timer-label">{{ t('Bắt đầu sau', 'Starts In') }}</span>
                         {% elif featured_contest.end_time > now %}
-                            <span class="timer-label text-live">{{ _("Ends In") }}</span>
+                            <span class="timer-label text-live">{{ t('Kết thúc sau', 'Ends In') }}</span>
                         {% else %}
-                            <span class="timer-label text-ended">{{ _("Contest Concluded") }}</span>
+                            <span class="timer-label text-ended">{{ t('Kỳ thi đã kết thúc', 'Contest Concluded') }}</span>
                         {% endif %}
                     </div>
 
@@ -199,7 +202,7 @@
                 <div class="section-header-bar">
                     <div class="section-title-wrap">
                         <span class="live-indicator-dot"></span>
-                        <h2 class="section-title">{{ _("Ongoing Contests") }}</h2>
+                        <h2 class="section-title">{{ t('Kỳ thi đang diễn ra', 'Ongoing Contests') }}</h2>
                         <span class="section-badge">{{ (current_contests|length) + (active_participations|length) }}</span>
                     </div>
                 </div>
@@ -209,7 +212,7 @@
                         <thead>
                             <tr>
                                 <th class="col-contest">{{ _("Contest") }}</th>
-                                <th class="col-time">{{ _("Time Left") }}</th>
+                                <th class="col-time">{{ t('Còn lại', 'Time Left') }}</th>
                                 <th class="col-format">{{ _("Format") }}</th>
                                 <th class="col-rating">{{ _("Rated") }}</th>
                                 <th class="col-action">{{ _("Action") }}</th>
@@ -244,7 +247,7 @@
                                     </td>
                                     <td class="col-action">
                                         <a href="{{ url('contest_view', contest.key) }}" class="btn-table-primary">
-                                            {{ _("Resume") }} <i class="fa fa-arrow-right"></i>
+                                            {{ t('Tiếp tục', 'Resume') }} <i class="fa fa-arrow-right"></i>
                                         </a>
                                     </td>
                                 </tr>
@@ -277,7 +280,7 @@
                                     </td>
                                     <td class="col-action">
                                         <a href="{{ url('contest_view', contest.key) }}" class="btn-table-primary">
-                                            {{ _("Enter") }} <i class="fa fa-play"></i>
+                                            {{ t('Vào thi', 'Enter') }} <i class="fa fa-play"></i>
                                         </a>
                                     </td>
                                 </tr>
@@ -294,7 +297,7 @@
                 <div class="section-header-bar">
                     <div class="section-title-wrap">
                         <i class="fa fa-calendar-check-o section-icon"></i>
-                        <h2 class="section-title">{{ _("Upcoming Contests") }}</h2>
+                        <h2 class="section-title">{{ t('Kỳ thi sắp diễn ra', 'Upcoming Contests') }}</h2>
                         <span class="section-badge">{{ future_contests|length }}</span>
                     </div>
                 </div>
@@ -361,7 +364,7 @@
                 <div class="section-header-bar">
                     <div class="section-title-wrap">
                         <i class="fa fa-history section-icon"></i>
-                        <h2 class="section-title">{{ _("Past Contests") }}</h2>
+                        <h2 class="section-title">{{ t('Các kỳ thi trước', 'Past Contests') }}</h2>
                         <span class="section-badge">{{ object_list|length }}</span>
                     </div>
                 </div>
@@ -439,10 +442,10 @@
             <!-- Widget 1: Mini Contest Calendar -->
             <div class="sidebar-widget-card widget-calendar">
                 <div class="widget-header">
-                    <h3 class="widget-title"><i class="fa fa-calendar"></i> {{ _("Contest Calendar") }}</h3>
+                    <h3 class="widget-title"><i class="fa fa-calendar"></i> {{ t('Lịch Kỳ thi', 'Contest Calendar') }}</h3>
                     <span class="widget-month-tag">{{ now|date("F Y") }}</span>
                 </div>
-                <div class="calendar-grid-box" id="mini-contest-calendar">
+                <div class="calendar-grid-box" id="mini-contest-calendar" data-contest-days="{{ contest_calendar_days_json|default('{}') }}">
                     <div class="cal-days-header">
                         <span>{{ _("Su") }}</span>
                         <span>{{ _("Mo") }}</span>
@@ -458,17 +461,17 @@
                 </div>
                 <div class="widget-calendar-footer">
                     <span class="legend-dot dot-contest"></span>
-                    <span class="legend-text">{{ _("Contest Day") }}</span>
+                    <span class="legend-text">{{ t('Ngày có kỳ thi', 'Contest Day') }}</span>
                     <span class="legend-dot dot-today"></span>
-                    <span class="legend-text">{{ _("Today") }}</span>
+                    <span class="legend-text">{{ t('Hôm nay', 'Today') }}</span>
                 </div>
             </div>
 
-            <!-- Widget 2: Rating Leaders / Top Contestants -->
+            <!-- Widget 2: Top Competitors & Arena Hub Shortcut -->
             <div class="sidebar-widget-card widget-leaders">
                 <div class="widget-header">
-                    <h3 class="widget-title"><i class="fa fa-trophy"></i> {{ _("Rating Leaders") }}</h3>
-                    <a href="{{ url('user_list') }}" class="widget-link">{{ _("All") }} <i class="fa fa-angle-right"></i></a>
+                    <h3 class="widget-title"><i class="fa fa-trophy"></i> {{ t("Bảng vàng Kỳ thi", "Top Competitors") }}</h3>
+                    <a href="{{ url('user_list') }}" class="widget-link">{{ t("Tất cả", "All") }} <i class="fa fa-angle-right"></i></a>
                 </div>
                 <div class="leaders-list">
                     {% for profile in top_contestants %}
@@ -478,14 +481,34 @@
                                 <a href="{{ url('user_page', profile.user.username) }}" class="leader-username rating-{{ profile.rating_class }}">
                                     {{ profile.display_name }}
                                 </a>
-                                <span class="leader-rating">{{ profile.rating|default(1500)|int }}</span>
+                                <span class="leader-rating">{{ (profile.rating|int ~ ' Elo') if profile.rating is not none else (profile.points|round|int ~ ' pts') }}</span>
                             </div>
                         </div>
                     {% else %}
                         <div class="leaders-empty">
-                            <p>{{ _("No rated participants yet.") }}</p>
+                            <p>{{ t("Chưa có thí sinh tham gia.", "No participants yet.") }}</p>
                         </div>
                     {% endfor %}
+                </div>
+            </div>
+
+            <!-- Widget 2b: Virtual Mock Exams & 1v1 Speed Duel -->
+            <div class="sidebar-widget-card widget-arena-bridge" style="background:linear-gradient(135deg,#0F172A,#1E293B);color:#FFFFFF;border-color:rgba(255,255,255,0.08);">
+                <div class="widget-header" style="border-bottom-color:rgba(255,255,255,0.12);">
+                    <h3 class="widget-title" style="color:#FFFFFF;"><i class="fa fa-graduation-cap text-orange"></i> {{ t("Luyện thi & Đấu 1v1", "Practice Arenas") }}</h3>
+                </div>
+                <div class="rules-body" style="display:flex;flex-direction:column;gap:0.55rem;">
+                    <p style="margin:0;font-size:0.81rem;color:#CBD5E1;line-height:1.45;">
+                        {{ t("Luyện bộ đề Chuyên Tin / HSG có bấm giờ bất kỳ lúc nào hoặc thách đấu tốc độ 1v1 trực tiếp.", "Take timed Olympiad Virtual Mock Exams anytime or challenge rivals in 1v1 Speed Duels.") }}
+                    </p>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.2rem;">
+                        <a href="{{ url('arena_exams') }}" style="flex:1;text-align:center;padding:0.45rem 0.7rem;border-radius:8px;background:#F97316;color:#FFFFFF;font-size:0.79rem;font-weight:700;text-decoration:none;">
+                            <i class="fa fa-graduation-cap"></i> {{ t("Kho đề thi thử", "Mock Exams") }}
+                        </a>
+                        <a href="{{ url('arena_duels') }}" style="flex:1;text-align:center;padding:0.45rem 0.7rem;border-radius:8px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#FFFFFF;font-size:0.79rem;font-weight:700;text-decoration:none;">
+                            <i class="fa fa-bolt"></i> {{ t("Đấu 1v1", "1v1 Duel") }}
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -508,5 +531,5 @@
 
 {% block js_media %}
     {{ super() }}
-    <script src="{{ static('contests-list.js') }}"></script>
+    <script src="{{ static('contests-list.js') ~ '?v=20261123_08' }}"></script>
 {% endblock %}

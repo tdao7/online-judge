@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+    <div class="arena-cert-showcase">
+        <div class="cert-seal-top">
+            <i class="fa fa-certificate"></i>
+            <span>{{ t('VCODERLOG ARENA — CHỨNG CHỈ XÁC THỰC NĂNG LỰC THUẬT TOÁN', 'VCODERLOG ARENA — VERIFIED ALGORITHM SKILL CERTIFICATE') }}</span>
+        </div>
+        <h1 class="cert-recipient">{{ cert.profile.display_name }}</h1>
+        <p class="cert-handle">@{{ cert.profile.user.username }}</p>
+        <p class="cert-statement">{{ t('Đã hoàn thành xuất sắc chương trình huấn luyện:', 'Has successfully completed the curriculum requirements for:') }}</p>
+        <h2 class="cert-track-name">{{ cert.track_title }}</h2>
+
+        <div class="cert-metrics-row">
+            <div class="cert-metric"><span>{{ t('Số bài AC', 'Solved Problems') }}</span><strong>{{ cert.solved_count }} / {{ cert.total_count }}</strong></div>
+            <div class="cert-metric"><span>{{ t('Tỷ lệ hoàn thành', 'Completion Rate') }}</span><strong>{{ cert.completion_pct }}%</strong></div>
+            <div class="cert-metric"><span>{{ t('Ngày cấp', 'Issued Date') }}</span><strong>{{ cert.issued_at|date("d/m/Y") }}</strong></div>
+            <div class="cert-metric"><span>{{ t('Mã xác thực', 'Credential ID') }}</span><strong><code>{{ cert.cert_code }}</code></strong></div>
+        </div>
+
+        <div class="cert-actions-row">
+            <button type="button" class="btn-vcoder-outline" onclick="window.print()"><i class="fa fa-print"></i> {{ t('In / Lưu PDF', 'Print / Save PDF') }}</button>
+            <a href="{{ url('user_page', cert.profile.user.username) }}" class="btn-vcoder-primary">{{ t('Hồ sơ thí sinh', 'Learner Profile') }} &rarr;</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

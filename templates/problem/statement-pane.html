@@ -24,6 +24,25 @@
             <span>{{ _('Comments') }} ({{ comment_list|length if comment_list is defined and comment_list else 0 }})</span>
         </button>
     {% endif %}
+
+    {% if not request.in_contest %}
+        <button type="button" class="statement-tab-item" id="tab-arena-hints" role="tab" aria-controls="panel-arena-hints">
+            <i class="fa fa-lightbulb-o" aria-hidden="true"></i>
+            <span>{{ t('Gợi ý & Giải', 'Hints & Editorial') }}</span>
+        </button>
+        <button type="button" class="statement-tab-item" id="tab-arena-sensei" role="tab" aria-controls="panel-arena-sensei">
+            <i class="fa fa-magic" aria-hidden="true"></i>
+            <span>{{ _('AI Sensei') }}</span>
+        </button>
+    {% endif %}
+    <button type="button" class="statement-tab-item" id="tab-arena-runtime" role="tab" aria-controls="panel-arena-runtime">
+        <i class="fa fa-tachometer" aria-hidden="true"></i>
+        <span>{{ t('Top Tối ưu', 'Top Runtime') }}</span>
+    </button>
+    <button type="button" class="statement-tab-item" id="tab-arena-note" role="tab" aria-controls="panel-arena-note">
+        <i class="fa fa-bookmark-o" aria-hidden="true"></i>
+        <span>{{ t('Ghi chú', 'Notes') }}</span>
+    </button>
 </div>
 
 <!-- Statement Body Panel -->
@@ -59,3 +78,58 @@
         </div>
     </div>
 {% endif %}
+
+<!-- Arena IDE Addon Panels -->
+{% if not request.in_contest %}
+<div class="statement-panel-body arena-addon-panel" id="panel-arena-hints" style="display: none;" role="tabpanel" aria-labelledby="tab-arena-hints">
+    <div class="arena-panel-head">
+        <h3><i class="fa fa-lightbulb-o text-orange"></i> {{ t('Hệ thống Gợi ý 3 Tầng & Lời giải', '3-Tier Hints & Official Editorial') }}</h3>
+        <p class="arena-panel-sub">{{ t('Mở từng tầng gợi ý trước khi xem lời giải hoàn chỉnh để rèn tư duy tự giải thuật toán.', 'Reveal progressive hints step-by-step before unlocking the full editorial.') }}</p>
+    </div>
+    <div id="arena-hints-content"></div>
+</div>
+
+<div class="statement-panel-body arena-addon-panel" id="panel-arena-sensei" style="display: none;" role="tabpanel" aria-labelledby="tab-arena-sensei">
+    <div class="arena-panel-head">
+        <h3><i class="fa fa-magic text-orange"></i> {{ t('AI Sensei — Trợ lý Debug Thuật toán', 'AI Sensei — Algorithm Debug Mentor') }}</h3>
+        <p class="arena-panel-sub">{{ t('AI đọc trực tiếp đề bài và code trên editor của bạn để chỉ ra lỗi logic, tràn số hoặc nút thắt TLE (không chép sẵn lời giải).', 'Analyzes the problem statement and your current editor code to identify logic bugs, overflows, or TLE bottlenecks without spoiling full solutions.') }}</p>
+    </div>
+    <div class="arena-sensei-actions">
+        <button type="button" class="arena-btn-primary btn-sensei-mode" data-mode="debug"><i class="fa fa-bug"></i> {{ t('Phân tích lỗi WA / TLE / RE', 'Debug WA / TLE / RE') }}</button>
+        <button type="button" class="arena-btn-outline btn-sensei-mode" data-mode="complexity"><i class="fa fa-clock-o"></i> {{ t('Đánh giá độ phức tạp', 'Complexity Check') }}</button>
+        <button type="button" class="arena-btn-outline btn-sensei-mode" data-mode="approach"><i class="fa fa-compass"></i> {{ t('Gợi ý hướng làm', 'Approach Hint') }}</button>
+    </div>
+    <div class="arena-sensei-qbox">
+        <input type="text" id="arena-sensei-question" class="arena-input" placeholder="{{ t('Hỏi AI Sensei (VD: Vì sao bị TLE với N=10^5?)...', 'Ask AI Sensei (e.g., Why does my code get TLE for N=10^5?)...') }}">
+        <button type="button" id="btn-sensei-ask" class="arena-btn-outline">{{ t('Hỏi', 'Ask') }}</button>
+    </div>
+    <div id="arena-sensei-output" class="arena-sensei-output">
+        <div class="arena-empty-hints"><p>{{ t('Bấm một trong các nút phía trên để AI Sensei kiểm tra code hiện tại trong trình soạn thảo.', 'Click any action above so AI Sensei can review your current editor code.') }}</p></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="statement-panel-body arena-addon-panel" id="panel-arena-runtime" style="display: none;" role="tabpanel" aria-labelledby="tab-arena-runtime">
+    <div class="arena-panel-head">
+        <h3><i class="fa fa-tachometer text-orange"></i> {{ t('Bảng xếp hạng Tối ưu Thời gian & Bộ nhớ', 'Top Runtime & Memory Leaderboard') }}</h3>
+        <p class="arena-panel-sub">{{ t('Top 20 bài nộp AC chạy nhanh nhất cho bài tập này.', 'Fastest 20 accepted submissions for this problem.') }}</p>
+    </div>
+    <div id="arena-runtime-content"></div>
+</div>
+
+<div class="statement-panel-body arena-addon-panel" id="panel-arena-note" style="display: none;" role="tabpanel" aria-labelledby="tab-arena-note">
+    <div class="arena-panel-head">
+        <h3><i class="fa fa-bookmark-o text-orange"></i> {{ t('Ghi chú cá nhân & Ôn tập', 'Personal Notes & Review') }}</h3>
+        <p class="arena-panel-sub">{{ t('Lưu lại mẹo giải, công thức hoặc đánh dấu bài cần làm lại trước kỳ thi.', 'Save key insights, formulas, or flag this problem for later revision.') }}</p>
+    </div>
+    <textarea id="arena-note-textarea" class="arena-note-textarea" rows="8" placeholder="{{ t('Ví dụ: Chú ý tràn số long long khi nhân a*b; dùng chặt nhị phân theo kết quả...', 'Example: Use long long to prevent overflow; binary search on answer...') }}"></textarea>
+    <div class="arena-note-controls">
+        <label class="arena-check-lbl"><input type="checkbox" id="arena-note-review"> <span>{{ t('Đánh dấu "Cần ôn lại"', 'Mark "Needs Review"') }}</span></label>
+        <label class="arena-check-lbl"><input type="checkbox" id="arena-note-bookmark"> <span>{{ t('Đánh dấu Sao (Yêu thích)', 'Star Bookmark') }}</span></label>
+        <button type="button" id="btn-save-arena-note" class="arena-btn-primary"><i class="fa fa-save"></i> {{ t('Lưu ghi chú', 'Save Note') }}</button>
+    </div>
+    <div class="arena-note-footer">
+        <span id="arena-note-status" class="arena-note-status"></span>
+        <a href="{{ url('arena_notes') }}" class="arena-note-all-link">{{ t('Xem toàn bộ Sổ tay', 'Open Full Notebook') }} &rarr;</a>
+    </div>
+</div>

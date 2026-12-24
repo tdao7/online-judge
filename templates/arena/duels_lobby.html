@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>Arena Hub</span>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Đấu trường 1v1 Speed Duel', '1v1 Speed Duel Arena') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1>{{ t('Đấu Trường Đối Kháng 1v1 (Code Battle)', '1v1 Speed Duel Arena (Code Battle)') }}</h1>
+        <p>{{ t('Thách đấu trực tiếp theo thời gian thực — hệ thống tự chọn đề cả 2 thí sinh chưa từng giải, chấm AC tức thì và tính điểm Battle Elo.', 'Real-time head-to-head coding battles — auto-selected unsolved problems, instant AC verdicts, and Battle Elo ratings.') }}</p>
+    </div>
+
+    <section class="vcoder-module-hero">
+        <div class="hero-left">
+            <span class="hero-eyebrow"><i class="fa fa-bolt"></i> VCODERLOG SPEED DUEL</span>
+            <h2 class="hero-headline">{{ t('So Tài Thuật Toán', 'Real-Time Algorithm') }} <span>{{ t('Theo Thời Gian Thực', '1v1 Code Battles') }}</span></h2>
+            <p class="hero-lead">{{ t('Tạo phòng và chia sẻ mã phòng 6 ký tự cho bạn cùng lớp hoặc đồng đội trong đội tuyển. Người giải hết nhanh hơn (hoặc nhiều bài hơn với penalty thấp hơn) sẽ giành chiến thắng và cộng +25 Elo.', 'Create a room and share the 6-character code with classmates or teammates. Solve faster with fewer penalties to win and gain +25 Battle Elo.') }}</p>
+            <div class="hero-cta-row">
+                <a href="#create-duel-panel" class="btn-vcoder-primary"><i class="fa fa-plus-circle"></i> {{ t('Tạo phòng đấu mới', 'Create Duel Room') }}</a>
+                <a href="#elo-tiers-card" class="btn-vcoder-glass"><i class="fa fa-shield"></i> {{ t('Luật & Bậc Battle Elo', 'Rules & Elo Tiers') }}</a>
+            </div>
+        </div>
+        <div class="hero-stats-glass">
+            <div class="glass-eyebrow">{{ t('TỔNG QUAN ĐẤU TRƯỜNG', 'ARENA OVERVIEW') }}</div>
+            <div class="glass-grid-4">
+                <div class="glass-stat">
+                    <i class="fa fa-clock-o text-orange"></i>
+                    <strong>{{ waiting_count }}</strong>
+                    <span>{{ t('Đang chờ', 'Waiting') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-bolt text-emerald"></i>
+                    <strong>{{ active_count }}</strong>
+                    <span>{{ t('Đang đấu', 'Active') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-check-circle text-sky"></i>
+                    <strong>{{ finished_count }}</strong>
+                    <span>{{ t('Đã hoàn tất', 'Finished') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-trophy text-amber"></i>
+                    <strong>1200</strong>
+                    <span>{{ t('Elo Gốc', 'Base Elo') }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vcoder-kpi-strip">
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-orange"><i class="fa fa-clock-o"></i></div>
+            <div><div class="kpi-val">{{ waiting_count }}</div><div class="kpi-lbl">{{ t('Phòng đang chờ đối thủ', 'Waiting Rooms') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-emerald"><i class="fa fa-bolt"></i></div>
+            <div><div class="kpi-val">{{ active_count }}</div><div class="kpi-lbl">{{ t('Trận đang diễn ra', 'Live Matches') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-blue"><i class="fa fa-flag-checkered"></i></div>
+            <div><div class="kpi-val">{{ finished_count }}</div><div class="kpi-lbl">{{ t('Tổng trận đã đấu', 'Completed Matches') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-purple"><i class="fa fa-users"></i></div>
+            <div><div class="kpi-val">{{ top_duelists|length }}</div><div class="kpi-lbl">{{ t('Đấu sĩ trên BXH', 'Ranked Duelists') }}</div></div>
+        </div>
+    </section>
+
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            <!-- Create Match Spotlight Card -->
+            <div class="vcoder-featured-card" id="create-duel-panel" style="display:block;">
+                <div class="featured-badges" style="margin-bottom:0.5rem;">
+                    <span class="badge-spotlight"><i class="fa fa-bolt"></i> {{ t('TẠO PHÒNG ĐẤU NHANH', 'QUICK MATCHMAKING') }}</span>
+                    <span class="badge-soft">{{ t('Tự động chọn đề chưa giải', 'Auto-picks unsolved problems') }}</span>
+                </div>
+                <h3 class="featured-title" style="margin-bottom:0.75rem;">{{ t('Khởi tạo Phòng Thách đấu 1v1', 'Launch a 1v1 Challenge Room') }}</h3>
+                {% if request.user.is_authenticated %}
+                    <form method="post" action="{{ url('arena_duel_create') }}" class="duel-create-form-grid">
+                        {% csrf_token %}
+                        <div>
+                            <label class="vcoder-field-lbl">{{ t('Mức độ đề', 'Difficulty') }}</label>
+                            <select name="difficulty" class="arena-input">
+                                <option value="basic">{{ t('Cơ bản (Basic)', 'Basic') }}</option>
+                                <option value="intermediate">{{ t('Trung bình (Intermediate)', 'Intermediate') }}</option>
+                                <option value="advanced">{{ t('Nâng cao (HSG / Chuyên Tin)', 'Advanced (Olympiad)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="vcoder-field-lbl">{{ t('Số lượng bài', 'Problems') }}</label>
+                            <select name="problem_count" class="arena-input">
+                                <option value="1">{{ t('1 bài (Tốc độ)', '1 problem (Blitz)') }}</option>
+                                <option value="2" selected>{{ t('2 bài (Chuẩn)', '2 problems (Standard)') }}</option>
+                                <option value="3">{{ t('3 bài (BO3)', '3 problems (BO3)') }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="vcoder-field-lbl">{{ t('Thời gian', 'Duration') }}</label>
+                            <select name="duration_minutes" class="arena-input">
+                                <option value="15">15 {{ t('phút', 'mins') }}</option>
+                                <option value="20" selected>20 {{ t('phút', 'mins') }}</option>
+                                <option value="30">30 {{ t('phút', 'mins') }}</option>
+                                <option value="45">45 {{ t('phút', 'mins') }}</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; align-items:flex-end;">
+                            <button type="submit" class="btn-vcoder-primary" style="width:100%;">
+                                <i class="fa fa-bolt"></i> {{ t('Tạo phòng ngay', 'Create Room') }}
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="auth-prompt-strip">
+                        <span>{{ t('Đăng nhập tài khoản VCoder Arena để mở phòng đấu hoặc nhận lời thách đấu từ bạn bè.', 'Sign in to your VCoder Arena account to create rooms or accept friend challenges.') }}</span>
+                        <a href="{{ url('auth_login') }}?next={{ request.path }}" class="btn-vcoder-primary btn-sm"><i class="fa fa-sign-in"></i> {{ t('Đăng nhập ngay', 'Log In Now') }}</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Open Waiting Rooms -->
+            <div class="vcoder-section-card">
+                <div class="section-card-head">
+                    <h3><i class="fa fa-clock-o text-orange"></i> {{ t('Phòng đang chờ đối thủ', 'Open Waiting Rooms') }} ({{ waiting_duels|length }})</h3>
+                    <a href="{{ url('arena_duels') }}" class="head-link"><i class="fa fa-refresh"></i> {{ t('Làm mới', 'Refresh') }}</a>
+                </div>
+                <div class="vcoder-rows-list">
+                    {% for d in waiting_duels %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge ico-orange"><i class="fa fa-bolt"></i></div>
+                            <div class="row-body">
+                                <div class="row-title-line">
+                                    <a href="{{ url('arena_duel_room', d.code) }}" class="row-title-link">{{ t('Phòng', 'Room') }} #{{ d.code }} — {{ d.creator.display_name }}</a>
+                                </div>
+                                <div class="row-badges-inline">
+                                    <span class="badge-cat">{{ d.difficulty_label }}</span>
+                                    <span class="badge-soft"><i class="fa fa-list-ul"></i> {{ d.problem_count }} {{ t('bài', 'problems') }}</span>
+                                    <span class="badge-soft"><i class="fa fa-clock-o"></i> {{ d.duration_minutes }} {{ t('phút', 'mins') }}</span>
+                                    <span class="badge-soft text-emerald">+25 / -15 Elo</span>
+                                </div>
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('arena_duel_room', d.code) }}" class="btn-vcoder-primary btn-sm">{{ t('Vào phòng', 'Enter Room') }} &rarr;</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-clock-o"></i>
+                            <h4>{{ t('Chưa có phòng nào đang chờ đối thủ', 'No waiting duel rooms right now') }}</h4>
+                            <p>{{ t('Tạo một phòng 1v1 mới và gửi mã 6 ký tự cho bạn cùng lớp để bắt đầu so tài ngay!', 'Create a new 1v1 room and share the 6-character code with a friend to battle!') }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Active & Recent Matches -->
+            <div class="vcoder-section-card">
+                <div class="section-card-head">
+                    <h3><i class="fa fa-history text-orange"></i> {{ t('Trận đấu đang diễn ra & gần đây', 'Live & Recent Matches') }}</h3>
+                </div>
+                <div class="vcoder-rows-list">
+                    {% for d in recent_duels %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge ico-purple"><i class="fa fa-trophy"></i></div>
+                            <div class="row-body">
+                                <div class="row-title-line">
+                                    <a href="{{ url('arena_duel_room', d.code) }}" class="row-title-link">
+                                        #{{ d.code }}: {{ d.creator.display_name }} vs {{ d.opponent.display_name if d.opponent else t('Đang chờ', 'Waiting') }}
+                                    </a>
+                                </div>
+                                <div class="row-badges-inline">
+                                    <span class="badge-soft">{{ d.status_label }}</span>
+                                    <span class="badge-soft">{{ d.problem_count }} {{ t('bài', 'problems') }} • {{ d.duration_minutes }} {{ t('phút', 'mins') }}</span>
+                                    {% if d.winner %}<span class="badge-emerald">{{ t('Thắng:', 'Winner:') }} {{ d.winner.display_name }}</span>{% endif %}
+                                </div>
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('arena_duel_room', d.code) }}" class="btn-vcoder-outline btn-sm">{{ t('Xem trận', 'View Match') }}</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-history"></i>
+                            <h4>{{ t('Chưa có lịch sử trận đấu', 'No match history yet') }}</h4>
+                            <p>{{ t('Các trận đấu hoàn tất sẽ hiển thị tại đây kèm người chiến thắng và biến động Elo.', 'Completed matches, winners, and Elo changes will appear here.') }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-trophy text-orange"></i> Top Battle Elo</h3>
+                    <a href="{{ url('user_list') }}" class="head-link">{{ t('BXH Chung', 'Rankings') }} &rarr;</a>
+                </div>
+                <div class="sidebar-rank-list">
+                    {% for item in top_duelists %}
+                        <a href="{{ url('user_page', item.profile.user.username) }}" class="sidebar-rank-item">
+                            <span class="rank-num rank-{{ loop.index }}">{{ loop.index }}</span>
+                            <img src="{{ gravatar(item.profile, 32) }}" class="rank-avatar arena-avatar-ring {{ item.avatar_frame }}" alt="{{ item.profile.display_name }}">
+                            <div class="rank-info">
+                                <strong>{{ item.profile.display_name }}</strong>
+                                <small>{{ t('Thắng:', 'Wins:') }} {{ item.wins }}/{{ item.matches }} ({{ item.win_rate }}%)</small>
+                            </div>
+                            <span class="rank-pts">{{ item.elo }} Elo</span>
+                        </a>
+                    {% else %}
+                        <p class="arena-muted">{{ t('Chưa có dữ liệu đấu sĩ.', 'No ranked duelists yet.') }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="vcoder-sidebar-card" id="elo-tiers-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-shield text-orange"></i> {{ t('Hệ bậc & Công thức Elo', 'Elo Tiers & Rules') }}</h3>
+                </div>
+                <div class="elo-tiers-grid">
+                    <div class="elo-tier-box tier-b"><strong>Bronze</strong><span>&lt; 1200</span></div>
+                    <div class="elo-tier-box tier-s"><strong>Silver</strong><span>1200–1449</span></div>
+                    <div class="elo-tier-box tier-g"><strong>Gold</strong><span>1450–1599</span></div>
+                    <div class="elo-tier-box tier-d"><strong>Diamond</strong><span>&ge; 1600</span></div>
+                </div>
+                <ul class="sidebar-rules-list" style="margin-top:0.85rem;">
+                    <li><i class="fa fa-plus-circle text-emerald"></i> {{ t('Thắng trận:', 'Victory:') }} <strong>+25 Battle Elo</strong>.</li>
+                    <li><i class="fa fa-minus-circle text-amber"></i> {{ t('Thua trận:', 'Defeat:') }} <strong>-15 Battle Elo</strong> ({{ t('tối thiểu 800', 'floor 800') }}).</li>
+                    <li><i class="fa fa-clock-o text-blue"></i> {{ t('Tính xếp hạng theo Tổng số bài AC & Tổng thời gian + phạt 120s/lần sai.', 'Ranked by total AC solved & total time + 120s penalty per wrong submission.') }}</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -22,6 +22,16 @@ registry.function('inlinei18n', inlinei18n)
 registry.function('mptt_tree', get_cached_trees)
 registry.function('user_trans', gettext)
 
+from django.utils.translation import get_language as _get_language
+
+
+@registry.function
+def t(vi_text, en_text=None):
+    if en_text is None:
+        return vi_text
+    lang = (_get_language() or 'en').lower()
+    return vi_text if lang.startswith('vi') else en_text
+
 
 @registry.function
 def counter(start=1):

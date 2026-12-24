@@ -1,59 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _("Register Account") }}{% endblock %}
+{% block title %}{{ t('Đăng ký tài khoản', 'Create Account') }} — {{ SITE_NAME }}{% endblock %}
 
 {% block media %}
     {% include "timezone/media-css.html" %}
     {{ form.media.css }}
-    <link rel="stylesheet" href="{{ static('auth-workspace.css') }}">
+    <link rel="stylesheet" href="{{ static('auth-workspace.css') ~ '?v=20261210_01' }}">
     <style>
-        .sortedm2m-container, .sortedm2m-container p.selector-filter {
-            width: 100% !important;
-        }
-
-        .sortedm2m-container p.selector-filter input {
-            width: 100% !important;
-            box-sizing: border-box;
-        }
-
-        ul.sortedm2m {
-            width: 100% !important;
-            min-height: 80px;
-            max-height: 180px;
-            box-sizing: border-box;
-        }
-
-        .form-field-error {
-            color: #DC2626;
-            font-size: 0.8rem;
-            margin-top: 4px;
-        }
-
-        .pass-req {
-            background: rgba(59, 130, 246, 0.08);
-            border: 1px solid rgba(59, 130, 246, 0.2);
-            border-radius: 8px;
-            padding: 0.65rem 0.85rem;
-            font-size: 0.8rem;
-            color: #1D4ED8;
-            margin: 6px 0;
-        }
-
-        .pass-req ul {
-            margin: 0;
-            padding-left: 1.25rem;
-        }
-
-        .tos-wrap {
-            font-size: 0.82rem;
-            color: #64748B;
-            margin: 1rem 0;
-        }
-
-        .tos-wrap a {
-            color: #F97316;
-            text-decoration: underline;
-        }
+        .form-field-error { color: #DC2626; font-size: 0.78rem; margin-top: 4px; }
+        .pass-req { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 8px 12px; font-size: 0.78rem; color: #1E40AF; margin: 6px 0; }
+        .pass-req ul { margin: 0; padding-left: 1.1rem; }
     </style>
 {% endblock %}
 
@@ -66,12 +22,21 @@
                 $('.pass-req').toggle('fast');
                 return false;
             });
+            {% if not form.is_bound %}
             try {
                 var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
                 if (typeof tz === 'string' && $('#id_timezone option[value="' + tz + '"]').length) {
                     $('#id_timezone').val(tz).change();
                 }
             } catch (e) {}
+            {% endif %}
+            $('.btn-pass-eye').on('click', function () {
+                var inp = document.getElementById($(this).data('target'));
+                if (!inp) return;
+                var isPwd = inp.type === 'password';
+                inp.type = isPwd ? 'text' : 'password';
+                $(this).find('i').toggleClass('fa-eye', !isPwd).toggleClass('fa-eye-slash', isPwd);
+            });
         });
     </script>
     {% if form.captcha %}
@@ -83,152 +48,250 @@
 {% block title_ruler %}{# Suppressed legacy hr ruler #}{% endblock %}
 
 {% block body %}
-<div class="auth-page-container" id="auth-register-container">
-    <div class="auth-card card-wide" id="auth-register-card">
+<div class="auth-page-container vc-auth-portal" id="auth-register-container">
+    <div class="auth-card vc-auth-card vc-auth-card-register" id="auth-register-card">
 
-        <div class="auth-header">
-            <div class="auth-logo-badge">
-                <i class="fa fa-user-plus"></i>
-            </div>
-            <h1 class="auth-title">{{ _("Create Your Account") }}</h1>
-            <p class="auth-subtitle">{{ _("Join thousands of developers competing and practicing daily") }}</p>
+        <!-- Real VCoderLog Brand Logo -->
+        <div class="vc-auth-brand">
+            <a href="{{ url('home') }}" class="vc-auth-brand-link">
+                <svg viewBox="0 0 64 64" width="36" height="36" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 14c-6 0-8 3-8 8v4c0 3-2 6-5 6 3 0 5 3 5 6v4c0 5 2 8 8 8" />
+                    <path d="M46 14c6 0 8 3 8 8v4c0 3 2 6 5 6-3 0-5 3-5 6v4c0 5-2 8-8 8" />
+                    <path d="M22 22 15 32l7 10" />
+                    <path d="m42 22 7 10-7 10" />
+                    <path d="m25 22 7 20 7-20" stroke="#EA580C" stroke-width="5" />
+                </svg>
+                <span class="vc-auth-brand-wordmark">VCoderLog <span style="color:#EA580C;">Arena</span></span>
+            </a>
+        </div>
+
+        <!-- Unified Segmented Auth Switcher (Login | Register) -->
+        <div class="vc-auth-tabs" role="tablist" aria-label="{{ t('Chuyển chế độ tài khoản', 'Authentication Mode') }}">
+            <a href="{{ url('auth_login') }}?next={{ (next or '/')|urlencode }}" class="vc-auth-tab" role="tab" aria-selected="false">
+                {{ t('Đăng nhập', 'Sign In') }}
+            </a>
+            <a href="{{ url('registration_register') }}?next={{ (next or '/')|urlencode }}" class="vc-auth-tab is-active" role="tab" aria-selected="true">
+                {{ t('Đăng ký', 'Create Account') }}
+            </a>
         </div>
 
         {% if form.errors %}
-            <div class="auth-alert-error" id="form-errors">
+            <div class="auth-alert-error" id="form-errors" style="margin-bottom:12px;">
                 <i class="fa fa-exclamation-circle"></i>
-                <p>{{ _("Please correct the errors indicated below.") }}</p>
+                <p>{{ t('Vui lòng kiểm tra lại các thông tin báo lỗi bên dưới.', 'Please correct the errors indicated below.') }}</p>
             </div>
         {% endif %}
 
-        <form id="edit-form" action="" method="post" class="auth-form">
+        <form id="edit-form" action="" method="post" class="auth-form vc-auth-form-compact">
             {% csrf_token %}
 
-            <div class="form-group">
-                <label for="id_username">{{ _("Username") }}</label>
-                <div class="input-wrap">
-                    <i class="fa fa-user input-icon"></i>
-                    {{ form.username }}
+            <div class="auth-form-grid-2">
+                <div class="form-group">
+                    <label for="id_username">{{ t('Tên đăng nhập', 'Username') }}</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-user input-icon"></i>
+                        {{ form.username }}
+                    </div>
+                    {% if form.username.errors %}<div class="form-field-error">{{ form.username.errors }}</div>{% endif %}
                 </div>
-                {% if form.username.errors %}
-                    <div class="form-field-error">{{ form.username.errors }}</div>
-                {% endif %}
-            </div>
 
-            <div class="form-group">
-                <label for="id_email">{{ _("Email Address") }}</label>
-                <div class="input-wrap">
-                    <i class="fa fa-envelope input-icon"></i>
-                    {{ form.email }}
-                </div>
-                {% if form.email.errors %}
-                    <div class="form-field-error">{{ form.email.errors }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="id_password1">
-                    {{ _("Password") }}
-                    <small style="margin-left: 6px;">(<a href="#" class="pass-req-link" style="color: #F97316;">{{ _("requirements") }}</a>)</small>
-                </label>
-                <div style="display: none;" class="pass-req">
-                    <ul>
-                        {% for validator in password_validators %}
-                            <li>{{ validator.get_help_text() }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                <div class="input-wrap">
-                    <i class="fa fa-lock input-icon"></i>
-                    {{ form.password1 }}
-                </div>
-                {% if form.password1.errors %}
-                    <div class="form-field-error">{{ form.password1.errors }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="id_password2">{{ _("Confirm Password") }}</label>
-                <div class="input-wrap">
-                    <i class="fa fa-check-circle input-icon"></i>
-                    {{ form.password2 }}
-                </div>
-                {% if form.password2.errors %}
-                    <div class="form-field-error">{{ form.password2.errors }}</div>
-                {% endif %}
-            </div>
-
-            <div class="form-group">
-                <label for="id_timezone">
-                    {{ _("Timezone") }}
-                    <small style="float: right;">
-                        <a id="open-map" href="#" data-featherlight=".map-wrap" style="color: #F97316;">{{ _("pick from map") }}</a>
-                    </small>
-                </label>
-                <div class="input-wrap">
-                    <i class="fa fa-globe input-icon"></i>
-                    {{ form.timezone }}
+                <div class="form-group">
+                    <label for="id_email">{{ t('Email', 'Email') }}</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-envelope input-icon"></i>
+                        {{ form.email }}
+                    </div>
+                    {% if form.email.errors %}<div class="form-field-error">{{ form.email.errors }}</div>{% endif %}
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="id_language">{{ _("Preferred Programming Language") }}</label>
-                <div class="input-wrap">
-                    <i class="fa fa-code input-icon"></i>
-                    {{ form.language }}
+            <div class="auth-form-grid-2">
+                <div class="form-group">
+                    <div class="vc-label-row">
+                        <label for="id_password1" style="margin:0;">{{ t('Mật khẩu', 'Password') }}</label>
+                        <a href="#" class="pass-req-link vc-forgot-inline">{{ t('Yêu cầu?', 'Rules?') }}</a>
+                    </div>
+                    <div class="input-wrap">
+                        <i class="fa fa-lock input-icon"></i>
+                        {{ form.password1 }}
+                        <button type="button" class="btn-pass-eye" data-target="id_password1" aria-label="{{ t('Hiện mật khẩu', 'Toggle password') }}">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.password1.errors %}<div class="form-field-error">{{ form.password1.errors }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password2">{{ t('Xác nhận mật khẩu', 'Confirm Password') }}</label>
+                    <div class="input-wrap">
+                        <i class="fa fa-check-circle input-icon"></i>
+                        {{ form.password2 }}
+                        <button type="button" class="btn-pass-eye" data-target="id_password2" aria-label="{{ t('Hiện xác nhận mật khẩu', 'Toggle password confirm') }}">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.password2.errors %}<div class="form-field-error">{{ form.password2.errors }}</div>{% endif %}
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>{{ _("Affiliated Organizations / Schools") }}</label>
-                {{ form.organizations }}
-                {% if form.organizations.errors %}
-                    <div class="form-field-error">{{ form.organizations.errors }}</div>
-                {% endif %}
+            <div style="display:none;" class="pass-req">
+                <ul>
+                    {% for validator in password_validators %}
+                        <li>{{ validator.get_help_text() }}</li>
+                    {% endfor %}
+                </ul>
             </div>
 
-            {% if form.newsletter %}
-                <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin-top: 4px;">
-                    {{ form.newsletter }}
-                    <label for="id_newsletter" style="margin: 0; color: #475569; font-weight: 500;">
-                        {{ _("Notify me about upcoming contests and events") }}
+            <!-- Compact Age Selector (Law 91/2025/QH15) -->
+            <div class="vc-age-compact">
+                <span class="vc-age-label">{{ t('Độ tuổi:', 'Age:') }}</span>
+                <div class="vc-age-pills">
+                    <label class="vc-age-pill">
+                        <input type="radio" name="age_group" value="adult_16_plus" {% if form.age_group.value() != 'under_16' %}checked{% endif %} onchange="toggleRegGuardian()">
+                        <span>{{ t('Từ 16 tuổi trở lên', '16 or older') }}</span>
+                    </label>
+                    <label class="vc-age-pill">
+                        <input type="radio" name="age_group" value="under_16" {% if form.age_group.value() == 'under_16' %}checked{% endif %} onchange="toggleRegGuardian()">
+                        <span>{{ t('Dưới 16 tuổi', 'Under 16') }}</span>
                     </label>
                 </div>
-            {% endif %}
+            </div>
+
+            <div id="reg-guardian-box" style="display:none; background:#FFF7ED; border:1px solid #FDBA74; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+                <label class="vc-checkbox-row" style="padding:2px 0 6px;">
+                    {{ form.guardian_confirmed }}
+                    <span>{{ t('Xác nhận đã có sự đồng ý của Cha/Mẹ hoặc Người giám hộ hợp pháp (<16 tuổi).', 'Confirm parent or legal guardian consent (under 16).') }}</span>
+                </label>
+                {% if form.guardian_confirmed.errors %}<div class="form-field-error">{{ form.guardian_confirmed.errors }}</div>{% endif %}
+                <div class="input-wrap" style="margin-top:4px;">
+                    <i class="fa fa-envelope input-icon"></i>
+                    {{ form.guardian_contact_email }}
+                </div>
+                {% if form.guardian_contact_email.errors %}<div class="form-field-error">{{ form.guardian_contact_email.errors }}</div>{% endif %}
+            </div>
+
+            <!-- Mandatory Core Consent -->
+            <div class="vc-core-consent-box">
+                <label class="vc-checkbox-row" style="padding:2px 0;">
+                    {{ form.accept_legal_core }}
+                    <span>
+                        {{ t('Tôi đồng ý với', 'I agree to the') }}
+                        <a href="{{ url('terms_of_service') }}" target="_blank" style="color:#EA580C; font-weight:600;">{{ t('Điều khoản', 'Terms') }}</a>
+                        {{ t('và', 'and') }}
+                        <a href="{{ url('privacy_policy') }}" target="_blank" style="color:#EA580C; font-weight:600;">{{ t('Chính sách Dữ liệu Cá nhân', 'Privacy Policy') }}</a>&nbsp;<span class="vc-req-star">*</span>
+                    </span>
+                </label>
+                {% if form.accept_legal_core.errors %}<div class="form-field-error">{{ form.accept_legal_core.errors }}</div>{% endif %}
+            </div>
+
+            <!-- Collapsible Optional Profile & ND 356 Granular Consents (keeps signup super clean!) -->
+            <details class="vc-auth-more" {% if form.display_nickname.errors or form.school_affiliation.errors or form.timezone.errors or form.language.errors %}open{% endif %}>
+                <summary>
+                    <span><i class="fa fa-sliders"></i> {{ t('Tuỳ chọn hồ sơ & Quyền riêng tư nâng cao (NĐ 356)', 'Optional Profile & Advanced Privacy (ND 356)') }}</span>
+                    <i class="fa fa-chevron-down vc-more-chev"></i>
+                </summary>
+                <div class="vc-auth-more-body">
+                    <div class="auth-form-grid-2">
+                        <div class="form-group">
+                            <label for="id_display_nickname">{{ t('Biệt danh hiển thị', 'Display Nickname') }}</label>
+                            <div class="input-wrap">
+                                <i class="fa fa-tag input-icon"></i>
+                                {{ form.display_nickname }}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="id_school_affiliation">{{ t('Trường / CLB thực tế', 'Actual School / Club') }}</label>
+                            <div class="input-wrap">
+                                <i class="fa fa-graduation-cap input-icon"></i>
+                                {{ form.school_affiliation }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="auth-form-grid-2">
+                        <div class="form-group">
+                            <label for="id_timezone">{{ t('Múi giờ', 'Timezone') }}</label>
+                            <div class="input-wrap input-wrap-select">{{ form.timezone }}</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="id_language">{{ t('Ngôn ngữ lập trình', 'Default Language') }}</label>
+                            <div class="input-wrap input-wrap-select">{{ form.language }}</div>
+                        </div>
+                    </div>
+                    <div style="display:none;">{{ form.organizations }}</div>
+                    <div style="border-top:1px dashed #E2E8F0; padding-top:8px; margin-top:4px;">
+                        <label class="vc-checkbox-row" style="padding:4px 0;">
+                            {{ form.allow_ai_processing }}
+                            <span>{{ t('Cho phép AI Sensei xử lý mã nguồn & gợi ý (nhạy cảm)', 'Allow AI Sensei code & hint processing (sensitive)') }}</span>
+                        </label>
+                        <label class="vc-checkbox-row" style="padding:4px 0;">
+                            {{ form.allow_learning_analytics }}
+                            <span>{{ t('Phân tích tiến độ & hành vi học tập', 'Learning behavior & streak analytics') }}</span>
+                        </label>
+                        <label class="vc-checkbox-row" style="padding:4px 0;">
+                            {{ form.allow_public_leaderboard }}
+                            <span>{{ t('Hiển thị tên trên bảng xếp hạng công khai', 'Show account on public leaderboard') }}</span>
+                        </label>
+                        <label class="vc-checkbox-row" style="padding:4px 0;">
+                            {{ form.allow_optional_comms }}
+                            <span>{{ t('Nhận thông báo kỳ thi & cập nhật học thuật', 'Receive contest & study notifications') }}</span>
+                        </label>
+                        {% if form.newsletter %}
+                            <label class="vc-checkbox-row" style="padding:4px 0;">
+                                {{ form.newsletter }}
+                                <span>{{ t('Nhận bản tin sự kiện', 'Subscribe to event newsletter') }}</span>
+                            </label>
+                        {% endif %}
+                    </div>
+                </div>
+            </details>
 
             {% if form.captcha %}
-                <div style="margin-top: 0.5rem;">
+                <div style="margin:8px 0;">
                     {{ form.captcha }}
-                    {% if form.captcha.errors %}
-                        <div class="form-field-error">{{ form.captcha.errors }}</div>
-                    {% endif %}
+                    {% if form.captcha.errors %}<div class="form-field-error">{{ form.captcha.errors }}</div>{% endif %}
                 </div>
             {% endif %}
 
-            {% if tos_url %}
-                <div class="tos-wrap">
-                    {{ (_('By registering, you agree to our [Terms & Conditions][0].') + '\n\n  [0]: ' + tos_url)|markdown('default', strip_paragraphs=True) }}
-                </div>
-            {% endif %}
-
-            <button type="submit" class="btn-auth-submit" id="btn-submit-register">
-                <span>{{ _("Create Account") }}</span>
+            <button type="submit" class="btn-auth-submit" id="btn-submit-register" style="margin-top:8px;">
+                <span>{{ t('Tạo tài khoản', 'Create Account') }}</span>
                 <i class="fa fa-arrow-right"></i>
             </button>
         </form>
 
-        <div class="auth-footer">
-            <span>{{ _("Already have an account?") }}</span>
-            <a href="{{ url('auth_login') }}">{{ _("Sign In") }}</a>
-        </div>
-
+        {% if has_google_auth %}
+            <div class="auth-divider vc-auth-divider-compact">
+                <span>{{ t('Hoặc', 'Or') }}</span>
+            </div>
+            <div class="auth-google-subtle">
+                <a href="{{ url('social:begin', 'google-oauth2') }}?next={{ (next or '/')|urlencode }}"
+                   class="btn-google-hero btn-google-subtle"
+                   id="btn-google-register"
+                   title="Google">
+                    <span class="google-hero-main">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span>{{ t('Tiếp tục với Google', 'Continue with Google') }}</span>
+                    </span>
+                </a>
+            </div>
+        {% endif %}
     </div>
 </div>
 
-<div class="map-wrap" style="display: none;">
-    <div class="map-inset">
-        <div class="map-axis-x"></div>
-        <div class="map-axis-y"></div>
-    </div>
-</div>
+<script>
+function toggleRegGuardian() {
+    var r = document.querySelector('input[name="age_group"]:checked');
+    var isMinor = r && r.value === 'under_16';
+    var box = document.getElementById('reg-guardian-box');
+    var lb = document.getElementById('id_allow_public_leaderboard');
+    if (box) box.style.display = isMinor ? 'block' : 'none';
+    if (lb && isMinor) lb.checked = false;
+}
+document.addEventListener('DOMContentLoaded', toggleRegGuardian);
+</script>
+{% include "registration/google_gis_script.html" %}
 {% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _("Rankings") }} — {{ SITE_NAME }}{% endblock %}
+{% block title %}{{ t('Bảng xếp hạng', 'Rankings') }} — {{ SITE_NAME }}{% endblock %}
 
 {% block media %}
     {{ super() }}
@@ -18,46 +18,41 @@
 {% block body %}
 <div class="rankings-catalog-wrapper" id="rankings-catalog-wrapper">
 
-    <!-- 1. Header Bar & Filters (Mockup 6.png) -->
+    <!-- 1. Header Bar & Filters -->
     <header class="rankings-catalog-header">
         <div class="header-titles">
-            <h1 class="rankings-main-title">{{ _("Rankings") }}</h1>
-            <p class="rankings-subtitle">{{ _("See the top competitive programmers on VCoder Arena.") }}</p>
+            <h1 class="rankings-main-title">{{ t('Bảng xếp hạng', 'Rankings') }}</h1>
+            <p class="rankings-subtitle">{{ t('Bảng xếp hạng các lập trình viên xuất sắc trên VCoder Arena.', 'See the top competitive programmers on VCoder Arena.') }}</p>
         </div>
 
-        <!-- Filter Dropdowns Row (Mockup 6.png) -->
+        <!-- Multi-Timeframe & Quick Arena Rankings Tabs -->
         <div class="rankings-filters-bar">
-            <div class="filter-dropdown-pill active" id="filter-scope">
+            <a href="{{ url('user_list') }}?timeframe=all" class="filter-dropdown-pill {% if timeframe == 'all' or not timeframe %}active{% endif %}" style="text-decoration:none;">
                 <i class="fa fa-globe"></i>
-                <span>{{ _("Global") }}</span>
-                <i class="fa fa-angle-down caret"></i>
-            </div>
-            <div class="filter-dropdown-pill" id="filter-timeframe">
-                <i class="fa fa-calendar-o"></i>
-                <span>{{ _("Monthly") }}</span>
-                <i class="fa fa-angle-down caret"></i>
-            </div>
-            <div class="filter-dropdown-pill" id="filter-contest-type">
+                <span>{{ t('Toàn thời gian', 'All Time') }}</span>
+            </a>
+            <a href="{{ url('user_list') }}?timeframe=month" class="filter-dropdown-pill {% if timeframe == 'month' %}active{% endif %}" style="text-decoration:none;">
+                <i class="fa fa-calendar"></i>
+                <span>{{ t('Tháng này (30 ngày)', 'This Month (30d)') }}</span>
+            </a>
+            <a href="{{ url('user_list') }}?timeframe=week" class="filter-dropdown-pill {% if timeframe == 'week' %}active{% endif %}" style="text-decoration:none;">
+                <i class="fa fa-fire"></i>
+                <span>{{ t('Tuần này (7 ngày)', 'This Week (7d)') }}</span>
+            </a>
+            <a href="{{ url('user_list') }}?timeframe=day" class="filter-dropdown-pill {% if timeframe == 'day' %}active{% endif %}" style="text-decoration:none;">
+                <i class="fa fa-bolt"></i>
+                <span>{{ t('Hôm nay (24h)', 'Today (24h)') }}</span>
+            </a>
+            <a href="{{ url('arena_duels') }}" class="filter-dropdown-pill" style="text-decoration:none;">
                 <i class="fa fa-trophy"></i>
-                <span>{{ _("All Contests") }}</span>
-                <i class="fa fa-angle-down caret"></i>
-            </div>
-            <div class="filter-dropdown-pill" id="filter-country">
-                <i class="fa fa-map-marker"></i>
-                <span>{{ _("All Countries") }}</span>
-                <i class="fa fa-angle-down caret"></i>
-            </div>
-            <div class="filter-dropdown-pill" id="filter-schools">
-                <i class="fa fa-university"></i>
-                <span>{{ _("All Schools") }}</span>
-                <i class="fa fa-angle-down caret"></i>
-            </div>
+                <span>{{ t('Top Đấu 1v1', 'Top 1v1 Duels') }}</span>
+            </a>
         </div>
     </header>
 
     <!-- 2. Top 3 Podium Cards (Rank 2, Rank 1, Rank 3) -->
     {% if podium and podium.rank_1 %}
-    <section class="rankings-podium-section" id="rankings-podium-section" aria-label="{{ _('Top 3 Podium') }}">
+    <section class="rankings-podium-section" id="rankings-podium-section" aria-label="{{ t('Top 3 Bảng vàng', 'Top 3 Podium') }}">
         <div class="podium-grid">
 
             <!-- Rank 2: Silver (Left) -->
@@ -70,20 +65,20 @@
                     <img src="{{ gravatar(podium.rank_2, 90) }}" class="podium-avatar" alt="{{ podium.rank_2.user.username }}">
                 </div>
                 <h3 class="podium-username">
-                    <a href="{{ url('user_page', podium.rank_2.user.username) }}">{{ podium.rank_2.user.username }}</a>
+                    <a href="{{ url('user_page', podium.rank_2.user.username) }}">{{ podium.rank_2.display_name }}</a>
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
-                    <span>{{ podium.rank_2.organizations.first().name if podium.rank_2.organizations.exists() else "Canada" }}</span>
+                    <span>{{ user_affiliation(podium.rank_2, LANGUAGE_CODE) }}</span>
                 </div>
                 <div class="podium-metrics-row">
                     <div class="metric-col">
-                        <span class="metric-val">{{ podium.rank_2.rating|default(1500)|int }}</span>
-                        <span class="metric-lbl">{{ _("Rating") }}</span>
+                        <span class="metric-val">{% if timeframe != 'all' %}{{ podium.rank_2.period_points|default(0) }}{% else %}{{ podium.rank_2.rating|int if podium.rank_2.rating is not none else (podium.rank_2.points|round|int) }}{% endif %}</span>
+                        <span class="metric-lbl">{% if timeframe != 'all' %}{{ t('Điểm kỳ', 'Period Pts') }}{% else %}{{ 'Rating' if podium.rank_2.rating is not none else t('Điểm', 'Score') }}{% endif %}</span>
                     </div>
                     <div class="metric-col">
-                        <span class="metric-val">{{ podium.rank_2.problem_count }}</span>
-                        <span class="metric-lbl">{{ _("Solved") }}</span>
+                        <span class="metric-val">{% if timeframe != 'all' %}{{ podium.rank_2.period_solved|default(0) }}{% else %}{{ podium.rank_2.problem_count }}{% endif %}</span>
+                        <span class="metric-lbl">{{ t('Đã giải', 'Solved') }}</span>
                     </div>
                 </div>
             </div>
@@ -99,20 +94,20 @@
                     <img src="{{ gravatar(podium.rank_1, 100) }}" class="podium-avatar" alt="{{ podium.rank_1.user.username }}">
                 </div>
                 <h3 class="podium-username">
-                    <a href="{{ url('user_page', podium.rank_1.user.username) }}">{{ podium.rank_1.user.username }}</a>
+                    <a href="{{ url('user_page', podium.rank_1.user.username) }}">{{ podium.rank_1.display_name }}</a>
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
-                    <span>{{ podium.rank_1.organizations.first().name if podium.rank_1.organizations.exists() else "Canada" }}</span>
+                    <span>{{ user_affiliation(podium.rank_1, LANGUAGE_CODE) }}</span>
                 </div>
                 <div class="podium-metrics-row">
                     <div class="metric-col">
-                        <span class="metric-val font-bold-gold">{{ podium.rank_1.rating|default(1500)|int }}</span>
-                        <span class="metric-lbl">{{ _("Rating") }}</span>
+                        <span class="metric-val font-bold-gold">{% if timeframe != 'all' %}{{ podium.rank_1.period_points|default(0) }}{% else %}{{ podium.rank_1.rating|int if podium.rank_1.rating is not none else (podium.rank_1.points|round|int) }}{% endif %}</span>
+                        <span class="metric-lbl">{% if timeframe != 'all' %}{{ t('Điểm kỳ', 'Period Pts') }}{% else %}{{ 'Rating' if podium.rank_1.rating is not none else t('Điểm', 'Score') }}{% endif %}</span>
                     </div>
                     <div class="metric-col">
-                        <span class="metric-val">{{ podium.rank_1.problem_count }}</span>
-                        <span class="metric-lbl">{{ _("Solved") }}</span>
+                        <span class="metric-val">{% if timeframe != 'all' %}{{ podium.rank_1.period_solved|default(0) }}{% else %}{{ podium.rank_1.problem_count }}{% endif %}</span>
+                        <span class="metric-lbl">{{ t('Đã giải', 'Solved') }}</span>
                     </div>
                 </div>
             </div>
@@ -127,20 +122,20 @@
                     <img src="{{ gravatar(podium.rank_3, 90) }}" class="podium-avatar" alt="{{ podium.rank_3.user.username }}">
                 </div>
                 <h3 class="podium-username">
-                    <a href="{{ url('user_page', podium.rank_3.user.username) }}">{{ podium.rank_3.user.username }}</a>
+                    <a href="{{ url('user_page', podium.rank_3.user.username) }}">{{ podium.rank_3.display_name }}</a>
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
-                    <span>{{ podium.rank_3.organizations.first().name if podium.rank_3.organizations.exists() else "United States" }}</span>
+                    <span>{{ user_affiliation(podium.rank_3, LANGUAGE_CODE) }}</span>
                 </div>
                 <div class="podium-metrics-row">
                     <div class="metric-col">
-                        <span class="metric-val">{{ podium.rank_3.rating|default(1500)|int }}</span>
-                        <span class="metric-lbl">{{ _("Rating") }}</span>
+                        <span class="metric-val">{% if timeframe != 'all' %}{{ podium.rank_3.period_points|default(0) }}{% else %}{{ podium.rank_3.rating|int if podium.rank_3.rating is not none else (podium.rank_3.points|round|int) }}{% endif %}</span>
+                        <span class="metric-lbl">{% if timeframe != 'all' %}{{ t('Điểm kỳ', 'Period Pts') }}{% else %}{{ 'Rating' if podium.rank_3.rating is not none else t('Điểm', 'Score') }}{% endif %}</span>
                     </div>
                     <div class="metric-col">
-                        <span class="metric-val">{{ podium.rank_3.problem_count }}</span>
-                        <span class="metric-lbl">{{ _("Solved") }}</span>
+                        <span class="metric-val">{% if timeframe != 'all' %}{{ podium.rank_3.period_solved|default(0) }}{% else %}{{ podium.rank_3.problem_count }}{% endif %}</span>
+                        <span class="metric-lbl">{{ t('Đã giải', 'Solved') }}</span>
                     </div>
                 </div>
             </div>
@@ -161,18 +156,18 @@
                         <thead>
                             <tr>
                                 <th class="col-rank">#</th>
-                                <th class="col-user">{{ _("User") }}</th>
-                                <th class="col-rating">{{ _("Rating") }}</th>
-                                <th class="col-solved">{{ _("Solved") }}</th>
-                                <th class="col-trend">{{ _("Trend") }}</th>
-                                <th class="col-badges">{{ _("Badges") }}</th>
+                                <th class="col-user">{{ t('Thành viên', 'User') }}</th>
+                                <th class="col-rating">{% if timeframe != 'all' %}{{ t('Điểm kỳ này', 'Period Pts') }}{% else %}{{ t('Điểm / Rating', 'Score / Rating') }}{% endif %}</th>
+                                <th class="col-solved">{{ t('Bài AC', 'Solved') }}</th>
+                                <th class="col-trend">Streak</th>
+                                <th class="col-badges">{{ t('Hạng khung', 'Frame Tier') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for u in table_users %}
                                 <tr class="ranking-row">
                                     <td class="col-rank">
-                                        <span class="rank-num">{{ u.rank or loop.index + 3 }}</span>
+                                        <span class="rank-num">{{ u.rank or loop.index }}</span>
                                     </td>
                                     <td class="col-user">
                                         <div class="user-cell-wrap">
@@ -183,52 +178,44 @@
                                                 </a>
                                                 <span class="user-country-tag">
                                                     <i class="fa fa-map-marker"></i>
-                                                    {{ u.organizations.first().name if u.organizations.exists() else "Global" }}
+                                                    {{ user_affiliation(u, LANGUAGE_CODE) }}
                                                 </span>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="col-rating">
-                                        <span class="rating-number font-bold">{{ u.rating|default(1500)|int }}</span>
+                                        <span class="rating-number font-bold">
+                                            {% if timeframe != 'all' %}
+                                                {{ u.period_points|default(0) }} {{ t('điểm', 'pts') }}
+                                            {% else %}
+                                                {{ u.rating|int if u.rating is not none else ((u.points|round|int) ~ ' ' ~ t('điểm', 'pts')) }}
+                                            {% endif %}
+                                        </span>
                                     </td>
                                     <td class="col-solved">
-                                        <span class="solved-count">{{ u.problem_count }}</span>
+                                        <span class="solved-count">{% if timeframe != 'all' %}{{ u.period_solved|default(0) }}{% else %}{{ u.problem_count }}{% endif %}</span>
                                     </td>
                                     <td class="col-trend">
-                                        {% if loop.index % 2 == 1 %}
-                                            <svg class="trend-sparkline trend-up" viewBox="0 0 60 16" width="60" height="16">
-                                                <path d="M2,13 L15,10 L30,12 L45,4 L58,2" fill="none" stroke="#22C55E" stroke-width="2" stroke-linecap="round"></path>
-                                            </svg>
-                                        {% else %}
-                                            <svg class="trend-sparkline trend-down" viewBox="0 0 60 16" width="60" height="16">
-                                                <path d="M2,3 L15,5 L30,4 L45,12 L58,14" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round"></path>
-                                            </svg>
-                                        {% endif %}
+                                        <span class="badge-pill {% if u.streak_days|default(0) > 0 %}pill-amber{% else %}pill-blue{% endif %}">
+                                            <i class="fa fa-fire"></i> {{ u.streak_days|default(0) }}d
+                                        </span>
                                     </td>
                                     <td class="col-badges">
                                         <div class="user-badges-list">
-                                            {% if loop.index == 1 %}
-                                                <span class="badge-pill pill-blue">USACO</span>
-                                                <span class="badge-pill pill-amber">ICPC</span>
-                                            {% elif loop.index == 2 %}
-                                                <span class="badge-pill pill-pink">CCC</span>
-                                                <span class="badge-pill pill-indigo">DMOJ</span>
-                                            {% elif loop.index == 3 %}
-                                                <span class="badge-pill pill-purple">APIO</span>
-                                                <span class="badge-pill pill-rose">IOI</span>
-                                            {% elif loop.index == 4 %}
-                                                <span class="badge-pill pill-blue">NOI</span>
-                                            {% else %}
-                                                <span class="badge-pill pill-pink">CCC</span>
-                                                <span class="badge-pill pill-blue">USACO</span>
-                                            {% endif %}
+                                            <span class="badge-pill arena-tier-pill {{ u.avatar_frame|default('tier-newbie') }}">
+                                                {% if u.avatar_frame == 'tier-diamond' %}{{ t('Kim Cương', 'Diamond') }}
+                                                {% elif u.avatar_frame == 'tier-gold' %}{{ t('Vàng', 'Gold') }}
+                                                {% elif u.avatar_frame == 'tier-silver' %}{{ t('Bạc', 'Silver') }}
+                                                {% elif u.avatar_frame == 'tier-bronze' %}{{ t('Đồng', 'Bronze') }}
+                                                {% else %}{{ t('Khởi Hành', 'Starter') }}{% endif %}
+                                            </span>
                                         </div>
                                     </td>
                                 </tr>
                             {% else %}
                                 <tr class="empty-row">
                                     <td colspan="6" class="empty-cell">
-                                        <p>{{ _("No rated participants found.") }}</p>
+                                        <p>{{ t('Chưa có thành viên nào trong bảng xếp hạng.', 'No participants found.') }}</p>
                                     </td>
                                 </tr>
                             {% endfor %}
@@ -250,43 +237,43 @@
             <!-- Panel 1: Ranking Insights -->
             <div class="rankings-sidebar-panel panel-insights">
                 <div class="panel-header">
-                    <h3 class="panel-title">{{ _("Ranking Insights") }}</h3>
+                    <h3 class="panel-title">{{ t('Thống kê BXH', 'Ranking Insights') }}</h3>
                 </div>
                 <div class="insights-grid">
                     <div class="insight-box">
                         <div class="insight-icon-row">
                             <i class="fa fa-users insight-icon icon-blue"></i>
                         </div>
-                        <span class="insight-val">{{ total_rated_users|default(3421) }}</span>
-                        <span class="insight-lbl">{{ _("Total Rated Users") }}</span>
+                        <span class="insight-val">{{ total_rated_users|default(0) }}</span>
+                        <span class="insight-lbl">{{ t('Tổng thành viên', 'Total Users') }}</span>
                     </div>
                     <div class="insight-box">
                         <div class="insight-icon-row">
                             <i class="fa fa-bar-chart insight-icon icon-teal"></i>
                         </div>
-                        <span class="insight-val">{{ new_this_month|default(184) }}</span>
-                        <span class="insight-lbl">{{ _("New This Month") }}</span>
+                        <span class="insight-val">{{ new_this_month|default(0) }}</span>
+                        <span class="insight-lbl">{{ t('Mới trong tháng', 'New This Month') }}</span>
                     </div>
                     <div class="insight-box">
                         <div class="insight-icon-row">
                             <i class="fa fa-line-chart insight-icon icon-orange"></i>
                         </div>
-                        <span class="insight-val text-gain">{{ avg_rating_gain|default("+62") }}</span>
-                        <span class="insight-lbl">{{ _("Avg. Rating Gain") }}</span>
+                        <span class="insight-val text-gain">{{ avg_rating_gain|default('0 AC') }}</span>
+                        <span class="insight-lbl">{{ t('Tổng bài nộp AC', 'Total AC Solutions') }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Panel 2: Rating Distribution Histogram -->
+            <!-- Panel 2: Solved Problems Distribution Histogram -->
             <div class="rankings-sidebar-panel panel-distribution">
                 <div class="panel-header">
-                    <h3 class="panel-title">{{ _("Rating Distribution") }}</h3>
+                    <h3 class="panel-title">{{ t('Phân bố số bài đã giải', 'Solved Problems Distribution') }}</h3>
                     <i class="fa fa-sliders panel-tool-icon"></i>
                 </div>
                 <div class="distribution-histogram">
                     <div class="bars-container">
                         {% for bar in rating_distribution %}
-                            <div class="hist-bar-col" title="{{ bar.label }}: {{ bar.count }} users">
+                            <div class="hist-bar-col" title="{{ bar.label }}: {{ bar.count }} {{ t('thành viên', 'users') }}">
                                 <div class="hist-bar-fill" style="height: {{ bar.pct }}%;"></div>
                                 <span class="hist-bar-label">{{ bar.label }}</span>
                             </div>
@@ -298,8 +285,8 @@
             <!-- Panel 3: Top Organizations -->
             <div class="rankings-sidebar-panel panel-organizations">
                 <div class="panel-header">
-                    <h3 class="panel-title">{{ _("Top Organizations") }}</h3>
-                    <a href="{{ url('organization_list') if has_org_list else '#' }}" class="panel-header-link">{{ _("View all") }} <i class="fa fa-angle-right"></i></a>
+                    <h3 class="panel-title">{{ t('Tổ chức & Trường học', 'Top Organizations') }}</h3>
+                    <a href="{{ url('organization_list') if has_org_list else '#' }}" class="panel-header-link">{{ t('Xem tất cả', 'View all') }} <i class="fa fa-angle-right"></i></a>
                 </div>
                 <div class="orgs-rank-list">
                     {% for org in top_organizations %}
@@ -307,29 +294,15 @@
                             <span class="org-rank-circle rank-{{ loop.index }}">{{ loop.index }}</span>
                             <div class="org-info-row">
                                 <span class="org-name">{{ org.name }}</span>
-                                <span class="org-user-count">{{ org.user_count|default(org.members.count()) }} {{ _("users") }}</span>
+                                <span class="org-user-count">{{ org.user_count|default(org.members.count()) }} {{ t('thành viên', 'users') }}</span>
                             </div>
                         </div>
                     {% else %}
                         <div class="org-rank-item">
-                            <span class="org-rank-circle rank-1">1</span>
+                            <span class="org-rank-circle rank-1">-</span>
                             <div class="org-info-row">
-                                <span class="org-name">Canada</span>
-                                <span class="org-user-count">627 users</span>
-                            </div>
-                        </div>
-                        <div class="org-rank-item">
-                            <span class="org-rank-circle rank-2">2</span>
-                            <div class="org-info-row">
-                                <span class="org-name">United States</span>
-                                <span class="org-user-count">524 users</span>
-                            </div>
-                        </div>
-                        <div class="org-rank-item">
-                            <span class="org-rank-circle rank-3">3</span>
-                            <div class="org-info-row">
-                                <span class="org-name">China</span>
-                                <span class="org-user-count">392 users</span>
+                                <span class="org-name">{{ t('Chưa có tổ chức / CLB nổi bật', 'No featured organizations yet') }}</span>
+                                <span class="org-user-count">{{ t('Cập nhật theo hồ sơ thực tế', 'Synced from member profiles') }}</span>
                             </div>
                         </div>
                     {% endfor %}

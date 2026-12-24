@@ -1,7 +1,8 @@
 {% extends "submission/info-base.html" %}
 {% block js_media %}
+    {{ super() }}
     <script type="text/javascript" src="{{ static('event.js') }}"></script>
-    {% if not submission.is_graded and last_msg %}
+    {% if not submission.is_graded %}
         <script type="text/javascript">
             $(function () {
                 var blocked = false, request = false;
@@ -19,21 +20,27 @@
                         data: {id: '{{ submission.id }}'}
                     }).done(function (data) {
                         list.empty().html(data).find('.toggle').each(function () {
-                            register_toggle($(this));
+                            if (window.register_toggle) {
+                                register_toggle($(this));
+                            }
                         });
+                        if (data.indexOf('fa-spinner') === -1 && data.indexOf('waiting for a suitable judge') === -1 && data.indexOf('being processed') === -1) {
+                            $('#abort-button').remove();
+                            $('#grading-label').remove();
+                            window.location.reload();
+                            return;
+                        }
                         setTimeout(function () {
                             blocked = false;
                             if (request)
                                 update();
                         }, 500);
-                    }).fail(function (data) {
-                        console.log('Failed to update testcases!');
+                    }).fail(function () {
+                        blocked = false;
                     });
-
-                    if ($(window).scrollTop() + $(window).height() > $(document).height() - 100)
-                        $("html, body").animate({scrollTop: $(document).height()}, 0);
                 }
 
+                {% if last_msg %}
                 var receiver = new EventReceiver(
                     "{{ EVENT_DAEMON_LOCATION }}", "{{ EVENT_DAEMON_POLL_LOCATION }}",
                     ['sub_{{ submission.id_secret }}'], {{ last_msg }}, function (message) {
@@ -50,15 +57,12 @@
                                 update();
                         }
                     }
-                )
-            });
-        </script>
-    {% endif %}
-    {% if not submission.is_graded %}
-        <script type="text/javascript">
-            $(function () {
+                );
+                {% else %}
+                setInterval(update, 1000);
+                {% endif %}
+
                 $(document).keydown(function(e) {
-                    // Ctrl-Enter or Command-Enter
                     if ((e.metaKey || e.ctrlKey) && e.which == 13) {
                         $('#abort-button form').submit();
                     }
@@ -69,50 +73,102 @@
 {% endblock %}
 
 {% block body %}
-    <br>
-    <div><a href="{{ url('submission_source', submission.id) }}">{{ _('View source') }}</a></div>
-    {% if request.user == submission.user.user or perms.judge.resubmit_other %}
-        <div><a href="{{ url('problem_submit', submission.problem.code, submission.id) }}">{{ _('Resubmit') }}</a></div>
-    {% endif %}
-    {% if perms.judge.rejudge_submission and not submission.is_locked %}
-        {% compress js %}
-            <script type="text/javascript">
-                window.confirm_and_rejudge = function (form) {
-                    if (confirm({{ _('Are you sure you want to rejudge?')|htmltojs }})) {
-                        form.submit();
-                    }
-                };
-            </script>
-        {% endcompress %}
-        <div>
-            <form action="{{ url('submission_rejudge') }}" method="post">
-                {% csrf_token %}
-                <a href="#" onclick="confirm_and_rejudge(parentNode)">{{ _('Rejudge') }}</a>
-                <input type="hidden" name="id" value="{{ submission.id }}">
-                <input type="hidden" name="path" value="{{ url('submission_status', submission.id) }}">
-            </form>
-        </div>
-    {% endif %}
+<div class="vcoder-page-shell sub-detail-shell">
+    <!-- Breadcrumb -->
+    <nav class="sub-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
+        <a href="{{ url('all_submissions') }}">{{ t('Danh sách bài nộp', 'Submissions') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem.name }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>#{{ submission.id }}</span>
+    </nav>
 
-    <br>
-    <hr class="half-hr">
-    <br>
-
-    <div id="test-cases">{% include "submission/status-testcases.html" %}</div>
-
-    {% if not submission.is_graded %}
-        {% if request.user == submission.user.user or perms.judge.abort_any_submission %}
-            <div id="abort-button">
-                <br>
-                <hr class="half-hr">
-                <br>
-                <form action="{{ url('submission_abort', submission.id) }}" method="post"
-                      title="{{ _('Press Ctrl-Enter or Command-Enter to abort.') }}">
-                    {% csrf_token %}
-                    <input style="float:left" type="submit" value="{{ _('Abort') }}" class="button">
-                    <br><br>
-                </form>
+    <!-- Inspector Hero Card -->
+    <header class="sub-hero-card">
+        <div class="sub-hero-left">
+            <div class="sub-hero-top-pills">
+                <span class="sub-id-pill">#{{ submission.id }}</span>
+                {% set r = submission.result or ('Judging' if not submission.is_graded else submission.status) %}
+                <span class="sub-verdict-badge verdict-{{ (r or 'other')|lower }}">
+                    {% if r == 'AC' %}<i class="fa fa-check-circle"></i>
+                    {% elif r == 'WA' %}<i class="fa fa-times-circle"></i>
+                    {% elif r in ('TLE', 'MLE', 'OLE') %}<i class="fa fa-clock-o"></i>
+                    {% elif r == 'CE' %}<i class="fa fa-code"></i>
+                    {% else %}<i class="fa fa-info-circle"></i>{% endif %}
+                    <span>{{ r }}</span>
+                </span>
+                <span class="sub-lang-pill"><i class="fa fa-terminal"></i> {{ submission.language }}</span>
+                {% if not submission.is_graded %}
+                    <span class="sub-grading-pill" id="grading-label"><i class="fa fa-spinner fa-spin"></i> {{ t('Đang chấm...', 'Grading...') }}</span>
+                {% endif %}
             </div>
-        {% endif %}
-    {% endif %}
+            <h1 class="sub-hero-title">
+                <a href="{{ url('problem_detail', submission.problem.code) }}">{{ submission.problem.name }}</a>
+            </h1>
+            <div class="sub-hero-meta">
+                <span><i class="fa fa-user-o"></i> <a href="{{ url('user_page', submission.user.user.username) }}">{{ submission.user.display_name }}</a></span>
+                <span>&bull;</span>
+                <span><i class="fa fa-clock-o"></i> {{ submission.date|date(_('N j, Y, g:i a')) }}</span>
+                {% if submission.problem.is_editable_by(request.user) and submission.judged_on %}
+                    <span>&bull;</span>
+                    <span><i class="fa fa-server"></i> {{ submission.judged_on.name }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="sub-hero-right">
+            <div class="sub-kpi-row">
+                <div class="sub-kpi-tile">
+                    <span class="sk-lbl">{{ t('Test đạt', 'Cases') }}</span>
+                    <span class="sk-val">{% if submission.case_total %}{{ (submission.case_points or 0)|floatformat(0) }}/{{ submission.case_total|floatformat(0) }}{% else %}—{% endif %}</span>
+                </div>
+                <div class="sub-kpi-tile">
+                    <span class="sk-lbl">{{ t('Điểm số', 'Score') }}</span>
+                    <span class="sk-val">{% if submission.points is not none %}{{ submission.points|roundfloat(1) }} / {{ submission.problem.points|floatformat(-1) }}{% else %}— / {{ submission.problem.points|floatformat(-1) }}{% endif %}</span>
+                </div>
+                <div class="sub-kpi-tile">
+                    <span class="sk-lbl">{{ t('Thời gian', 'Runtime') }}</span>
+                    <span class="sk-val">{% if submission.result == 'TLE' and time_limit is not none %}&gt;{{ time_limit|floatformat(2) }}s{% elif submission.time is not none %}{{ (submission.time * 1000)|round|int }} ms{% else %}—{% endif %}</span>
+                </div>
+                <div class="sub-kpi-tile">
+                    <span class="sk-lbl">{{ t('Bộ nhớ', 'Memory') }}</span>
+                    <span class="sk-val">{% if submission.memory is not none %}{{ submission.memory|kbdetailformat }}{% else %}—{% endif %}</span>
+                </div>
+            </div>
+            <div class="sub-actions-row">
+                <a href="{{ url('submission_source', submission.id) }}" class="btn-sub-primary">
+                    <i class="fa fa-code"></i> {{ t('Xem mã nguồn', 'View Source') }}
+                </a>
+                {% if request.user == submission.user.user or perms.judge.resubmit_other %}
+                    <a href="{{ url('problem_submit', submission.problem.code, submission.id) }}" class="btn-sub-secondary">
+                        <i class="fa fa-repeat"></i> {{ t('Nộp lại', 'Resubmit') }}
+                    </a>
+                {% endif %}
+                {% if perms.judge.rejudge_submission and not submission.is_locked %}
+                    <form action="{{ url('submission_rejudge') }}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="id" value="{{ submission.id }}">
+                        <input type="hidden" name="path" value="{{ url('submission_status', submission.id) }}">
+                        <button type="submit" class="btn-sub-secondary" onclick="return confirm({{ _('Are you sure you want to rejudge?')|htmltojs }})">
+                            <i class="fa fa-refresh"></i> {{ _('Rejudge') }}
+                        </button>
+                    </form>
+                {% endif %}
+                {% if not submission.is_graded and (request.user == submission.user.user or perms.judge.abort_any_submission) %}
+                    <form id="abort-button" action="{{ url('submission_abort', submission.id) }}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-sub-danger" title="{{ _('Press Ctrl-Enter or Command-Enter to abort.') }}">
+                            <i class="fa fa-stop-circle-o"></i> {{ _('Abort') }}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Testcase Results Card -->
+    <section class="vcoder-card sub-body-card">
+        <div id="test-cases">{% include "submission/status-testcases.html" %}</div>
+    </section>
+</div>
 {% endblock %}

@@ -141,16 +141,13 @@
   position: relative;
   box-sizing: border-box;
 }
-
 .auth-card.card-wide {
   max-width: 520px;
 }
-
 .auth-card .auth-header {
   text-align: center;
   margin-bottom: 1.75rem;
 }
-
 .auth-card .auth-header .auth-logo-badge {
   width: 48px;
   height: 48px;
@@ -163,7 +160,6 @@
   justify-content: center;
   font-size: 1.35rem;
 }
-
 .auth-card .auth-header .auth-title {
   font-size: 1.45rem;
   font-weight: 700;
@@ -171,13 +167,11 @@
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
-
 .auth-card .auth-header .auth-subtitle {
   font-size: 0.88rem;
   color: var(--color-text-muted, #64748B);
   margin: 0;
 }
-
 .auth-card .auth-alert-error {
   background: rgba(239, 68, 68, 0.08);
   border: 1px solid rgba(239, 68, 68, 0.25);
@@ -190,40 +184,33 @@
   align-items: center;
   gap: 8px;
 }
-
 .auth-card .auth-alert-error i {
   font-size: 1rem;
   flex-shrink: 0;
 }
-
 .auth-card .auth-alert-error p {
   margin: 0;
 }
-
 .auth-card .auth-form {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
 }
-
 .auth-card .auth-form .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .auth-card .auth-form .form-group label {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--color-text-main, #334155);
 }
-
 .auth-card .auth-form .form-group .input-wrap {
   position: relative;
   display: flex;
   align-items: center;
 }
-
 .auth-card .auth-form .form-group .input-wrap .input-icon {
   position: absolute;
   left: 12px;
@@ -231,7 +218,39 @@
   font-size: 0.95rem;
   pointer-events: none;
 }
-
+.auth-card .auth-form .form-group .input-wrap select.select2-hidden-accessible {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+}
+.auth-card .auth-form .form-group .input-wrap .select2-container {
+  width: 100% !important;
+}
+.auth-card .auth-form .form-group .input-wrap .select2-container--default .select2-selection--single,
+.auth-card .auth-form .form-group .input-wrap .select2-container--default .select2-selection--multiple {
+  min-height: 40px;
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.12));
+  border-radius: 10px;
+  background: var(--color-bg-input, #F8FAFC);
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  font-size: 0.92rem;
+}
+.auth-card .auth-form .form-group .input-wrap .select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: var(--color-text-main, #0F172A);
+  line-height: normal;
+  padding-left: 0.25rem;
+}
+.auth-card .auth-form .form-group .input-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 38px;
+  right: 6px;
+}
 .auth-card .auth-form .form-group .input-wrap input, .auth-card .auth-form .form-group .input-wrap select, .auth-card .auth-form .form-group .input-wrap textarea {
   width: 100%;
   padding: 0.65rem 0.85rem 0.65rem 2.45rem;
@@ -243,37 +262,31 @@
   transition: all 0.15s ease;
   box-sizing: border-box;
 }
-
 .auth-card .auth-form .form-group .input-wrap input:focus, .auth-card .auth-form .form-group .input-wrap select:focus, .auth-card .auth-form .form-group .input-wrap textarea:focus {
   outline: none;
   background: #FFFFFF;
   border-color: #F97316;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
-
 .auth-card .auth-form .form-group .form-help-text {
   font-size: 0.75rem;
   color: var(--color-text-muted, #64748B);
   margin-top: 2px;
 }
-
 .auth-card .auth-form .form-options-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 0.82rem;
 }
-
 .auth-card .auth-form .form-options-row .forgot-link {
   color: #F97316;
   text-decoration: none;
   font-weight: 500;
 }
-
 .auth-card .auth-form .form-options-row .forgot-link:hover {
   text-decoration: underline;
 }
-
 .auth-card .auth-form .btn-auth-submit {
   background: #F97316;
   color: #FFFFFF;
@@ -291,27 +304,23 @@
   justify-content: center;
   gap: 8px;
 }
-
 .auth-card .auth-form .btn-auth-submit:hover {
   background: #EA580C;
   box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
   transform: translateY(-1px);
 }
-
 .auth-card .auth-divider {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 1.5rem 0;
 }
-
 .auth-card .auth-divider::before, .auth-card .auth-divider::after {
   content: "";
   flex: 1;
   height: 1px;
   background: var(--color-border-subtle, rgba(0, 0, 0, 0.08));
 }
-
 .auth-card .auth-divider span {
   font-size: 0.76rem;
   font-weight: 600;
@@ -319,14 +328,13 @@
   letter-spacing: 0.05em;
   color: var(--color-text-muted, #94A3B8);
 }
-
 .auth-card .social-auth-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
-
 .auth-card .social-auth-row .btn-social {
+  flex: 1 1 140px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -341,44 +349,37 @@
   text-decoration: none;
   transition: all 0.15s ease;
 }
-
 .auth-card .social-auth-row .btn-social i {
   font-size: 1rem;
 }
-
 .auth-card .social-auth-row .btn-social.btn-google:hover {
   border-color: #EA4335;
   color: #EA4335;
   background: rgba(234, 67, 53, 0.05);
 }
-
 .auth-card .social-auth-row .btn-social.btn-github:hover {
   border-color: #24292F;
   color: #24292F;
   background: rgba(36, 41, 47, 0.05);
 }
-
 .auth-card .social-auth-row .btn-social.btn-facebook:hover {
   border-color: #1877F2;
   color: #1877F2;
   background: rgba(24, 119, 242, 0.05);
 }
-
 .auth-card .auth-footer {
   text-align: center;
   margin-top: 1.5rem;
   font-size: 0.84rem;
   color: var(--color-text-muted, #64748B);
 }
-
 .auth-card .auth-footer a {
   color: #F97316;
   font-weight: 600;
   text-decoration: none;
 }
-
 .auth-card .auth-footer a:hover {
   text-decoration: underline;
 }
 
-/*# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uL3Jlc291cmNlcy9hdXRoLXdvcmtzcGFjZS5jc3MiLCIuLi9zYXNzX3Byb2Nlc3NlZC9hdXRoLXdvcmtzcGFjZS5jc3MiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUE7RUFDRSwwQ0FBQTtFQUNBLDBCQUFBLEVBQUEsK0JBQUE7RUFDQSx1QkFBQSxFQUFBLDhCQUFBO0VBQ0EsMkJBQUE7RUFDQSx3QkFBQTtFQUNBLCtCQUFBO0VBQ0EseUJBQUE7RUFDQSx3QkFBQTtFQUNBLHlCQUFBO0VBQ0EsMEJBQUE7RUFDQSxrREFBQTtFQUNBLHdCQUFBO0VBQ0EsOEJBQUE7RUFDQSwrQkFBQTtFQUNBLCtCQUFBO0VBQ0EsMkJBQUE7RUFDQSwrQkFBQTtFQUNBLCtCQUFBO0VBQ0EsMEJBQUEsRUFBQSxtQ0FBQTtFQUNBLCtCQUFBLEVBQUEscUJBQUE7RUFDQSwyQkFBQSxFQUFBLHlCQUFBO0VBQ0EsNEJBQUEsRUFBQSw0QkFBQTtFQUNBLDZCQUFBLEVBQUEsNkJBQUE7RUFDQSwrQkFBQTtFQUNBLDhCQUFBO0VBQ0EsdUJBQUE7RUFDQSw4QkFBQTtFQUNBLDZCQUFBO0VBQ0EsK0NBQUE7RUFDQSxxQ0FBQTtFQUNBLHdCQUFBO0VBQ0EsMkJBQUE7RUFDQSw2QkFBQTtFQUNBLCtCQUFBO0VBQ0EsdUNBQUE7RUFDQSx1QkFBQTtFQUNBLDBCQUFBO0VBQ0EsNEJBQUE7RUFDQSw4QkFBQTtFQUNBLDhCQUFBO0VBQ0EsNkRBQUE7RUFDQSx3QkFBQTtFQUNBLDJCQUFBO0VBQ0EsNkJBQUE7RUFDQSwrQkFBQTtFQUNBLGlDQUFBO0VBQ0EsOEJBQUE7RUFDQSxpQ0FBQTtFQUNBLG1DQUFBO0VBQ0EscUNBQUE7RUFDQSx5Q0FBQTtFQUNBLDhCQUFBO0VBQ0EsaUNBQUE7RUFDQSxtQ0FBQTtFQUNBLHFDQUFBO0VBQ0EsbUNBQUE7RUFDQSxxQkFBQTtFQUNBLHdCQUFBO0VBQ0EsMEJBQUE7RUFDQSw0QkFBQTtFQUNBLGdDQUFBO0VBQ0Esd0JBQUE7RUFDQSwwQkFBQTtFQUNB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 */
+/*# sourceMappingURL=auth-workspace.css.map */

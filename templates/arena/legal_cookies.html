@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Chính sách Cookie & Phiên Đăng nhập', 'Cookie & Session Policy') }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div class="vc-workspace vc-workspace-narrow">
+    <div class="vc-card vc-legal-doc">
+        <div class="vc-page-head" style="border-bottom:1px solid #E2E8F0; padding-bottom:14px; margin-bottom:20px;">
+            <div>
+                <h1 class="vc-page-title">{{ t('Chính sách Cookie & Phiên Đăng nhập', 'Cookie & Session Policy') }}</h1>
+                <p class="vc-page-sub">{{ legal.site_brand }} &middot; {{ t('Phiên bản:', 'Version:') }} <strong>{{ legal.policy_version }}</strong></p>
+            </div>
+        </div>
+        <p>{{ t('Hệ thống chỉ sử dụng Cookie thiết yếu phục vụ an toàn xác thực và trải nghiệm học tập, KHÔNG cài đặt cookie quảng cáo hoặc theo dõi chéo trang của bên thứ ba:', 'We use strictly necessary security and functional cookies only, with zero third-party advertising or cross-site trackers:') }}</p>
+        <div class="vc-table-wrap" style="margin-top:14px;">
+            <table class="vc-legal-table">
+                <thead>
+                    <tr>
+                        <th>{{ t('Cookie / Khoá lưu trữ', 'Cookie / Storage Key') }}</th>
+                        <th>{{ t('Phân loại', 'Category') }}</th>
+                        <th>{{ t('Mục đích & Bảo mật', 'Purpose & Security') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>sessionid</code></td>
+                        <td><span class="vc-badge vc-badge-info">{{ t('Thiết yếu', 'Strictly Necessary') }}</span></td>
+                        <td>{{ t('Duy trì phiên đăng nhập & trạng thái xác thực 2FA (HttpOnly, Secure, SameSite=Lax).', 'Maintains authenticated login session and 2FA verification state (HttpOnly, Secure, SameSite=Lax).') }}</td>
+                    </tr>
+                    <tr>
+                        <td><code>csrftoken</code></td>
+                        <td><span class="vc-badge vc-badge-info">{{ t('Thiết yếu', 'Strictly Necessary') }}</span></td>
+                        <td>{{ t('Bảo vệ biểu mẫu và API chống giả mạo yêu cầu liên trang (CSRF).', 'Protects forms and API mutations against Cross-Site Request Forgery (CSRF).') }}</td>
+                    </tr>
+                    <tr>
+                        <td><code>django_language</code> / <code>localStorage</code></td>
+                        <td><span class="vc-badge vc-badge-ok">{{ t('Chức năng', 'Functional') }}</span></td>
+                        <td>{{ t('Ghi nhớ ngôn ngữ giao diện (VI/EN) và trạng thái đóng thông báo cookie.', 'Stores selected UI language (VI/EN) and cookie notice dismissal state.') }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

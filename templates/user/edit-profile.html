@@ -4,88 +4,34 @@
     {% include "timezone/media-css.html" %}
     {{ form.media.css }}
     <style>
-        .sortedm2m-container, .sortedm2m-container p.selector-filter {
-            width: 300px;
+        .vc-edit-form { display: block; width: 100%; border: none !important; background: transparent !important; padding: 0 0 28px 0; }
+        .vc-edit-form .select2-container,
+        .vc-edit-form select { width: 100% !important; max-width: 100% !important; }
+        .vc-edit-form .sortedm2m-container,
+        .vc-edit-form .sortedm2m-container p.selector-filter { width: 100% !important; max-width: 100% !important; }
+        .vc-edit-form .sortedm2m-container p.selector-filter input { width: calc(100% - 26px) !important; padding: 7px 10px; border: 1px solid #CBD5E1; border-radius: 8px; }
+        .vc-edit-form ul.sortedm2m { width: 100% !important; min-height: 76px; max-height: 180px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; background: #F8FAFC; }
+        .vc-edit-form .api-token, #hidden-word, #scratch-codes {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-top: 8px;
+            overflow-x: auto;
         }
-
-        .sortedm2m-container p.selector-filter input {
-            width: 262px;
+        .vc-edit-form .api-token { user-select: all; -webkit-user-select: all; }
+        .vc-edit-form .vc-key-list { list-style: none; padding: 0; margin: 0 0 10px 0; }
+        .vc-edit-form .vc-key-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; margin-bottom: 6px; font-size: 0.86rem;
         }
-
-        ul.sortedm2m {
-            width: 284px;
-            min-height: 70px;
-            max-height: 200px;
-            height: 70px
+        .vc-edit-form .vc-submit-bar {
+            display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;
         }
-
-        .inline-header {
-            float: left;
-            font-size: 1.1em;
-            padding: 4px 8px;
-            padding-left: 0;
-        }
-
-        .block-header {
-            font-size: 1.1em;
-        }
-
-        .block-buttons {
-            margin: 0.5em 0 0.8em;
-        }
-
-        .fullwidth {
-            display: block;
-            overflow: hidden;
-        }
-
-        #edit-form {
-            border: unset;
-            background: unset;
-            display: block;
-            padding-bottom: 30px;
-        }
-
-        .settings {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .pane {
-            display: block;
-            width: 337px;
-        }
-
-        .api-token {
-            padding-top: 5px;
-            font-family: Consolas, Liberation Mono, Monaco, Courier New, monospace;
-            font-size: 12px;
-            -webkit-user-select: all;
-            -ms-user-select: all;
-            user-select: all;
-            white-space: nowrap;
-        }
-
-        .ml-5 {
-            margin-left: 5px;
-        }
-
-        #hidden-word {
-            padding-top: 5px;
-            font-family: Consolas, Liberation Mono, Monaco, Courier New, monospace;
-            font-size: 12px;
-        }
-
-        #scratch-codes {
-            font-family: Consolas, Liberation Mono, Monaco, Courier New, monospace;
-            font-size: 12px;
-            white-space: pre;
-        }
-
-        #scratch-codes-text {
-            padding-top: 5px;
-            font-size: 12px;
+        @media (max-width: 640px) {
+            .vc-edit-form .vc-submit-bar .vc-btn { width: 100%; }
         }
     </style>
 {% endblock %}
@@ -259,191 +205,197 @@
 {% endblock %}
 
 {% block body %}
-    <div class="centered-form">
-        <form id="edit-form" action="" method="post" class="form-area">
-            {% if form.errors %}
-                <div class="alert alert-danger alert-dismissable">
-                    <a href="#" class="close">x</a>
-                    {{ form.non_field_errors() }}
-                    {{ form.about.errors }}
-                </div>
-            {% endif %}
+<div class="vc-workspace" style="margin-top: 10px;">
+    <form id="edit-form" action="" method="post" class="vc-edit-form">
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="vc-alert vc-alert-err">
+                <strong>{{ t('Vui lòng kiểm tra lại thông tin nhập bên dưới:', 'Please correct the errors below:') }}</strong>
+                {{ form.non_field_errors() }}
+            </div>
+        {% endif %}
 
-            {% csrf_token %}
-
-            <div style="padding-top:0.5em" class="block-header grayed">{{ _('Self-description:') }}</div>
+        <!-- 1. Bio / About -->
+        <div class="vc-card" style="margin-bottom: 18px;">
+            <h3 class="vc-card-title"><i class="fa fa-user-circle-o"></i> {{ t('Giới thiệu bản thân', 'About Me') }}</h3>
+            {% if form.about.errors %}<div class="vc-alert vc-alert-err">{{ form.about.errors }}</div>{% endif %}
             {{ form.about }}
-            <hr>
+        </div>
 
-            <div class="settings" style="padding-top:0.7em">
-                <div class="pane" style="vertical-align:top">
-                    <table style="padding-right:0.8em">
-                        <tr title="{{ _('Select your closest major city') }}">
-                            <td><label class="inline-header grayed">{{ _('Time zone:') }}</label></td>
-                            <td><span class="fullwidth">{{ form.timezone }}</span></td>
-                        </tr>
-                        <tr>
-                            <td><label class="inline-header grayed">{{ _('Language:') }}</label></td>
-                            <td><span class="fullwidth">{{ form.language }}</span></td>
-                        </tr>
-                        <tr{% if not perms.judge.test_site %} style="display: none"{% endif %}>
-                            <td><label class="inline-header grayed">{{ _('Site theme:') }}</label></td>
-                            <td><span class="fullwidth">{{ form.site_theme }}</span></td>
-                        </tr>
-                        <tr>
-                            <td><label class="inline-header grayed">{{ _('Editor theme:') }}</label></td>
-                            <td><span class="fullwidth">{{ form.ace_theme }}</span></td>
-                        </tr>
-                        {% if has_math_config %}
-                            <tr>
-                                <td><label class="inline-header grayed">{{ _('Math engine:') }}</label></td>
-                                <td><span class="fullwidth">{{ form.math_engine }}</span></td>
-                            </tr>
-                        {% endif %}
-                    </table>
+        <!-- 2. Preferences + Organizations -->
+        <div class="vc-grid-2" style="margin-bottom: 18px;">
+            <div class="vc-card">
+                <h3 class="vc-card-title"><i class="fa fa-sliders"></i> {{ t('Tuỳ chọn lập trình & Giao diện', 'Coding & Display Preferences') }}</h3>
+                <div class="vc-field">
+                    <label class="vc-label" for="id_timezone">{{ t('Múi giờ', 'Time zone') }}</label>
+                    {{ form.timezone }}
                 </div>
-                {% if form.organizations %}
-                    <div class="pane">
-                        <div style="padding-bottom:0.3em; margin-top:0.3em" class="block-header grayed">
-                            {{- _('Affiliated organizations:') -}}
-                        </div>
-                        {{ form.organizations }}
+                <div class="vc-field">
+                    <label class="vc-label" for="id_language">{{ t('Ngôn ngữ lập trình mặc định', 'Default Language') }}</label>
+                    {{ form.language }}
+                </div>
+                <div class="vc-field">
+                    <label class="vc-label" for="id_site_theme">{{ t('Giao diện hệ thống', 'Site theme') }}</label>
+                    {{ form.site_theme }}
+                </div>
+                <div class="vc-field">
+                    <label class="vc-label" for="id_ace_theme">{{ t('Giao diện trình soạn code', 'Editor theme') }}</label>
+                    {{ form.ace_theme }}
+                </div>
+                {% if has_math_config %}
+                    <div class="vc-field">
+                        <label class="vc-label" for="id_math_engine">{{ t('Bộ hiển thị công thức Toán', 'Math engine') }}</label>
+                        {{ form.math_engine }}
                     </div>
                 {% endif %}
+                {% if form.newsletter %}
+                    <label class="vc-checkbox-row" for="id_newsletter">
+                        {{ form.newsletter }}
+                        <span>{{ t('Nhận thông báo về các kỳ thi sắp tới', 'Notify me about upcoming contests') }}</span>
+                    </label>
+                {% endif %}
+                <label class="vc-checkbox-row" for="id_test_site">
+                    {{ form.test_site }}
+                    <span>{{ form.test_site.label }}</span>
+                </label>
             </div>
-            <hr>
-            <div class="settings" style="padding-top:0.7em">
-                <div class="pane">
-                    <table border="0">
-                        {% if form.newsletter %}
-                            <tr><td>
-                                {{ form.newsletter }}
-                                <label for="id_newsletter" style="float: unset" class="inline-header grayed">
-                                        {{- _('Notify me about upcoming contests') -}}
-                                </label>
-                            </td></tr>
-                        {% endif %}
-                        <tr><td>
-                            {{ form.test_site }}
-                            <label for="id_test_site" style="float: unset" class="inline-header grayed">
-                                {{- form.test_site.label -}}
-                            </label>
-                        </td></tr>
-                        <tr><td>
-                            <a href="https://www.gravatar.com/" target="_blank" class="inline-header" rel="noopener">
-                                {{ _('Change your avatar') }}
-                            </a>
-                        </td></tr>
-                        <tr><td>
-                            <a href="{{ url('password_change') }}" class="inline-header">
-                                {{ _('Change your password') }}
-                            </a>
-                        </td></tr>
-                        <tr><td>
-                            <a href="{{ url('email_change') }}" class="inline-header">
-                                {{ _('Change your email') }}
-                            </a>
-                        </td></tr>
-                        {% if can_download_data %}
-                            <tr><td>
-                                <a href="{{ url('user_prepare_data') }}" class="inline-header">
-                                    {{ _('Download your data') }}
-                                </a>
-                            </td></tr>
-                        {% endif %}
-                        <tr><td>
-                            <span id="api-token-td" class="inline-header grayed">
-                                {{ _('API token:') }}
-                                {% if profile.api_token %}
-                                    <a id="generate-api-token-button" href="{{ url('generate_api_token') }}"
-                                        class="button inline-button">{{ _('Regenerate') }}</a>
-                                    <a id="remove-api-token-button" href="{{ url('remove_api_token') }}"
-                                        class="button inline-button ml-5">{{ _('Remove') }}</a>
-                                    <div class="api-token" id="api-token">{{ _('Hidden') }}</div>
-                                {% else %}
-                                    <a id="generate-api-token-button" href="{{ url('generate_api_token') }}"
-                                        class="button inline-button">{{ _('Generate') }}</a>
-                                    <div class="api-token" id="api-token"></div>
-                                {% endif %}
-                            </span>
-                        </td></tr>
-                    </table>
+
+            <div class="vc-card">
+                <h3 class="vc-card-title"><i class="fa fa-building-o"></i> {{ t('Tổ chức & Trung tâm tài khoản', 'Organizations & Account Centers') }}</h3>
+                {% if form.organizations %}
+                    <div class="vc-field">
+                        <label class="vc-label">{{ t('Tổ chức / CLB tham gia', 'Affiliated organizations') }}</label>
+                        {{ form.organizations }}
+                        {% if form.organizations.errors %}<div class="vc-alert vc-alert-err" style="margin-top:6px;">{{ form.organizations.errors }}</div>{% endif %}
+                    </div>
+                {% endif %}
+
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; font-size:0.82rem; color:#475569; margin:12px 0;">
+                    <i class="fa fa-check-circle" style="color:#059669;"></i>
+                    {{ t('Ảnh đại diện SVG tạo nội bộ (không gửi mã băm email sang Gravatar/bên thứ ba).', 'Local SVG avatar generated internally (no email hash shared with Gravatar/third parties).') }}
                 </div>
-                <div class="pane">
-                    <div>
-                        {% if profile.is_totp_enabled %}
-                            <div class="block-header grayed">{{ _('Two-factor authentication is enabled:') }}</div>
-                            <div class="block-buttons">
-                                {% if require_staff_2fa and request.user.is_staff and not profile.is_webauthn_enabled %}
-                                    <a id="disable-2fa-button" class="button inline-button">{{ _('Disable') }}</a>
-                                {% else %}
-                                    <a href="{{ url('disable_2fa') }}"
-                                       class="button inline-button">{{ _('Disable') }}</a>
-                                {% endif %}
-                                <a href="{{ url('edit_2fa') }}" class="button inline-button">{{ _('Edit') }}</a>
-                            </div>
-                            <div class="block-header grayed">
-                                {{ _('Scratch codes:') }}
-                                {% if profile.scratch_codes %}
-                                    <a id="generate-scratch-codes-button" href="{{ url('generate_scratch_codes') }}"
-                                       class="button inline-button">{{ _('Regenerate') }}</a>
-                                    <div id="hidden-word">{{ _('Hidden') }}</div>
-                                {% else %}
-                                    <a id="generate-scratch-codes-button" href="{{ url('generate_scratch_codes') }}"
-                                       class="button inline-button">{{ _('Generate') }}</a>
-                                {% endif %}
-                                <div style="display: none" id="scratch-codes-regen">
-                                    <div id="scratch-codes-text">
-                                        {{ _('Below is a list of one-time use scratch codes.') }}
-                                        {{ _('These codes can only be used once and are for emergency use.') }}
-                                        {{ _('You can use these codes to login to your account or disable two-factor authentication.') }}
-                                        {{ _('If you ever need more scratch codes, you can regenerate them here.') }}
-                                        {{ _('Please write these down and keep them in a secure location.') }}<br><br>
-                                        {{ _('You will not be able to view your scratch codes after you leave this page!') }}</div>
-                                    <pre><code id="scratch-codes"></code></pre>
-                                </div>
-                            </div>
+
+                <a href="{{ url('privacy_center') }}" class="vc-settings-link-row">
+                    <span class="vc-link-left"><i class="fa fa-shield"></i><span>{{ t('Trung tâm Quyền riêng tư & Dữ liệu (NĐ 356/2025)', 'Privacy & Data Center (ND 356/2025)') }}</span></span>
+                    <i class="fa fa-angle-right" style="color:#94A3B8;"></i>
+                </a>
+                <a href="{{ url('security_center') }}" class="vc-settings-link-row">
+                    <span class="vc-link-left"><i class="fa fa-lock"></i><span>{{ t('Trung tâm Bảo mật, 2FA & Passkey', 'Security, 2FA & Passkey Center') }}</span></span>
+                    <i class="fa fa-angle-right" style="color:#94A3B8;"></i>
+                </a>
+                <a href="{{ url('password_change') }}" class="vc-settings-link-row">
+                    <span class="vc-link-left"><i class="fa fa-key"></i><span>{{ t('Đổi mật khẩu', 'Change your password') }}</span></span>
+                    <i class="fa fa-angle-right" style="color:#94A3B8;"></i>
+                </a>
+                <a href="{{ url('email_change') }}" class="vc-settings-link-row">
+                    <span class="vc-link-left"><i class="fa fa-envelope-o"></i><span>{{ t('Đổi địa chỉ Email', 'Change your email') }}</span></span>
+                    <i class="fa fa-angle-right" style="color:#94A3B8;"></i>
+                </a>
+                {% if can_download_data %}
+                    <a href="{{ url('privacy_export') }}" class="vc-settings-link-row">
+                        <span class="vc-link-left"><i class="fa fa-download"></i><span>{{ t('Tải xuống dữ liệu cá nhân (JSON)', 'Download your personal data (JSON)') }}</span></span>
+                        <i class="fa fa-angle-right" style="color:#94A3B8;"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3. 2FA, WebAuthn Passkeys & API Token -->
+        <div class="vc-grid-2" style="margin-bottom: 18px;">
+            <div class="vc-card">
+                <h3 class="vc-card-title"><i class="fa fa-mobile"></i> {{ t('Xác thực 2 lớp (TOTP) & Mã dự phòng', 'Two-Factor Authentication & Scratch Codes') }}</h3>
+                {% if profile.is_totp_enabled %}
+                    <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="vc-badge vc-badge-ok"><i class="fa fa-check"></i> {{ t('2FA đang bật', '2FA Enabled') }}</span>
+                        <a href="{{ url('edit_2fa') }}" class="vc-btn vc-btn-dark" style="padding:6px 12px; font-size:0.8rem;">{{ _('Edit') }}</a>
+                        {% if require_staff_2fa and request.user.is_staff and not profile.is_webauthn_enabled %}
+                            <a id="disable-2fa-button" class="vc-btn vc-btn-danger-outline" style="padding:6px 12px; font-size:0.8rem;">{{ _('Disable') }}</a>
                         {% else %}
-                            <span class="inline-header grayed">
-                                {{ _('Two-factor Authentication is disabled:') }}
-                                <a href="{{ url('enable_2fa') }}" class="button inline-button">{{ _('Enable') }}</a>
-                            </span>
+                            <a href="{{ url('disable_2fa') }}" class="vc-btn vc-btn-danger-outline" style="padding:6px 12px; font-size:0.8rem;">{{ _('Disable') }}</a>
                         {% endif %}
                     </div>
-                    <span class="grayed">
-                    {% if HAS_WEBAUTHN %}
-                        <div style="padding-bottom:0.4em" class="block-header grayed">
-                            {{- _('Security keys:') -}}
+                    <div style="margin-top:12px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                            <strong style="font-size:0.86rem;">{{ t('Mã dự phòng (Scratch codes)', 'Scratch codes') }}</strong>
+                            <a id="generate-scratch-codes-button" href="{{ url('generate_scratch_codes') }}" class="vc-btn vc-btn-ghost" style="padding:5px 11px; font-size:0.8rem;">
+                                {{ _('Regenerate') if profile.scratch_codes else _('Generate') }}
+                            </a>
                         </div>
-                        <table class="table">
-                            {% if profile.is_webauthn_enabled %}
-                                {% for credential in profile.webauthn_credentials.all() %}
-                                    <tr>
-                                        <td>{{ credential.name }}</td>
-                                        <td>
-                                            <button class="webauthn-delete inline-button"
-                                                    data-delete-url="{{ url('webauthn_delete', credential.id) }}">
-                                                {{ _('Delete') }}
-                                            </button>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
+                        {% if profile.scratch_codes %}<div id="hidden-word">{{ _('Hidden') }}</div>{% endif %}
+                        <div style="display:none; margin-top:8px;" id="scratch-codes-regen">
+                            <div id="scratch-codes-text" style="font-size:0.8rem; color:#64748B; margin-bottom:6px;">
+                                {{ t('Lưu giữ các mã khẩn cấp dùng một lần này ở nơi an toàn. Bạn sẽ không thể xem lại sau khi rời trang.', 'Store these one-time emergency scratch codes safely. You will not be able to view them after leaving this page.') }}
+                            </div>
+                            <pre><code id="scratch-codes"></code></pre>
+                        </div>
+                    </div>
+                {% else %}
+                    <p style="font-size:0.86rem; color:#64748B; margin:0 0 12px;">
+                        {{ t('Xác thực 2 lớp (TOTP) hiện đang tắt. Bật 2FA giúp bảo vệ tài khoản cho cả đăng nhập mật khẩu và Google.', 'Two-factor Authentication is currently disabled. Enable it to protect both password and Google logins.') }}
+                    </p>
+                    <a href="{{ url('enable_2fa') }}" class="vc-btn vc-btn-primary">
+                        <i class="fa fa-shield"></i> {{ t('Bật xác thực 2 lớp (2FA)', 'Enable 2FA') }}
+                    </a>
+                {% endif %}
+
+                <div style="border-top:1px solid #E2E8F0; margin-top:16px; padding-top:14px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <strong style="font-size:0.88rem;">API Token</strong>
+                        <div id="api-token-td" style="display:flex; gap:6px; flex-wrap:wrap;">
+                            {% if profile.api_token %}
+                                <a id="generate-api-token-button" href="{{ url('generate_api_token') }}" class="vc-btn vc-btn-ghost" style="padding:5px 11px; font-size:0.8rem;">{{ _('Regenerate') }}</a>
+                                <a id="remove-api-token-button" href="{{ url('remove_api_token') }}" class="vc-btn vc-btn-danger-outline" style="padding:5px 11px; font-size:0.8rem;">{{ _('Remove') }}</a>
+                            {% else %}
+                                <a id="generate-api-token-button" href="{{ url('generate_api_token') }}" class="vc-btn vc-btn-primary" style="padding:6px 12px; font-size:0.8rem;">{{ _('Generate') }}</a>
+                                <a id="remove-api-token-button" href="{{ url('remove_api_token') }}" class="vc-btn vc-btn-danger-outline" style="display:none; padding:5px 11px; font-size:0.8rem;">{{ _('Remove') }}</a>
                             {% endif %}
-                            <tr>
-                                <td><input id="new-webauthn-name" type="text" placeholder="{{ _('Enter a name for this key') }}"></td>
-                                <td><button id="new-webauthn" class="inline-button">{{ _('Add') }}</button></td>
-                            </tr>
-                        </table>
-                    {% endif %}
-                    </span>
+                        </div>
+                    </div>
+                    <div id="api-token" class="api-token" style="display:none;"></div>
                 </div>
             </div>
-            <hr>
-            <div class="block-header grayed">{{ _('User-script:') }}</div>
-            {{ form.user_script }}
-            <hr>
 
-            <input type="submit" class="submit-bar" value="{{ _('Update profile') }}">
-        </form>
-    </div>
+            <div class="vc-card">
+                <h3 class="vc-card-title"><i class="fa fa-usb"></i> {{ t('Khoá bảo mật / Passkey (WebAuthn)', 'Security Keys / Passkeys (WebAuthn)') }}</h3>
+                {% if HAS_WEBAUTHN %}
+                    <p style="font-size:0.84rem; color:#64748B; margin:0 0 10px;">
+                        {{ t('Hỗ trợ Touch ID, Face ID, Windows Hello hoặc YubiKey chuẩn FIDO2.', 'Supports Touch ID, Face ID, Windows Hello, or FIDO2 hardware keys.') }}
+                    </p>
+                    {% if profile.is_webauthn_enabled and profile.webauthn_credentials.exists() %}
+                        <ul class="vc-key-list">
+                            {% for credential in profile.webauthn_credentials.all() %}
+                                <li class="vc-key-item">
+                                    <span><i class="fa fa-key" style="color:#EA580C; margin-right:6px;"></i><strong>{{ credential.name }}</strong></span>
+                                    <button type="button" class="webauthn-delete vc-btn vc-btn-danger-outline" style="padding:4px 10px; font-size:0.78rem;" data-delete-url="{{ url('webauthn_delete', credential.id) }}">
+                                        {{ _('Delete') }}
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    <div class="vc-webauthn-add-row">
+                        <input id="new-webauthn-name" type="text" class="vc-input" placeholder="{{ t('Đặt tên khoá bảo mật (vd: MacBook Touch ID)', 'Enter a name for this security key') }}">
+                        <button type="button" id="new-webauthn" class="vc-btn vc-btn-dark">
+                            <i class="fa fa-plus"></i> {{ t('Thêm khoá', 'Add Key') }}
+                        </button>
+                    </div>
+                {% else %}
+                    <p style="font-size:0.86rem; color:#64748B;">{{ t('WebAuthn chưa được kích hoạt trên máy chủ.', 'WebAuthn is not configured on this server.') }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 4. User-script -->
+        <div class="vc-card" style="margin-bottom: 18px;">
+            <h3 class="vc-card-title"><i class="fa fa-code"></i> {{ t('User-script tuỳ chỉnh (JavaScript)', 'Custom User-script') }}</h3>
+            {{ form.user_script }}
+        </div>
+
+        <div class="vc-submit-bar">
+            <button type="submit" class="vc-btn vc-btn-primary" style="padding:11px 24px; font-size:0.94rem;">
+                <i class="fa fa-save"></i> {{ t('Lưu thay đổi hồ sơ', 'Update profile') }}
+            </button>
+        </div>
+    </form>
+</div>
 {% endblock %}

@@ -110,6 +110,44 @@
                     pointer-events: none;
                 }
 
+                select.select2-hidden-accessible {
+                    position: absolute !important;
+                    width: 1px !important;
+                    height: 1px !important;
+                    padding: 0 !important;
+                    margin: -1px !important;
+                    border: 0 !important;
+                    overflow: hidden !important;
+                    clip: rect(0 0 0 0) !important;
+                }
+
+                .select2-container {
+                    width: 100% !important;
+                }
+
+                .select2-container--default .select2-selection--single,
+                .select2-container--default .select2-selection--multiple {
+                    min-height: 40px;
+                    border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.12));
+                    border-radius: 10px;
+                    background: var(--color-bg-input, #F8FAFC);
+                    display: flex;
+                    align-items: center;
+                    padding: 0 0.5rem;
+                    font-size: 0.92rem;
+                }
+
+                .select2-container--default .select2-selection--single .select2-selection__rendered {
+                    color: var(--color-text-main, #0F172A);
+                    line-height: normal;
+                    padding-left: 0.25rem;
+                }
+
+                .select2-container--default .select2-selection--single .select2-selection__arrow {
+                    height: 38px;
+                    right: 6px;
+                }
+
                 input, select, textarea {
                     width: 100%;
                     padding: 0.65rem 0.85rem 0.65rem 2.45rem;
@@ -202,11 +240,12 @@
     }
 
     .social-auth-row {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        display: flex;
+        flex-wrap: wrap;
         gap: 0.75rem;
 
         .btn-social {
+            flex: 1 1 140px;
             display: flex;
             align-items: center;
             justify-content: center;

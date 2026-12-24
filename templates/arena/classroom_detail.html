@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('arena_classrooms') }}">{{ t('Lớp học & Đội tuyển', 'Classrooms') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ classroom.name }}</span>
+    </nav>
+
+    <div class="vcoder-section-card" style="margin-bottom: 1.25rem;">
+        <div class="featured-badges" style="margin-bottom:0.5rem;">
+            <span class="badge-cat">{{ t('Mã tham gia:', 'Invite Code:') }} <code>{{ classroom.join_code }}</code></span>
+            <span class="badge-soft"><i class="fa fa-user"></i> {{ t('GV:', 'Instructor:') }} {{ classroom.teacher.display_name }}</span>
+            <span class="badge-soft"><i class="fa fa-users"></i> {{ members|length }} {{ t('học viên', 'students') }}</span>
+        </div>
+        <h1 style="margin:0.35rem 0;">{{ classroom.name }}</h1>
+        {% if classroom.description %}<p class="arena-muted">{{ classroom.description }}</p>{% endif %}
+        {% if is_teacher %}
+            <div style="margin-top:0.75rem;">
+                <a href="{{ url('arena_classroom_export_csv', classroom.pk) }}" class="btn-vcoder-outline btn-sm">
+                    <i class="fa fa-download"></i> {{ t('Xuất Ma trận Tiến độ (CSV / Excel)', 'Export Progress Matrix (CSV)') }}
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if is_teacher %}
+    <div class="vcoder-section-card" style="margin-bottom: 1.25rem;">
+        <div class="section-card-head"><h3><i class="fa fa-list-ul text-orange"></i> {{ t('Giao Bài tập mới cho lớp', 'Assign New Problem Set') }}</h3></div>
+        <form method="post" action="{{ url('arena_classroom_assignment_create', classroom.pk) }}" class="arena-stack-form">
+            {% csrf_token %}
+            <div class="form-row-grid">
+                <input type="text" name="title" class="arena-input" placeholder="{{ t('Tiêu đề (VD: Tuần 1 - Nhập xuất & Vòng lặp)', 'Title (e.g., Week 1 - Basics & Loops)') }}" required>
+                <input type="text" name="problem_codes" class="arena-input" placeholder="{{ t('Danh sách mã bài (VD: b01_001, b01_002, cb001)', 'Problem codes (e.g., b01_001, b01_002, cb001)') }}" required>
+            </div>
+            <button type="submit" class="btn-vcoder-primary btn-sm" style="width:fit-content;">{{ t('Giao bài tập', 'Assign Problems') }}</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="vcoder-section-card" style="margin-bottom: 1.25rem;">
+        <div class="section-card-head"><h3><i class="fa fa-book text-orange"></i> {{ t('Bài tập được giao', 'Assigned Problem Sets') }} ({{ assignments|length }})</h3></div>
+        {% for a in assignments %}
+            <div class="assignment-box">
+                <strong>{{ a.title }}</strong>
+                <div class="assignment-probs-pills">
+                    {% for p in a.problems.all() %}
+                        <a href="{{ url('problem_detail', p.code) }}" class="prob-pill">{{ p.code|upper }}: {{ p.name }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <p class="arena-muted">{{ t('Chưa có bài tập nào được giao trong lớp này.', 'No assignments posted in this class yet.') }}</p>
+        {% endfor %}
+    </div>
+
+    <div class="vcoder-section-card">
+        <div class="section-card-head"><h3><i class="fa fa-th text-orange"></i> {{ t('Ma trận Tiến độ Học viên', 'Student Progress Matrix') }}</h3></div>
+        <div class="table-responsive-wrapper">
+            <table class="arena-mini-table arena-matrix-table">
+                <thead>
+                    <tr>
+                        <th>{{ t('Học viên', 'Student') }}</th>
+                        <th>{{ t('Tổng AC', 'Total AC') }}</th>
+                        {% for p in all_problems %}
+                            <th title="{{ p.name }}"><a href="{{ url('problem_detail', p.code) }}">{{ p.code|upper }}</a></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in members %}
+                        {% set row = matrix.get(m.id) %}
+                        <tr>
+                            <td><a href="{{ url('user_page', m.user.username) }}">{{ m.display_name }}</a></td>
+                            <td><strong>{{ row.ac_count }}/{{ all_problems|length }}</strong></td>
+                            {% for c in row.cells %}
+                                <td class="matrix-cell cell-{{ c.status|lower }}">
+                                    {% if c.status == 'AC' %}AC{% elif c.status == 'WA' %}WA{% else %}—{% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="10" class="arena-muted">{{ t('Chưa có học viên nào tham gia lớp. Hãy chia sẻ mã', 'No students joined yet. Share invite code') }} <code>{{ classroom.join_code }}</code>.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

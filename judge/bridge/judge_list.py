@@ -44,14 +44,19 @@ class JudgeList(object):
                     if judge.can_judge(problem, language, judge_id):
                         self.submission_map[id] = judge
                         try:
-                            judge.submit(id, problem, language, source)
+                            dispatched = judge.submit(id, problem, language, source)
                         except Exception:
                             logger.exception('Failed to dispatch %d (%s, %s) to %s', id, problem, language, judge.name)
                             self.judges.remove(judge)
                             return
-                        logger.info('Dispatched queued submission %d: %s', id, judge.name)
+                        next_node = node.next
                         self.queue.remove(node)
                         del self.node_map[id]
+                        if dispatched is False:
+                            self.submission_map.pop(id, None)
+                            node = next_node
+                            continue
+                        logger.info('Dispatched queued submission %d: %s', id, judge.name)
                         break
                 node = node.next
 

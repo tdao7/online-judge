@@ -25,101 +25,120 @@
     </script>
 {% endblock %}
 
-{% block title_ruler %}{% endblock %}
-
-{% block title_row %}
-    {% set tab = 'problems' %}
-    {% include "user/user-tabs.html" %}
-{% endblock %}
-
 {% block user_content %}
-    {% if pp_breakdown %}
-        <h3 class="pp-breakdown-header">{{ _('Points breakdown') }}</h3>
-        <div id="submissions-table" class="pp-table table">
-            {% include "user/pp-table-body.html" %}
+<div class="profile-solved-grid" id="profile-solved-grid">
+
+    <!-- Section A: Solved Problems Grouped by Topic -->
+    <section class="overview-card card-solved-by-topic" id="card-solved-by-topic">
+        <div class="card-header-bar solved-header-bar">
+            <div>
+                <h2 class="card-title">
+                    <i class="fa fa-check-square-o text-orange"></i>
+                    {{ t('Bài đã giải theo Chuyên đề', 'Solved Problems by Topic') }}
+                </h2>
+                <p class="solved-submeta">
+                    {{ user.problem_count }} {{ t('bài tập đã giải', 'solved problems') }} &bull; {{ best_submissions|length }} {{ t('chuyên đề', 'topics') }}
+                </p>
+            </div>
+            {% if request.user.is_authenticated and request.user != user.user %}
+                <form name="form" action="" method="get" class="hide-solved-filter">
+                    <label for="hide_solved" class="hide-solved-lbl">
+                        <input id="hide_solved" onclick="form.submit()" type="checkbox" name="hide_solved"{% if hide_solved %} checked{% endif %} value="1">
+                        <span>{{ t('Ẩn bài tôi đã giải', "Hide problems I've solved") }}</span>
+                    </label>
+                </form>
+            {% endif %}
         </div>
-        {% if pp_has_more %}
-            <div id="pp-load-link-wrapper">
-                <a id="pp-load-more-link" href="javascript:load_more_pp()">{{ _('Load more...') }}</a>
+
+        {% if authored %}
+            <details class="solved-topic-group" open>
+                <summary class="solved-topic-summary">
+                    <div class="stg-left">
+                        <i class="fa fa-chevron-right stg-arrow"></i>
+                        <span class="stg-title">{{ t('Bài tập đã ra đề', 'Authored Problems') }}</span>
+                        <span class="stg-count-pill">{{ authored|length }}</span>
+                    </div>
+                </summary>
+                <div class="solved-prob-chips-grid">
+                    {% for problem in authored %}
+                        <div class="solved-prob-item">
+                            <a href="{{ url('problem_detail', problem.code) }}" class="spi-name">{{ problem.name }}</a>
+                            <div class="spi-meta">
+                                <span class="spi-group">{{ problem.group.full_name }}</span>
+                                <a href="{{ url('ranked_submissions', problem.code) }}" class="spi-score">
+                                    {{ problem.points|floatformat }}{% if problem.partial %}p{% endif %}
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+        {% endif %}
+
+        {% if best_submissions %}
+            <div class="solved-groups-stack">
+                {% for group in best_submissions %}
+                    <details class="solved-topic-group" {% if loop.index <= 3 %}open{% endif %}>
+                        <summary class="solved-topic-summary">
+                            <div class="stg-left">
+                                <i class="fa fa-chevron-right stg-arrow"></i>
+                                <span class="stg-title">{{ group.name }}</span>
+                                <span class="stg-count-pill">{{ group.problems|length }} {{ t('bài', 'problems') }}</span>
+                            </div>
+                            <span class="stg-points-pill">{{ group.points|floatformat(-3) }} pts</span>
+                        </summary>
+                        <div class="solved-prob-chips-grid">
+                            {% for entry in group.problems %}
+                                <div class="solved-prob-item">
+                                    <div class="spi-top">
+                                        <span class="spi-code">{{ entry.code|upper }}</span>
+                                        <a href="{{ url('user_submissions', entry.code, user.user.username) }}" class="spi-score" title="{{ t('Xem lịch sử nộp bài này', 'View submissions') }}">
+                                            {{ entry.points|floatformat(-3) }}/{{ entry.total|floatformat(-3) }}p
+                                        </a>
+                                    </div>
+                                    <a href="{{ url('problem_detail', entry.code) }}" class="spi-name">{{ entry.name }}</a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="arena-empty-box">
+                <i class="fa fa-code"></i>
+                <p>{{ t('Chưa có bài tập nào được giải.', 'This user has not yet solved any problems.') }}</p>
             </div>
         {% endif %}
-    {% else %}
-        <i>{{ _('This user has not yet solved any problems.') }}</i>
-    {% endif %}
+    </section>
 
-    {% if authored %}
-        <div class="user-problem-group">
-            <h3 class="unselectable toggle closed">
-                <span class="fa fa-chevron-right fa-fw"></span>{{ _('Authored problems') }} ({{ authored|length }})
-            </h3>
-            <table style="display: none" class="table striped toggled">
-                <thead>
-                <tr>
-                    <th>{{ _('Problem') }}</th>
-                    <th>{{ _('Category') }}</th>
-                    <th>{{ _('Points') }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for problem in authored %}
-                    <tr>
-                        <td>
-                            <a href="{{ url('problem_detail', problem.code) }}">{{ problem.name }}</a>
-                        </td>
-                        <td>{{ problem.group.full_name }}</td>
-                        <td><a href="{{ url('ranked_submissions', problem.code) }}">
-                            {{ problem.points|floatformat }}{% if problem.partial %}p{% endif %}
-                        </a></td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+    <!-- Section B: Performance Points Breakdown (Modern Card Table, Zero Clipping) -->
+    <section class="overview-card card-pp-breakdown" id="card-pp-breakdown">
+        <div class="card-header-bar">
+            <h2 class="card-title">
+                <i class="fa fa-line-chart text-orange"></i>
+                {{ t('Điểm hiệu suất (Performance Points)', 'Points Breakdown') }}
+            </h2>
+            <span class="pp-header-hint">{{ t('Top bài đóng góp điểm', 'Weighted top scores') }}</span>
         </div>
-    {% endif %}
 
-    {% if request.user.is_authenticated and request.user != user.user %}
-        <div class="hide-solved-problems"><span>
-            <form name="form" action="" method="get">
-                <input id="hide_solved" style="vertical-align:middle" onclick="form.submit()" type="checkbox"
-                       name="hide_solved"{% if hide_solved %} checked{% endif %} value="1">
-                <label style="vertical-align:middle" for="hide_solved">{{ _("Hide problems I've solved") }}</label>
-            </form>
-        </span></div>
-    {% else %}
-        <hr>
-    {% endif %}
+        {% if pp_breakdown %}
+            <div id="submissions-table" class="pp-table">
+                {% include "user/pp-table-body.html" %}
+            </div>
+            {% if pp_has_more %}
+                <div id="pp-load-link-wrapper">
+                    <a id="pp-load-more-link" href="javascript:load_more_pp()">
+                        <i class="fa fa-angle-down"></i> {{ t('Tải thêm...', 'Load more...') }}
+                    </a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="arena-empty-box">
+                <i class="fa fa-trophy"></i>
+                <p>{{ t('Chưa có dữ liệu điểm hiệu suất.', 'No scored submissions recorded yet.') }}</p>
+            </div>
+        {% endif %}
+    </section>
 
-    {% for group in best_submissions %}
-        <div class="user-problem-group">
-            <h3 class="unselectable toggle closed"><span class="fa fa-chevron-right fa-fw"></span>
-                {%- with points_str=group.points|floatformat(-3) -%}
-                    {{ _('%(group)s (%(val)s points)', group=group.name, val=points_str) }}
-                {%- endwith -%}
-            </h3>
-            <table style="display: none" class="table striped toggled">
-                <thead>
-                <tr>
-                    <th>{{ _('Problem') }}</th>
-                    <th>{{ _('Score') }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entry in group.problems %}
-                    <tr>
-                        <td>
-                            <a href="{{ url('problem_detail', entry.code) }}">{{ entry.name }}</a>
-                        </td>
-                        <td>
-                            <a href="{{ url('user_submissions', entry.code, user.user.username) }}">
-                                {%- with points_str=entry.points|floatformat(-3), total_str=entry.total|floatformat(-3) -%}
-                                    {{ _('%(points)s / %(total)s', points=points_str, total=total_str) }}
-                                {%- endwith -%}
-                            </a>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endfor %}
+</div>
 {% endblock %}

@@ -157,7 +157,30 @@ class ContestList(QueryStringSortMixin, DiggPaginatorMixin, TitleMixin, ContestL
         elif context.get('object_list'):
             featured = context['object_list'][0]
         context['featured_contest'] = featured
-        context['top_contestants'] = Profile.objects.filter(rating__isnull=False).select_related('user').order_by('-rating')[:5]
+        context['top_contestants'] = (
+            Profile.objects.filter(is_unlisted=False, points__gt=0)
+            .select_related('user')
+            .order_by('-rating', '-points', '-problem_count')[:5]
+        )
+
+        # Real monthly calendar contest mapping (day -> {name, url})
+        now_local = timezone.localtime(self._now)
+        cal_days = {}
+        seen_c = set()
+        all_cal_contests = list(present) + [p.contest for p in active] + list(future) + list(context.get('object_list') or [])
+        for c in all_cal_contests:
+            if c.id in seen_c:
+                continue
+            seen_c.add(c.id)
+            st_local = timezone.localtime(c.start_time)
+            if st_local.year == now_local.year and st_local.month == now_local.month:
+                day_key = str(st_local.day)
+                if day_key not in cal_days:
+                    cal_days[day_key] = {
+                        'name': c.name,
+                        'url': reverse('contest_view', args=[c.key]),
+                    }
+        context['contest_calendar_days_json'] = json.dumps(cal_days, ensure_ascii=False)
 
         context.update(self.get_sort_context())
         context.update(self.get_sort_paginate_context())
@@ -347,27 +370,98 @@ class ContestDetail(ContestMixin, TitleMixin, CommentedDetailView):
         if active_cp and active_cp.problem:
             context['description'] = active_cp.problem.description
 
-        # Score, rank & time metrics (3 top-right cards in Mockup docs/5.png)
+        # Auto-enroll authenticated users into live contests so submissions attach to the contest
+        now = context['now']
+        if self.request.user.is_authenticated and self.object.start_time <= now < self.object.end_time:
+            profile = self.request.profile
+            if not context.get('live_participation'):
+                participation, _ = ContestParticipation.objects.get_or_create(
+                    contest=self.object,
+                    user=profile,
+                    virtual=ContestParticipation.LIVE,
+                    defaults={'real_start': now},
+                )
+                context['live_participation'] = participation
+                context['has_joined'] = True
+            else:
+                participation = context['live_participation']
+            if profile.current_contest_id != participation.id:
+                profile.current_contest = participation
+                profile.save(update_fields=['current_contest'])
+
+        # Score, rank & time metrics + per-problem user status
         total_points = sum(cp.points for cp in cps)
         context['max_score'] = total_points
         user_score = 0
         user_rank = '-'
         if self.request.user.is_authenticated and context.get('live_participation'):
             user_score = context['live_participation'].score or 0
+            user_rank = ContestParticipation.objects.filter(
+                contest=self.object,
+                virtual=ContestParticipation.LIVE,
+                score__gt=user_score,
+            ).count() + 1
         context['user_score'] = user_score
         context['score_percent'] = int(round((user_score / total_points) * 100)) if total_points > 0 else 0
         context['user_rank'] = user_rank
-        context['total_contestants'] = self.object.user_count or self.object.users.count() or 1
+        context['total_contestants'] = max(1, self.object.user_count or self.object.users.count() or 1)
 
-        # Code editor languages
-        langs = Language.objects.filter(key__in=['PY3', 'CPP20', 'JAVA', 'C', 'CS', 'GO', 'RS', 'CPP17', 'PY2']).order_by('name')
-        if not langs.exists():
-            langs = Language.objects.all().order_by('name')[:10]
+        if self.request.user.is_authenticated and cps:
+            prob_ids = [cp.problem_id for cp in cps if cp.problem_id]
+            stat_rows = (
+                Submission.objects.filter(user=self.request.profile, is_archived=False, problem_id__in=prob_ids)
+                .values('problem_id')
+                .annotate(
+                    has_ac=Max(Case(When(result='AC', then=Value(1)), default=Value(0), output_field=IntegerField())),
+                )
+            )
+            stat_map = {r['problem_id']: r['has_ac'] for r in stat_rows}
+            for cp in cps:
+                cp.user_solved = stat_map.get(cp.problem_id) == 1
+                cp.user_attempted = cp.problem_id in stat_map and not cp.user_solved
+        else:
+            for cp in cps:
+                cp.user_solved = False
+                cp.user_attempted = False
+
+        from judge.views.problem import extract_sample_testcases
+        if active_cp and active_cp.problem:
+            context['sample_tests'] = extract_sample_testcases(active_cp.problem.description, problem_code=active_cp.problem.code)
+            if self.request.user.is_authenticated:
+                context['problem_submissions'] = list(
+                    Submission.objects.filter(user=self.request.profile, problem=active_cp.problem, is_archived=False)
+                    .select_related('language')
+                    .order_by('-id')[:10]
+                )
+            else:
+                context['problem_submissions'] = []
+        else:
+            context['sample_tests'] = []
+            context['problem_submissions'] = []
+
+        # Code editor languages & ACE_URL
+        context['ACE_URL'] = settings.ACE_URL
+        if context['active_problem'] and context['active_problem'].usable_languages.exists():
+            langs = context['active_problem'].usable_languages.order_by('name', 'key')
+        else:
+            langs = Language.objects.filter(judges__online=True).distinct().order_by('name')
+            if not langs.exists():
+                langs = Language.objects.all().order_by('name')[:15]
         context['languages'] = langs
-        context['default_language'] = (
-            self.request.profile.language if self.request.user.is_authenticated and self.request.profile.language
-            else langs.first()
-        )
+
+        default_lang = None
+        if self.request.user.is_authenticated and self.request.profile.language:
+            if langs.filter(id=self.request.profile.language_id).exists():
+                default_lang = self.request.profile.language
+        if not default_lang:
+            lang_by_key = {l.key: l for l in langs}
+            for pref_key in ('CPP20', 'CPP17', 'CPP14', 'CPP', 'PY3', 'C'):
+                if pref_key in lang_by_key:
+                    default_lang = lang_by_key[pref_key]
+                    break
+            if not default_lang:
+                default_lang = langs.first()
+        context['default_language'] = default_lang
 
         return context
 

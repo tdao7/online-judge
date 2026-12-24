@@ -90,22 +90,10 @@
   }
 
   /* ==========================================================================
-     2. Quick Search (⌘K) Modal Controller
+     2. Live Quick Search (⌘K) Command Palette Controller
      ========================================================================== */
-  const searchIndex = [
-    { type: 'problem', title: 'A Plus B', code: 'aplusb', group: 'DMOJ', points: '3 pts', url: '/problem/aplusb', tags: ['math', 'implementation'] },
-    { type: 'problem', title: 'Binary Search Tree Balancing', code: 'bstbalance', group: 'DMOPC', points: '30 pts', url: '/problem/bstbalance', tags: ['trees', 'data structures'] },
-    { type: 'problem', title: 'Shortest Path In Wonderland', code: 'wonderland', group: 'COCI', points: '20 pts', url: '/problem/wonderland', tags: ['graphs', 'shortest-path'] },
-    { type: 'problem', title: 'Dynamic Matrix Exponentiation', code: 'matrixexp', group: 'IOI', points: '100 pts', url: '/problem/matrixexp', tags: ['dp', 'matrix'] },
-    { type: 'contest', title: 'DMOJ Monthly Contest #8', status: 'Upcoming', url: '/contests/', meta: 'Upcoming' },
-    { type: 'contest', title: 'Weekly Practice Cup #42', status: 'Live', url: '/contests/', meta: '● Live Now' },
-    { type: 'user', title: 'tourist (Gennady Korotkevich)', handle: 'tourist', rating: '3421', url: '/users/' },
-    { type: 'user', title: 'ecnerwala (Andrew He)', handle: 'ecnerwala', rating: '3287', url: '/users/' },
-    { type: 'nav', title: 'Browse Problems', url: '/problems/', badge: 'Navigation' },
-    { type: 'nav', title: 'Recent Submissions', url: '/submissions/', badge: 'Navigation' },
-    { type: 'nav', title: 'Programming Contests', url: '/contests/', badge: 'Navigation' },
-    { type: 'nav', title: 'Global Rankings & Users', url: '/users/', badge: 'Navigation' },
-  ];
+  let searchDebounce = null;
+  let searchAbortController = null;
 
   function openSearchModal() {
     const el = getElements();
@@ -160,76 +148,86 @@
     return safeText.replace(regex, '<mark>$1</mark>');
   }
 
-  function renderSearchResults(query) {
+  function renderSearchResults(query, immediate) {
     const el = getElements();
     if (!el.searchResults) return;
+    const rawQuery = (query || '').trim();
 
-    const trimmed = query.trim().toLowerCase();
-    let filtered = searchIndex.filter(item => {
-      if (state.activeTab !== 'all' && item.type !== state.activeTab) {
-        return false;
+    if (searchDebounce) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      if (searchAbortController && typeof searchAbortController.abort === 'function') {
+        searchAbortController.abort();
       }
-      if (!trimmed) return true;
-      const titleMatch = item.title && item.title.toLowerCase().includes(trimmed);
-      const codeMatch = item.code && item.code.toLowerCase().includes(trimmed);
-      const handleMatch = item.handle && item.handle.toLowerCase().includes(trimmed);
-      const tagMatch = item.tags && item.tags.some(t => t.toLowerCase().includes(trimmed));
-      return titleMatch || codeMatch || handleMatch || tagMatch;
-    });
+      searchAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const url = '/arena/api/quick-search/?q=' + encodeURIComponent(rawQuery) + '&type=' + encodeURIComponent(state.activeTab || 'all');
 
-    if (filtered.length === 0) {
-      el.searchResults.innerHTML = `
-        <div class="search-empty-state" style="padding: 24px; text-align: center; color: var(--color-text-muted, #6B7280);">
-          No matching results found for "<strong>${escapeHtml(query)}</strong>".
-        </div>
-      `;
-      return;
-    }
+      fetch(url, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        signal: searchAbortController ? searchAbortController.signal : undefined,
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.type && data.type !== (state.activeTab || 'all')) return;
+          const items = (data && Array.isArray(data.items)) ? data.items : [];
+          const trimmed = rawQuery.toLowerCase();
+          if (!items.length) {
+            const isVi = (document.documentElement.lang || '').toLowerCase().startsWith('vi');
+            const emptyMsg = isVi
+              ? `Không tìm thấy kết quả phù hợp cho "<strong>${escapeHtml(rawQuery)}</strong>".`
+              : `No matching results found for "<strong>${escapeHtml(rawQuery)}</strong>".`;
+            el.searchResults.innerHTML = `<div class="search-empty-state" style="padding:24px;text-align:center;color:var(--color-text-muted,#64748B);">${emptyMsg}</div>`;
+            return;
+          }
 
-    filtered = filtered.slice(0, 10);
+          let html = '';
+          if (!trimmed) {
+            const isVi = (document.documentElement.lang || '').toLowerCase().startsWith('vi');
+            const hdr = isVi ? 'Đề xuất & Điều hướng nhanh' : 'Featured & Quick Navigation';
+            html += `<div class="quick-links-title" style="padding:6px 12px;font-size:11px;font-weight:700;color:var(--color-text-muted,#64748B);text-transform:uppercase;">${hdr}</div>`;
+          }
 
-    let html = '';
-    if (!trimmed) {
-      html += '<div class="quick-links-title" style="padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--color-text-muted, #6B7280); text-transform: uppercase;">Quick Navigation</div>';
-    }
+          items.forEach((item, index) => {
+            const isSelected = index === state.selectedIndex;
+            let iconClass = 'fa-file-text-o';
+            let badgeHtml = '';
 
-    filtered.forEach((item, index) => {
-      const isSelected = index === state.selectedIndex;
-      let iconClass = 'fa-file-text-o';
-      let badgeHtml = '';
+            if (item.type === 'problem') {
+              iconClass = 'fa-file-text-o';
+              badgeHtml = `<span class="row-badge" style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:9999px;background:#F1F5F9;color:#334155;font-weight:600;">${escapeHtml(item.badge || '')}</span>`;
+            } else if (item.type === 'contest') {
+              iconClass = 'fa-trophy';
+              badgeHtml = `<span class="row-badge" style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:9999px;background:#FFF7ED;color:#EA580C;font-weight:700;">${escapeHtml(item.badge || '')}</span>`;
+            } else if (item.type === 'article') {
+              iconClass = 'fa-newspaper-o';
+              badgeHtml = `<span class="row-badge" style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:9999px;background:#EFF6FF;color:#2563EB;font-weight:600;">${escapeHtml(item.badge || '')}</span>`;
+            } else if (item.type === 'user') {
+              iconClass = 'fa-user-circle-o';
+              badgeHtml = `<span class="row-badge" style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:9999px;background:#ECFDF5;color:#059669;font-weight:700;">${escapeHtml(item.badge || '')}</span>`;
+            } else {
+              iconClass = 'fa-compass';
+              badgeHtml = `<span class="row-badge" style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:9999px;background:#F8FAFC;color:#64748B;">${escapeHtml(item.badge || 'Go →')}</span>`;
+            }
 
-      if (item.type === 'problem') {
-        iconClass = 'fa-file-text-o';
-        badgeHtml = `<span class="row-badge" style="margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 9999px; background: #F3F4F6;">${escapeHtml(item.points || '')}</span>`;
-      } else if (item.type === 'contest') {
-        iconClass = 'fa-trophy';
-        badgeHtml = `<span class="row-badge" style="margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 9999px; background: #FFF7ED; color: #F97316;">${escapeHtml(item.status || '')}</span>`;
-      } else if (item.type === 'user') {
-        iconClass = 'fa-user-circle-o';
-        badgeHtml = `<span class="row-badge" style="margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 9999px; background: #ECFDF5; color: #059669;">${escapeHtml(item.rating || '')}</span>`;
-      } else {
-        iconClass = 'fa-compass';
-        badgeHtml = '<span class="quick-link-arrow" style="margin-left: auto; color: #9CA3AF;">&rarr;</span>';
-      }
+            html += `
+              <a href="${escapeHtml(item.url || '#')}" class="quick-link-row search-result-row ${isSelected ? 'is-selected' : ''}" data-index="${index}" role="option" aria-selected="${isSelected}">
+                <i class="fa ${iconClass} fa-fw" aria-hidden="true"></i>
+                <span class="row-title" style="margin-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${highlightMatch(item.title || '', trimmed)}</span>
+                ${badgeHtml}
+              </a>
+            `;
+          });
 
-      html += `
-        <a href="${item.url}" class="quick-link-row search-result-row ${isSelected ? 'is-selected' : ''}" data-index="${index}" role="option" aria-selected="${isSelected}">
-          <i class="fa ${iconClass} fa-fw" aria-hidden="true"></i>
-          <span class="row-title" style="margin-left: 8px;">${highlightMatch(item.title, trimmed)}</span>
-          ${badgeHtml}
-        </a>
-      `;
-    });
-
-    el.searchResults.innerHTML = html;
-
-    const rows = el.searchResults.querySelectorAll('.search-result-row');
-    rows.forEach(row => {
-      row.addEventListener('mouseenter', () => {
-        const idx = parseInt(row.getAttribute('data-index'), 10);
-        setSelectedResultIndex(idx);
-      });
-    });
+          el.searchResults.innerHTML = html;
+          const rows = el.searchResults.querySelectorAll('.search-result-row');
+          rows.forEach(row => {
+            row.addEventListener('mouseenter', () => {
+              const idx = parseInt(row.getAttribute('data-index'), 10);
+              setSelectedResultIndex(idx);
+            });
+          });
+        })
+        .catch(() => {});
+    }, (immediate || !rawQuery) ? 0 : 120);
   }
 
   function setSelectedResultIndex(index) {
@@ -385,8 +383,54 @@
   }
 
   /* ==========================================================================
-     5. Notification Bell Popover Controller
+     5. Live Notification Bell Popover Controller
      ========================================================================== */
+  let latestNotifSig = '';
+
+  function loadLiveNotifications(markAsReadOnRender) {
+    const listEl = document.getElementById('notification-popover-list');
+    const badgeEl = document.getElementById('notif-count-badge');
+    if (!listEl) return;
+
+    fetch('/arena/api/notifications/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(r => r.json())
+      .then(data => {
+        const items = (data && Array.isArray(data.items)) ? data.items : [];
+        latestNotifSig = data.latest_sig || '';
+
+        const seenSig = localStorage.getItem('vcoder_notif_seen_sig') || '';
+        if (badgeEl) {
+          if (items.length > 0 && latestNotifSig && latestNotifSig !== seenSig && !markAsReadOnRender) {
+            badgeEl.textContent = String(Math.min(items.length, 9));
+            badgeEl.style.display = 'inline-flex';
+          } else {
+            badgeEl.style.display = 'none';
+          }
+        }
+        if (markAsReadOnRender && latestNotifSig) {
+          localStorage.setItem('vcoder_notif_seen_sig', latestNotifSig);
+          if (badgeEl) badgeEl.style.display = 'none';
+        }
+
+        if (!items.length) {
+          const emptyLbl = listEl.getAttribute('data-empty-label') || 'No notifications.';
+          listEl.innerHTML = `<div style="padding:18px;text-align:center;color:#64748B;font-size:12.5px;">${escapeHtml(emptyLbl)}</div>`;
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => `
+          <a href="${escapeHtml(item.url || '#')}" class="notif-popover-item" role="menuitem">
+            <span class="notif-dot dot-${escapeHtml(item.dot || 'orange')}"></span>
+            <div class="notif-item-body">
+              <div class="notif-item-title">${escapeHtml(item.title || '')}</div>
+              <div class="notif-item-meta">${escapeHtml(item.meta || '')}</div>
+            </div>
+          </a>
+        `).join('');
+      })
+      .catch(() => {});
+  }
+
   function toggleNotificationPopover(e) {
     if (e) e.stopPropagation();
     const el = getElements();
@@ -400,6 +444,7 @@
       closeUserDropdown();
       el.notificationDropdown.classList.add('show');
       el.notificationBtn?.setAttribute('aria-expanded', 'true');
+      loadLiveNotifications(true);
     }
   }
 
@@ -485,7 +530,7 @@
         chip.classList.add('active');
         state.activeTab = chip.getAttribute('data-tab') || 'all';
         state.selectedIndex = 0;
-        renderSearchResults(el.searchInput ? el.searchInput.value : '');
+        renderSearchResults(el.searchInput ? el.searchInput.value : '', true);
       });
     });
 
@@ -512,9 +557,21 @@
       el.userMenuTrigger.addEventListener('click', toggleUserDropdown);
     }
 
-    // Notification button
+    // Notification button & initial unread count check
     if (el.notificationBtn) {
       el.notificationBtn.addEventListener('click', toggleNotificationPopover);
+      loadLiveNotifications(false);
+    }
+    const markReadBtn = document.getElementById('btn-notif-mark-read');
+    if (markReadBtn) {
+      markReadBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (latestNotifSig) {
+          localStorage.setItem('vcoder_notif_seen_sig', latestNotifSig);
+        }
+        const badgeEl = document.getElementById('notif-count-badge');
+        if (badgeEl) badgeEl.style.display = 'none';
+      });
     }
 
     // Top Language Switcher Dropdown

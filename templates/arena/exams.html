@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span>Arena Hub</span>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Kho Đề thi thử', 'Mock Exams Hub') }}</span>
+    </nav>
+
+    <div class="vcoder-page-head">
+        <h1>{{ t('Kho Đề Thi Thử Chuyên Tin & HSG', 'Mock Exams & Virtual Contests Hub') }}</h1>
+        <p>{{ t('Hệ thống đề thi mô phỏng sát cấu trúc tuyển sinh lớp 10 Chuyên Tin, HSG Tỉnh/TP và HSG Quốc gia VOI — hỗ trợ chế độ phòng thi ảo bấm giờ.', 'Curated timed mock exams and olympiad practice sets supporting real-time Virtual Contest mode.') }}</p>
+    </div>
+
+    <!-- 2-Column Navy Hero Banner -->
+    <section class="vcoder-module-hero">
+        <div class="hero-left">
+            <span class="hero-eyebrow"><i class="fa fa-graduation-cap"></i> VCODERLOG EXAMS</span>
+            <h2 class="hero-headline">{{ t('Kho Đề Thi Thử', 'Mock Exams &') }} <span>{{ t('Chuẩn & Đa Dạng', 'Virtual Contests') }}</span></h2>
+            <p class="hero-lead">{{ t('Trải nghiệm áp lực phòng thi thật với chế độ Virtual Contest: đếm ngược thời gian làm bài, khóa gợi ý AI khi đang thi, và xem lại lời giải ngay sau khi nộp bài.', 'Simulate real olympiad pressure with timed Virtual Contests, locked AI hints during exams, and instant post-contest editorials.') }}</p>
+            <div class="hero-cta-row">
+                {% if exam_cards %}
+                    <a href="{{ url('contest_view', exam_cards[0].contest.key) }}" class="btn-vcoder-primary"><i class="fa fa-play-circle"></i> {{ t('Thi thử đề mới nhất', 'Start Latest Exam') }}</a>
+                {% endif %}
+                <a href="{{ url('contest_list') }}" class="btn-vcoder-glass"><i class="fa fa-trophy"></i> {{ t('Tất cả kỳ thi DMOJ', 'All Contests') }}</a>
+            </div>
+        </div>
+        <div class="hero-stats-glass">
+            <div class="glass-eyebrow">{{ t('TỔNG QUAN KHO ĐỀ', 'EXAMS OVERVIEW') }}</div>
+            <div class="glass-grid-4">
+                <div class="glass-stat">
+                    <i class="fa fa-file-text-o text-orange"></i>
+                    <strong>{{ all_exams_count }}</strong>
+                    <span>{{ t('Bộ đề', 'Exams') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-code text-sky"></i>
+                    <strong>{{ total_problems_in_exams }}</strong>
+                    <span>{{ t('Bài tập', 'Problems') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-shield text-emerald"></i>
+                    <strong>C++20</strong>
+                    <span>{{ t('Chuẩn GCC', 'GCC Standard') }}</span>
+                </div>
+                <div class="glass-stat">
+                    <i class="fa fa-clock-o text-amber"></i>
+                    <strong>24/7</strong>
+                    <span>{{ t('Thi ảo', 'Virtual') }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4-Card KPI Summary Strip -->
+    <section class="vcoder-kpi-strip">
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-orange"><i class="fa fa-file-text-o"></i></div>
+            <div><div class="kpi-val">{{ all_exams_count }}</div><div class="kpi-lbl">{{ t('Tổng đề thi thử', 'Total Mock Exams') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-blue"><i class="fa fa-graduation-cap"></i></div>
+            <div><div class="kpi-val">{{ cat_counts.chuyentin10|default(0) }}</div><div class="kpi-lbl">{{ t('Vào 10 Chuyên Tin', 'CS Grade 10 Entrance') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-emerald"><i class="fa fa-trophy"></i></div>
+            <div><div class="kpi-val">{{ (cat_counts.hsg_tinh|default(0)) + (cat_counts.voi|default(0)) }}</div><div class="kpi-lbl">{{ t('HSG Tỉnh & VOI', 'Provincial & VOI') }}</div></div>
+        </div>
+        <div class="kpi-tile">
+            <div class="kpi-ico ico-purple"><i class="fa fa-cubes"></i></div>
+            <div><div class="kpi-val">{{ total_problems_in_exams }}</div><div class="kpi-lbl">{{ t('Tổng bài trong đề', 'Total Exam Problems') }}</div></div>
+        </div>
+    </section>
+
+    <!-- Filter Pills + Search -->
+    <div class="vcoder-filter-toolbar">
+        <div class="filter-pills-group">
+            <a href="{{ url('arena_exams') }}{% if q %}?q={{ q|urlencode }}{% endif %}" class="vcoder-filter-pill {% if cat_filter == 'all' or not cat_filter %}active{% endif %}">
+                <i class="fa fa-th-large"></i> {{ t('Tất cả', 'All') }} ({{ all_exams_count }})
+            </a>
+            <a href="{{ url('arena_exams') }}?cat=chuyentin10{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="vcoder-filter-pill {% if cat_filter == 'chuyentin10' %}active{% endif %}">
+                <i class="fa fa-graduation-cap"></i> {{ t('Vào 10 Chuyên Tin', 'CS Entrance') }}
+            </a>
+            <a href="{{ url('arena_exams') }}?cat=hsg_tinh{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="vcoder-filter-pill {% if cat_filter == 'hsg_tinh' %}active{% endif %}">
+                <i class="fa fa-star"></i> {{ t('HSG Tỉnh / TP', 'Provincial HSG') }}
+            </a>
+            <a href="{{ url('arena_exams') }}?cat=voi{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="vcoder-filter-pill {% if cat_filter == 'voi' %}active{% endif %}">
+                <i class="fa fa-trophy"></i> {{ t('VOI / Quốc gia', 'National VOI') }}
+            </a>
+            <a href="{{ url('arena_exams') }}?cat=weekly{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="vcoder-filter-pill {% if cat_filter == 'weekly' %}active{% endif %}">
+                <i class="fa fa-bolt"></i> Weekly Round
+            </a>
+        </div>
+        <form method="get" action="{{ url('arena_exams') }}" class="vcoder-search-pill">
+            {% if cat_filter and cat_filter != 'all' %}<input type="hidden" name="cat" value="{{ cat_filter }}">{% endif %}
+            <i class="fa fa-search"></i>
+            <input type="text" name="q" value="{{ q or '' }}" placeholder="{{ t('Tìm tên hoặc mã đề...', 'Search exam name or key...') }}">
+        </form>
+    </div>
+
+    <!-- 2-Column Main + Sidebar -->
+    <div class="vcoder-two-col">
+        <div class="vcoder-main-col">
+            {% if exam_cards %}
+                {% set feat = exam_cards[0] %}
+                <div class="vcoder-featured-card">
+                    <div class="featured-main">
+                        <div class="featured-badges">
+                            <span class="badge-spotlight"><i class="fa fa-star"></i> {{ t('ĐỀ THI NỔI BẬT', 'FEATURED EXAM') }}</span>
+                            <span class="badge-cat">{{ feat.category }}</span>
+                            {% if feat.duration_mins %}<span class="badge-soft"><i class="fa fa-clock-o"></i> {{ feat.duration_mins }} {{ t('phút', 'mins') }}</span>{% endif %}
+                        </div>
+                        <h3 class="featured-title"><a href="{{ url('contest_view', feat.contest.key) }}">{{ feat.contest.name }}</a></h3>
+                        <p class="featured-desc">{{ feat.contest.summary or t("Đề thi tổng hợp chuẩn chấm tự động C++20 / Python 3 sát cấu trúc đề Chuyên Tin.", "Curated competitive programming mock exam with automated C++20 / Python 3 judging.") }}</p>
+                        <div class="preview-chips-row">
+                            {% for p in feat.problems_preview %}
+                                <span class="code-chip">{{ p.code|upper }}</span>
+                            {% endfor %}
+                            <span class="meta-inline"><i class="fa fa-list-ul"></i> {{ feat.problem_count }} {{ t('bài', 'problems') }} • {{ feat.total_points }} {{ t('điểm', 'pts') }}</span>
+                        </div>
+                    </div>
+                    <div class="featured-side-actions">
+                        {% if request.user.is_authenticated %}
+                            <span class="progress-text-badge">{{ t('Đã AC', 'Solved') }} {{ feat.solved_count }}/{{ feat.problem_count }} ({{ feat.pct }}%)</span>
+                        {% else %}
+                            <span class="status-dot-open"><span class="dot"></span> {{ t('Đang mở thi ảo', 'Virtual Open') }}</span>
+                        {% endif %}
+                        <a href="{{ url('contest_view', feat.contest.key) }}" class="btn-vcoder-primary">{{ t('Vào phòng thi', 'Enter Exam') }} &rarr;</a>
+                        <a href="{{ url('contest_ranking', feat.contest.key) }}" class="btn-vcoder-outline"><i class="fa fa-trophy"></i> {{ t('Xem BXH', 'Standings') }}</a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="vcoder-section-card">
+                <div class="section-card-head">
+                    <h3><i class="fa fa-list-ul text-orange"></i> {{ t('Danh sách Đề thi', 'Mock Exams List') }} ({{ exam_cards|length }})</h3>
+                    <a href="{{ url('contest_list') }}" class="head-link">{{ t('Lịch sử kỳ thi', 'All Contests') }} &rarr;</a>
+                </div>
+                <div class="vcoder-rows-list">
+                    {% for card in exam_cards %}
+                        <div class="vcoder-item-row">
+                            <div class="row-icon-badge {% if card.cat_slug == 'voi' %}ico-purple{% elif card.cat_slug == 'hsg_tinh' %}ico-amber{% elif card.cat_slug == 'chuyentin10' %}ico-orange{% else %}ico-blue{% endif %}">
+                                <i class="fa {% if card.cat_slug == 'voi' %}fa-trophy{% elif card.cat_slug == 'chuyentin10' %}fa-graduation-cap{% elif card.cat_slug == 'hsg_tinh' %}fa-star{% else %}fa-bolt{% endif %}"></i>
+                            </div>
+                            <div class="row-body">
+                                <div class="row-title-line">
+                                    <a href="{{ url('contest_view', card.contest.key) }}" class="row-title-link">{{ card.contest.name }}</a>
+                                </div>
+                                <div class="row-badges-inline">
+                                    <span class="badge-cat">{{ card.category }}</span>
+                                    <span class="badge-soft"><code>{{ card.contest.key }}</code></span>
+                                    {% if card.duration_mins %}<span class="badge-soft"><i class="fa fa-clock-o"></i> {{ card.duration_mins }} {{ t('phút', 'mins') }}</span>{% endif %}
+                                    <span class="badge-soft"><i class="fa fa-list-ul"></i> {{ card.problem_count }} {{ t('bài', 'problems') }}</span>
+                                </div>
+                                <p class="row-summary">{{ card.contest.summary or t("Đề thi tổng hợp chuẩn chấm tự động C++20 / Python 3.", "Curated mock exam with C++20 / Python 3 judging.") }}</p>
+                                {% if request.user.is_authenticated and card.problem_count > 0 %}
+                                    <div class="mini-progress-row">
+                                        <div class="mini-bar"><div class="mini-fill" style="width: {{ card.pct }}%;"></div></div>
+                                        <span>AC {{ card.solved_count }}/{{ card.problem_count }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="row-cta-col">
+                                <a href="{{ url('contest_view', card.contest.key) }}" class="btn-vcoder-primary btn-sm"><i class="fa fa-play"></i> {{ t('Vào thi', 'Start') }}</a>
+                                <a href="{{ url('contest_ranking', card.contest.key) }}" class="btn-vcoder-outline btn-sm"><i class="fa fa-trophy"></i> {{ t('BXH', 'Rank') }}</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="vcoder-empty-state">
+                            <i class="fa fa-search"></i>
+                            <h4>{{ t('Không tìm thấy đề thi phù hợp', 'No matching exams found') }}</h4>
+                            <p>{{ t('Thử xóa bộ lọc hoặc tìm với từ khóa khác.', 'Try clearing filters or searching with another keyword.') }}</p>
+                            <a href="{{ url('arena_exams') }}" class="btn-vcoder-outline">{{ t('Xem tất cả đề thi', 'Show All Exams') }}</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <aside class="vcoder-sidebar-col">
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-shield text-orange"></i> {{ t('Quy chế Phòng thi ảo', 'Virtual Exam Rules') }}</h3>
+                </div>
+                <ul class="sidebar-rules-list">
+                    <li><i class="fa fa-check-circle text-emerald"></i> {{ t('Hệ thống tự đếm ngược đúng thời lượng đề thi ngay khi bạn bấm Join / Vào thi.', 'Timer starts automatically when you click Join Exam.') }}</li>
+                    <li><i class="fa fa-lock text-amber"></i> {{ t('Toàn bộ tính năng Gợi ý 3 tầng và AI Sensei tự động khóa trong suốt giờ làm bài.', 'All 3-tier hints and AI Sensei remain locked while an exam is active.') }}</li>
+                    <li><i class="fa fa-line-chart text-blue"></i> {{ t('Có thể nộp từng phần để luyện chiến thuật ăn điểm từng Subtask chuẩn VOI/HSG.', 'Partial subtask scoring is supported for olympiad strategy training.') }}</li>
+                </ul>
+            </div>
+
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-trophy text-orange"></i> {{ t('Top Thí sinh Luyện đề', 'Top Exam Learners') }}</h3>
+                    <a href="{{ url('user_list') }}" class="head-link">{{ t('BXH', 'Rankings') }} &rarr;</a>
+                </div>
+                <div class="sidebar-rank-list">
+                    {% for u in top_exam_learners %}
+                        <a href="{{ url('user_page', u.user.username) }}" class="sidebar-rank-item">
+                            <span class="rank-num rank-{{ loop.index }}">{{ loop.index }}</span>
+                            <img src="{{ gravatar(u, 32) }}" class="rank-avatar" alt="{{ u.display_name }}">
+                            <div class="rank-info">
+                                <strong>{{ u.display_name }}</strong>
+                                <small>{{ u.problem_count }} {{ t('bài AC', 'AC solved') }}</small>
+                            </div>
+                            <span class="rank-pts">{{ u.points|round|int }} pts</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="vcoder-sidebar-card">
+                <div class="sidebar-head">
+                    <h3><i class="fa fa-tags text-orange"></i> {{ t('Chuyên đề Đề xuất', 'Recommended Topics') }}</h3>
+                </div>
+                <div class="sidebar-tags-grid">
+                    <a href="{{ url('roadmap') }}" class="topic-pill-link"><i class="fa fa-compass"></i> {{ t('Lộ trình 12 Chặng', '12-Stage Roadmap') }}</a>
+                    <a href="{{ url('problem_list') }}?type=dp" class="topic-pill-link"><i class="fa fa-cubes"></i> {{ t('Quy hoạch động', 'Dynamic Programming') }}</a>
+                    <a href="{{ url('problem_list') }}?type=graph" class="topic-pill-link"><i class="fa fa-share-alt"></i> {{ t('Lý thuyết Đồ thị', 'Graph Theory') }}</a>
+                    <a href="{{ url('arena_duels') }}" class="topic-pill-link"><i class="fa fa-bolt"></i> {{ t('Đấu 1v1 Speed Duel', '1v1 Speed Duel') }}</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

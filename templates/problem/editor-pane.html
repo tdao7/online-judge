@@ -37,9 +37,29 @@
                     </ul>
                 </div>
             </div>
+
+            <!-- C++ Quick Snippets Dropdown -->
+            <div class="arena-snippets-wrap" id="arena-snippets-wrap">
+                <button type="button" class="lang-trigger-btn btn-snippets-trigger" id="btn-cpp-snippets" title="Chèn khung code C++ thông dụng">
+                    <i class="fa fa-bolt text-orange"></i>
+                    <span>Snippets</span>
+                    <i class="fa fa-chevron-down caret-icon" aria-hidden="true"></i>
+                </button>
+                <div class="arena-snippets-menu" id="arena-snippets-menu" style="display:none;">
+                    <button type="button" class="snippet-option-btn" data-snippet="fastio"><i class="fa fa-terminal"></i> Fast I/O C++20 (main)</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="dsu"><i class="fa fa-share-alt"></i> DSU (Disjoint Set)</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="segtree"><i class="fa fa-sitemap"></i> Segment Tree</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="fenwick"><i class="fa fa-bar-chart"></i> Fenwick Tree (BIT)</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="dijkstra"><i class="fa fa-road"></i> Dijkstra Shortest Path</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="sieve"><i class="fa fa-filter"></i> Sàng nguyên tố (Sieve)</button>
+                    <button type="button" class="snippet-option-btn" data-snippet="powmod"><i class="fa fa-superscript"></i> Lũy thừa nhanh (PowMod)</button>
+                </div>
+            </div>
         </div>
 
         <div class="toolbar-right">
+            <span class="draft-indicator editor-draft-indicator" id="draft-save-status"><i class="fa fa-check"></i> {{ _('Draft saved') }}</span>
+
             <!-- Reset Code Button -->
             <button type="button" class="btn btn-outline btn-reset" id="btn-reset-code" title="{{ _('Reset to starter template') }}">
                 <i class="fa fa-undo" aria-hidden="true"></i>
@@ -78,9 +98,8 @@
     <div class="ace-editor-card" id="ace-editor-card">
         <!-- In-Editor Floating Utilities -->
         <div class="editor-floating-tools">
-            <span class="draft-indicator editor-draft-indicator" id="draft-save-status"><i class="fa fa-check"></i> {{ _('Draft saved') }}</span>
             <button type="button" class="editor-tool-btn" id="btn-copy-code" title="{{ _('Copy code') }}">
-                <i class="fa fa-clone" aria-hidden="true"></i>
+                <i class="fa fa-copy" aria-hidden="true"></i>
             </button>
             <button type="button" class="editor-tool-btn" id="btn-editor-settings" title="{{ _('Editor settings') }}">
                 <i class="fa fa-cog" aria-hidden="true"></i>
@@ -113,12 +132,10 @@
             <input type="hidden" id="id_judge" name="judge" value="">
 
             <!-- Ace Mount Target -->
-            <div id="ace_source" class="django-ace-widget"
+            <div id="ace_source" class="ace-workspace-editor"
                  data-mode="{% if default_lang %}{{ default_lang.ace }}{% else %}python{% endif %}"
                  data-theme="github"
-                 data-wordwrap="true">
-                <div></div>
-            </div>
+                 data-wordwrap="true"></div>
         </form>
     </div>
 

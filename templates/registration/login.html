@@ -1,38 +1,56 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _("Sign In") }}{% endblock %}
+{% block title %}{{ t('Đăng nhập', 'Sign In') }} — {{ SITE_NAME }}{% endblock %}
 
 {% block media %}
-    <link rel="stylesheet" href="{{ static('auth-workspace.css') }}">
+    <link rel="stylesheet" href="{{ static('auth-workspace.css') ~ '?v=20261210_01' }}">
 {% endblock %}
 
 {% block title_row %}{# Suppressed legacy h2 header #}{% endblock %}
 {% block title_ruler %}{# Suppressed legacy hr ruler #}{% endblock %}
 
 {% block body %}
-<div class="auth-page-container" id="auth-login-container">
-    <div class="auth-card" id="auth-login-card">
+<div class="auth-page-container vc-auth-portal" id="auth-login-container">
+    <div class="auth-card vc-auth-card" id="auth-login-card">
 
-        <div class="auth-header">
-            <div class="auth-logo-badge">
-                <i class="fa fa-terminal"></i>
-            </div>
-            <h1 class="auth-title">{{ _("Sign In to VCoder") }}</h1>
-            <p class="auth-subtitle">{{ _("Enter your credentials to access your judge account") }}</p>
+        <!-- Real VCoderLog Brand Logo -->
+        <div class="vc-auth-brand">
+            <a href="{{ url('home') }}" class="vc-auth-brand-link">
+                <svg viewBox="0 0 64 64" width="36" height="36" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 14c-6 0-8 3-8 8v4c0 3-2 6-5 6 3 0 5 3 5 6v4c0 5 2 8 8 8" />
+                    <path d="M46 14c6 0 8 3 8 8v4c0 3 2 6 5 6-3 0-5 3-5 6v4c0 5-2 8-8 8" />
+                    <path d="M22 22 15 32l7 10" />
+                    <path d="m42 22 7 10-7 10" />
+                    <path d="m25 22 7 20 7-20" stroke="#EA580C" stroke-width="5" />
+                </svg>
+                <span class="vc-auth-brand-wordmark">VCoderLog <span style="color:#EA580C;">Arena</span></span>
+            </a>
+        </div>
+
+        <!-- Unified Segmented Auth Switcher (Login | Register) -->
+        <div class="vc-auth-tabs" role="tablist" aria-label="{{ t('Chuyển chế độ tài khoản', 'Authentication Mode') }}">
+            <a href="{{ url('auth_login') }}?next={{ (next or '/')|urlencode }}" class="vc-auth-tab is-active" role="tab" aria-selected="true">
+                {{ t('Đăng nhập', 'Sign In') }}
+            </a>
+            {% if REGISTRATION_OPEN %}
+                <a href="{{ url('registration_register') }}?next={{ (next or '/')|urlencode }}" class="vc-auth-tab" role="tab" aria-selected="false">
+                    {{ t('Đăng ký', 'Create Account') }}
+                </a>
+            {% endif %}
         </div>
 
         {% if form.errors %}
-            <div class="auth-alert-error" id="form-errors">
+            <div class="auth-alert-error" id="form-errors" style="margin-bottom:14px;">
                 <i class="fa fa-exclamation-circle"></i>
-                <p>{{ _("Invalid username or password. Please try again.") }}</p>
+                <p>{{ t('Tên đăng nhập hoặc mật khẩu chưa đúng. Vui lòng thử lại.', 'Invalid username or password. Please try again.') }}</p>
             </div>
         {% endif %}
 
-        <form action="" method="post" class="auth-form" id="login-form">
+        <form action="" method="post" class="auth-form vc-auth-form-compact" id="login-form">
             {% csrf_token %}
 
             <div class="form-group">
-                <label for="id_username">{{ _("Username") }}</label>
+                <label for="id_username">{{ t('Tên đăng nhập hoặc Email', 'Username or Email') }}</label>
                 <div class="input-wrap">
                     <i class="fa fa-user input-icon"></i>
                     {{ form.username }}
@@ -40,58 +58,88 @@
             </div>
 
             <div class="form-group">
-                <label for="id_password">{{ _("Password") }}</label>
+                <div class="vc-label-row">
+                    <label for="id_password" style="margin:0;">{{ t('Mật khẩu', 'Password') }}</label>
+                    <a href="{{ url('password_reset') }}" class="vc-forgot-inline">{{ t('Quên mật khẩu?', 'Forgot password?') }}</a>
+                </div>
                 <div class="input-wrap">
                     <i class="fa fa-lock input-icon"></i>
                     {{ form.password }}
+                    <button type="button" class="btn-pass-eye" data-target="id_password" aria-label="{{ t('Hiện / ẩn mật khẩu', 'Toggle password visibility') }}">
+                        <i class="fa fa-eye"></i>
+                    </button>
                 </div>
             </div>
 
-            <div class="form-options-row">
-                <div></div>
-                <a href="{{ url('password_reset') }}" class="forgot-link">{{ _("Forgot your password?") }}</a>
-            </div>
-
-            <button type="submit" class="btn-auth-submit" id="btn-submit-login">
-                <span>{{ _("Sign In") }}</span>
+            <button type="submit" class="btn-auth-submit" id="btn-submit-login" style="margin-top:4px;">
+                <span>{{ t('Đăng nhập', 'Sign In') }}</span>
                 <i class="fa fa-arrow-right"></i>
             </button>
 
-            <input type="hidden" name="next" value="{{ next }}">
+            <input type="hidden" name="next" value="{{ next|default('/') }}">
         </form>
 
-        {% if form.has_google_auth or form.has_facebook_auth or form.has_github_auth %}
-            <div class="auth-divider">
-                <span>{{ _("Or continue with") }}</span>
+        {% if form.has_google_auth %}
+            <div class="auth-divider vc-auth-divider-compact">
+                <span>{{ t('Hoặc', 'Or') }}</span>
             </div>
+            <div class="auth-google-subtle">
+                <a href="{{ url('social:begin', 'google-oauth2') }}?next={{ (next or '/')|urlencode }}"
+                   class="btn-google-hero btn-google-subtle"
+                   id="btn-google-login"
+                   title="Google">
+                    <span class="google-hero-main">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span>{{ t('Tiếp tục với Google', 'Continue with Google') }}</span>
+                    </span>
+                </a>
+            </div>
+        {% endif %}
 
-            <div class="social-auth-row">
-                {% if form.has_google_auth %}
-                    <a href="{{ url('social:begin', 'google-oauth2') }}?next={{ next }}" class="btn-social btn-google" title="Google">
-                        <i class="fa fa-google"></i>
-                        <span>Google</span>
-                    </a>
-                {% endif %}
+        {% if form.has_facebook_auth or form.has_github_auth %}
+            <div class="social-auth-row" style="margin-top: 0.75rem;">
                 {% if form.has_github_auth %}
-                    <a href="{{ url('social:begin', 'github-secure') }}?next={{ next }}" class="btn-social btn-github" title="GitHub">
-                        <i class="fa fa-github"></i>
-                        <span>GitHub</span>
+                    <a href="{{ url('social:begin', 'github-secure') }}?next={{ (next or '/')|urlencode }}" class="btn-social btn-github" title="GitHub">
+                        <i class="fa fa-github"></i><span>GitHub</span>
                     </a>
                 {% endif %}
                 {% if form.has_facebook_auth %}
-                    <a href="{{ url('social:begin', 'facebook') }}?next={{ next }}" class="btn-social btn-facebook" title="Facebook">
-                        <i class="fa fa-facebook"></i>
-                        <span>Facebook</span>
+                    <a href="{{ url('social:begin', 'facebook') }}?next={{ (next or '/')|urlencode }}" class="btn-social btn-facebook" title="Facebook">
+                        <i class="fa fa-facebook"></i><span>Facebook</span>
                     </a>
                 {% endif %}
             </div>
         {% endif %}
 
-        <div class="auth-footer">
-            <span>{{ _("Don't have an account?") }}</span>
-            <a href="{{ url('registration_register') }}">{{ _("Create account") }}</a>
+        <div class="vc-auth-legal-line">
+            <a href="{{ url('privacy_policy') }}">{{ t('Bảo mật', 'Privacy') }}</a> &middot;
+            <a href="{{ url('terms_of_service') }}">{{ t('Điều khoản', 'Terms') }}</a> &middot;
+            <a href="{{ url('cookie_policy') }}">{{ t('Cookie', 'Cookies') }}</a>
         </div>
-
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.btn-pass-eye').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var inp = document.getElementById(this.getAttribute('data-target'));
+            if (!inp) return;
+            var isPwd = inp.type === 'password';
+            inp.type = isPwd ? 'text' : 'password';
+            var icon = this.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-eye', !isPwd);
+                icon.classList.toggle('fa-eye-slash', isPwd);
+            }
+        });
+    });
+});
+</script>
+{% include "registration/google_gis_script.html" %}
 {% endblock %}

@@ -1,75 +1,130 @@
 {% extends "user/user-base.html" %}
 
 {% block user_content %}
+
+<!-- 1. Proportional 2-Zone 365-Day Practice Activity Card -->
+<section class="overview-card arena-heatmap-card" id="card-activity-heatmap">
+    <div class="card-header-bar heatmap-top-bar">
+        <div>
+            <h2 class="card-title"><i class="fa fa-calendar text-orange"></i> {{ t('Biểu đồ luyện tập 365 ngày', '365-Day Practice Activity') }}</h2>
+        </div>
+        <div class="heatmap-legend">
+            <span>{{ t('Ít', 'Less') }}</span>
+            <span class="hm-cell lvl-0"></span>
+            <span class="hm-cell lvl-1"></span>
+            <span class="hm-cell lvl-2"></span>
+            <span class="hm-cell lvl-3"></span>
+            <span class="hm-cell lvl-4"></span>
+            <span>{{ t('Nhiều', 'More') }}</span>
+        </div>
+    </div>
+
+    <div class="heatmap-card-layout">
+        <!-- Left Zone: Crisp 13px Calendar Heatmap Grid -->
+        <div class="heatmap-calendar-zone">
+            <div class="heatmap-full-wrap">
+                <div class="heatmap-months-row">
+                    <span class="hm-day-gutter"></span>
+                    {% for m in heatmap_months %}
+                        <span class="hm-month-lbl">{{ m }}</span>
+                    {% endfor %}
+                </div>
+                <div class="heatmap-body-grid" role="grid" aria-label="Activity Heatmap">
+                    <div class="hm-weekdays-col">
+                        <span></span>
+                        <span>{{ t('T2', 'Mon') }}</span>
+                        <span></span>
+                        <span>{{ t('T4', 'Wed') }}</span>
+                        <span></span>
+                        <span>{{ t('T6', 'Fri') }}</span>
+                        <span></span>
+                    </div>
+                    {% for week in heatmap_weeks %}
+                        <div class="heatmap-col-full">
+                            {% for cell in week %}
+                                <div class="hm-cell lvl-{{ cell.level }} {% if cell.is_future %}hm-future{% endif %}"
+                                     title="{{ cell.date_str }}: {{ cell.ac_count }} AC / {{ cell.count }} {{ t('lượt nộp', 'submissions') }}"></div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Zone: 2x2 Summary Metrics -->
+        <div class="heatmap-summary-aside" aria-label="{{ t('Thống kê hoạt động', 'Activity summary') }}">
+            <div class="hm-stat-tile">
+                <span class="hm-stat-val">{{ total_submissions_year }}</span>
+                <span class="hm-stat-lbl">{{ t('Lượt nộp (365 ngày)', 'Submissions (1Y)') }}</span>
+            </div>
+            <div class="hm-stat-tile">
+                <span class="hm-stat-val">{{ active_days_year }}</span>
+                <span class="hm-stat-lbl">{{ t('Ngày hoạt động', 'Active Days') }}</span>
+            </div>
+            <div class="hm-stat-tile is-highlight">
+                <span class="hm-stat-val text-orange">{{ current_streak }} {{ t('ngày', 'day' if current_streak == 1 else 'days') }}</span>
+                <span class="hm-stat-lbl">{{ t('Chuỗi AC hiện tại', 'Current Streak') }}</span>
+            </div>
+            <div class="hm-stat-tile">
+                <span class="hm-stat-val">{{ longest_streak }} {{ t('ngày', 'day' if longest_streak == 1 else 'days') }}</span>
+                <span class="hm-stat-lbl">{{ t('Kỷ lục chuỗi AC', 'Best Streak') }}</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. 2x2 Overview Analytics Grid -->
 <div class="profile-overview-grid" id="profile-overview-grid">
 
-    <!-- Card 1 (Top-Left): Rating History (Mockup 7.png) -->
-    <section class="overview-card card-rating-history" id="card-rating-history">
+    <!-- Card 1 (Top-Left): Badges & Certificates -->
+    <section class="overview-card card-badges-certs" id="card-badges-certs">
         <div class="card-header-bar">
-            <h2 class="card-title">{{ _("Rating History") }}</h2>
-            <a href="#ratings" class="card-header-arrow"><i class="fa fa-angle-right"></i></a>
+            <h2 class="card-title"><i class="fa fa-trophy text-orange"></i> {{ t('Huy hiệu & Chứng chỉ', 'Badges & Certificates') }} ({{ badges_unlocked }}/{{ badges|length }})</h2>
+            <a href="{{ url('arena_certificates') }}" class="head-link" title="{{ t('Xem chứng chỉ', 'View Certificates') }}">{{ t('Chứng chỉ', 'Certificates') }} &rarr;</a>
         </div>
 
-        <div class="chart-stats-row">
-            <div class="chart-value-col">
-                <div class="value-with-delta">
-                    <span class="rating-large-number">{{ user.rating|default(2341)|int }}</span>
-                    <span class="rating-delta-pill text-positive">
-                        <i class="fa fa-arrow-up"></i> +42 (1.8%)
-                    </span>
+        <div class="arena-badges-grid">
+            {% for b in badges %}
+                <div class="arena-badge-tile {% if b.unlocked %}unlocked{% else %}locked{% endif %}" title="{{ b.desc }}">
+                    <div class="badge-ico" style="{% if b.unlocked %}color: {{ b.color }}; background: {{ b.color }}18; border-color: {{ b.color }}40;{% endif %}">
+                        <i class="fa {{ b.icon }}"></i>
+                    </div>
+                    <div class="badge-meta">
+                        <div class="badge-name-row">
+                            <span class="badge-name">{{ b.name }}</span>
+                            <span class="badge-count-txt">{{ b.current }}/{{ b.target }}</span>
+                        </div>
+                        <div class="badge-desc">{{ b.desc }}</div>
+                        <div class="badge-mini-bar"><div class="badge-mini-fill" style="width: {{ b.pct }}%; background: {{ b.color }};"></div></div>
+                    </div>
                 </div>
-                <span class="chart-sub-label">{{ _("Last 3 months") }}</span>
-            </div>
-
-            <!-- Time Range Filter Pills -->
-            <div class="chart-timerange-pills" id="chart-timerange-pills">
-                <button type="button" class="btn-range-pill" data-range="1M">1M</button>
-                <button type="button" class="btn-range-pill active" data-range="3M">3M</button>
-                <button type="button" class="btn-range-pill" data-range="6M">6M</button>
-                <button type="button" class="btn-range-pill" data-range="1Y">1Y</button>
-                <button type="button" class="btn-range-pill" data-range="ALL">All</button>
-            </div>
+            {% endfor %}
         </div>
 
-        <!-- SVG Interactive Area Chart (Mockup 7.png) -->
-        <div class="rating-chart-canvas-wrap">
-            <svg class="rating-chart-svg" viewBox="0 0 540 180" preserveAspectRatio="none">
-                <defs>
-                    <linearGradient id="chartGradientOrange" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#F97316" stop-opacity="0.35"/>
-                        <stop offset="100%" stop-color="#F97316" stop-opacity="0.0"/>
-                    </linearGradient>
-                </defs>
-                <!-- Area fill -->
-                <path d="M 0,140 Q 50,135 90,120 T 180,105 T 270,85 T 360,65 T 450,55 T 540,50 L 540,180 L 0,180 Z"
-                      fill="url(#chartGradientOrange)"/>
-                <!-- Line curve -->
-                <path d="M 0,140 Q 50,135 90,120 T 180,105 T 270,85 T 360,65 T 450,55 T 540,50"
-                      fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
-                <!-- Current point dot -->
-                <circle cx="540" cy="50" r="4.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="2"/>
-            </svg>
-            <div class="chart-x-axis">
-                <span>Oct</span>
-                <span>Nov</span>
-                <span>Dec</span>
-                <span>Jan</span>
-                <span>Feb</span>
-                <span>Mar</span>
+        {% if certificates %}
+            <div class="profile-certs-list">
+                <div class="certs-subhead">{{ t('Chứng chỉ đã cấp', 'Issued Certificates') }}</div>
+                {% for cert in certificates %}
+                    <a href="{{ url('arena_certificate_detail', cert.cert_code) }}" class="profile-cert-pill">
+                        <i class="fa fa-certificate"></i>
+                        <span>{{ cert.track_title }} ({{ cert.completion_pct }}%)</span>
+                        <code>{{ cert.cert_code }}</code>
+                    </a>
+                {% endfor %}
             </div>
-        </div>
+        {% endif %}
     </section>
 
-    <!-- Card 2 (Top-Right): Topic Strengths (Mockup 7.png) -->
+    <!-- Card 2 (Top-Right): Topic Mastery -->
     <section class="overview-card card-topic-strengths" id="card-topic-strengths">
         <div class="card-header-bar">
-            <h2 class="card-title">{{ _("Topic Strengths") }}</h2>
-            <a href="{{ url('user_problems', user.user.username) }}" class="card-header-arrow"><i class="fa fa-angle-right"></i></a>
+            <h2 class="card-title"><i class="fa fa-bar-chart text-orange"></i> {{ t('Năng lực theo Chuyên đề', 'Topic Mastery') }}</h2>
+            <a href="{{ url('user_problems', user.user.username) }}" class="head-link">{{ t('Chi tiết', 'Details') }} &rarr;</a>
         </div>
 
         <div class="topics-bars-stack">
             {% for topic in topic_strengths %}
-                <div class="topic-row">
+                <div class="topic-row" title="{{ topic.name }}: {{ topic.solved }}/{{ topic.total }} AC ({{ topic.real_pct|default(topic.pct) }}%)">
                     <div class="topic-name-wrap">
                         <span class="topic-color-dot" style="background-color: {{ topic.color }};"></span>
                         <span class="topic-title">{{ topic.name }}</span>
@@ -77,17 +132,22 @@
                     <div class="topic-progress-track">
                         <div class="topic-progress-fill" style="width: {{ topic.pct }}%; background-color: {{ topic.color }};"></div>
                     </div>
-                    <span class="topic-solved-count">{{ topic.solved }} {{ _("solved") }}</span>
+                    <span class="topic-solved-count"><strong>{{ topic.solved }}</strong>/{{ topic.total }} AC</span>
+                </div>
+            {% else %}
+                <div class="arena-empty-box">
+                    <i class="fa fa-code"></i>
+                    <p>{{ t('Chưa có bài AC nào được ghi nhận. Hãy bắt đầu giải bài đầu tiên trong', 'No accepted problems yet. Solve your first challenge in') }} <a href="{{ url('roadmap') }}">{{ t('Lộ trình học', 'Learning Roadmap') }}</a>!</p>
                 </div>
             {% endfor %}
         </div>
     </section>
 
-    <!-- Card 3 (Bottom-Left): Recent Submissions (Mockup 7.png) -->
+    <!-- Card 3 (Bottom-Left): Recent Submissions -->
     <section class="overview-card card-recent-submissions" id="card-recent-submissions">
         <div class="card-header-bar">
-            <h2 class="card-title">{{ _("Recent Submissions") }}</h2>
-            <a href="{{ url('all_user_submissions', user.user.username) }}" class="card-header-arrow"><i class="fa fa-angle-right"></i></a>
+            <h2 class="card-title"><i class="fa fa-history text-orange"></i> {{ t('Bài nộp gần đây', 'Recent Submissions') }}</h2>
+            <a href="{{ url('all_user_submissions', user.user.username) }}" class="head-link">{{ t('Tất cả', 'All') }} &rarr;</a>
         </div>
 
         <div class="recent-table-wrap">
@@ -95,17 +155,17 @@
                 <thead>
                     <tr>
                         <th class="col-sub-id">#</th>
-                        <th class="col-sub-problem">{{ _("Problem") }}</th>
-                        <th class="col-sub-result">{{ _("Result") }}</th>
-                        <th class="col-sub-lang">{{ _("Language") }}</th>
-                        <th class="col-sub-time">{{ _("Time") }}</th>
+                        <th class="col-sub-problem">{{ t('Bài tập', 'Problem') }}</th>
+                        <th class="col-sub-result">{{ t('Kết quả', 'Result') }}</th>
+                        <th class="col-sub-lang">{{ t('Ngôn ngữ', 'Language') }}</th>
+                        <th class="col-sub-time">{{ t('Thời gian', 'Time') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for sub in recent_submissions %}
                         <tr>
                             <td class="col-sub-id">
-                                <a href="{{ url('submission_status', sub.id) }}" class="sub-id-link">{{ sub.id }}</a>
+                                <a href="{{ url('submission_status', sub.id) }}" class="sub-id-link">#{{ sub.id }}</a>
                             </td>
                             <td class="col-sub-problem">
                                 <a href="{{ url('problem_detail', sub.problem.code) }}" class="sub-prob-link">
@@ -114,49 +174,29 @@
                             </td>
                             <td class="col-sub-result">
                                 {% if sub.result == 'AC' %}
-                                    <span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> {{ _("Accepted") }}</span>
+                                    <span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> AC</span>
                                 {% elif sub.result == 'WA' %}
-                                    <span class="verdict-tag tag-wa"><i class="fa fa-times-circle"></i> {{ _("Wrong Answer") }}</span>
+                                    <span class="verdict-tag tag-wa"><i class="fa fa-times-circle"></i> WA</span>
+                                {% elif sub.result in ('TLE', 'MLE') %}
+                                    <span class="verdict-tag tag-tle"><i class="fa fa-clock-o"></i> {{ sub.result }}</span>
+                                {% elif sub.result == 'CE' %}
+                                    <span class="verdict-tag tag-ce"><i class="fa fa-code"></i> CE</span>
                                 {% else %}
-                                    <span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> {{ sub.result or _("Accepted") }}</span>
+                                    <span class="verdict-tag tag-other"><i class="fa fa-exclamation-circle"></i> {{ sub.result or 'Judging' }}</span>
                                 {% endif %}
                             </td>
                             <td class="col-sub-lang">
                                 <span>{{ sub.language.common_name or sub.language.name }}</span>
                             </td>
                             <td class="col-sub-time">
-                                <span>{{ sub.time|floatformat(2) if sub.time else "12 ms" }}</span>
+                                <span>{{ (sub.time * 1000)|round|int ~ ' ms' if sub.time is not none else '—' }}</span>
                             </td>
                         </tr>
                     {% else %}
-                        <!-- Fallback demo rows matching mockup 7.png -->
                         <tr>
-                            <td class="col-sub-id"><a href="#" class="sub-id-link">5874212</a></td>
-                            <td class="col-sub-problem"><a href="#" class="sub-prob-link">A Plus B</a></td>
-                            <td class="col-sub-result"><span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> Accepted</span></td>
-                            <td class="col-sub-lang">C++20</td>
-                            <td class="col-sub-time">12 ms</td>
-                        </tr>
-                        <tr>
-                            <td class="col-sub-id"><a href="#" class="sub-id-link">5874201</a></td>
-                            <td class="col-sub-problem"><a href="#" class="sub-prob-link">Array Reconstruction</a></td>
-                            <td class="col-sub-result"><span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> Accepted</span></td>
-                            <td class="col-sub-lang">C++20</td>
-                            <td class="col-sub-time">20 ms</td>
-                        </tr>
-                        <tr>
-                            <td class="col-sub-id"><a href="#" class="sub-id-link">5874180</a></td>
-                            <td class="col-sub-problem"><a href="#" class="sub-prob-link">Good Subarrays</a></td>
-                            <td class="col-sub-result"><span class="verdict-tag tag-wa"><i class="fa fa-times-circle"></i> Wrong Answer</span></td>
-                            <td class="col-sub-lang">C++20</td>
-                            <td class="col-sub-time">0 ms</td>
-                        </tr>
-                        <tr>
-                            <td class="col-sub-id"><a href="#" class="sub-id-link">5874156</a></td>
-                            <td class="col-sub-problem"><a href="#" class="sub-prob-link">Tree Queries</a></td>
-                            <td class="col-sub-result"><span class="verdict-tag tag-ac"><i class="fa fa-check-circle"></i> Accepted</span></td>
-                            <td class="col-sub-lang">PyPy 3</td>
-                            <td class="col-sub-time">96 ms</td>
+                            <td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748B;">
+                                {{ t('Chưa có lượt nộp bài nào.', 'No submissions recorded yet.') }}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -164,77 +204,69 @@
         </div>
     </section>
 
-    <!-- Card 4 (Bottom-Right): Recent Contests (Mockup 7.png) -->
+    <!-- Card 4 (Bottom-Right): Contest History or Rich Empty State -->
     <section class="overview-card card-recent-contests" id="card-recent-contests">
         <div class="card-header-bar">
-            <h2 class="card-title">{{ _("Recent Contests") }}</h2>
-            <a href="{{ url('contest_list') }}" class="card-header-arrow"><i class="fa fa-angle-right"></i></a>
+            <h2 class="card-title"><i class="fa fa-trophy text-orange"></i> {{ t('Lịch sử Kỳ thi', 'Contest History') }}</h2>
+            <a href="{{ url('arena_exams') }}" class="head-link">{{ t('Thi thử', 'Mock Exams') }} &rarr;</a>
         </div>
 
-        <div class="recent-table-wrap">
-            <table class="profile-mini-table">
-                <thead>
-                    <tr>
-                        <th class="col-contest-name">{{ _("Contest") }}</th>
-                        <th class="col-contest-rank">{{ _("Rank") }}</th>
-                        <th class="col-contest-delta">{{ _("Rating Change") }}</th>
-                        <th class="col-contest-date">{{ _("Date") }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for r in recent_contests %}
+        {% if recent_contests %}
+            <div class="recent-table-wrap">
+                <table class="profile-mini-table">
+                    <thead>
                         <tr>
-                            <td class="col-contest-name">
-                                <a href="{{ url('contest_view', r.contest.key) }}" class="contest-title-link">
-                                    {{ r.contest.name }}
-                                </a>
-                            </td>
-                            <td class="col-contest-rank">
-                                <span class="rank-ratio">#{{ r.rank }} / {{ r.contest.user_count|default(500) }}</span>
-                            </td>
-                            <td class="col-contest-delta">
-                                <span class="delta-badge delta-pos">+24</span>
-                            </td>
-                            <td class="col-contest-date">
-                                <span>{{ r.contest.start_time|date("M j, Y") }}</span>
-                            </td>
+                            <th class="col-contest-name">{{ t('Kỳ thi', 'Contest') }}</th>
+                            <th class="col-contest-rank">{{ t('Hạng', 'Rank') }}</th>
+                            <th class="col-contest-delta">{{ t('Thay đổi', 'Delta') }}</th>
+                            <th class="col-contest-date">{{ t('Ngày', 'Date') }}</th>
                         </tr>
-                    {% else %}
-                        <!-- Fallback demo rows matching mockup 7.png -->
-                        <tr>
-                            <td class="col-contest-name"><a href="#" class="contest-title-link">CCC '24 J5</a></td>
-                            <td class="col-contest-rank"><span class="rank-ratio">#12 / 612</span></td>
-                            <td class="col-contest-delta"><span class="delta-badge delta-pos">+24</span></td>
-                            <td class="col-contest-date">Jan 27, 2026</td>
-                        </tr>
-                        <tr>
-                            <td class="col-contest-name"><a href="#" class="contest-title-link">DMOPC '25 Contest 6</a></td>
-                            <td class="col-contest-rank"><span class="rank-ratio">#5 / 318</span></td>
-                            <td class="col-contest-delta"><span class="delta-badge delta-pos">+37</span></td>
-                            <td class="col-contest-date">Nov 18, 2025</td>
-                        </tr>
-                        <tr>
-                            <td class="col-contest-name"><a href="#" class="contest-title-link">COCI '25 Contest 2</a></td>
-                            <td class="col-contest-rank"><span class="rank-ratio">#18 / 421</span></td>
-                            <td class="col-contest-delta"><span class="delta-badge delta-pos">+18</span></td>
-                            <td class="col-contest-date">Oct 7, 2025</td>
-                        </tr>
-                        <tr>
-                            <td class="col-contest-name"><a href="#" class="contest-title-link">DMOJ Monthly 9</a></td>
-                            <td class="col-contest-rank"><span class="rank-ratio">#3 / 287</span></td>
-                            <td class="col-contest-delta"><span class="delta-badge delta-pos">+41</span></td>
-                            <td class="col-contest-date">Sep 16, 2025</td>
-                        </tr>
-                        <tr>
-                            <td class="col-contest-name"><a href="#" class="contest-title-link">CCC '25 S4</a></td>
-                            <td class="col-contest-rank"><span class="rank-ratio">#25 / 503</span></td>
-                            <td class="col-contest-delta"><span class="delta-badge delta-neg">-6</span></td>
-                            <td class="col-contest-date">Feb 11, 2025</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        {% for r in recent_contests %}
+                            <tr>
+                                <td class="col-contest-name">
+                                    <a href="{{ url('contest_view', r.contest.key) }}" class="contest-title-link">{{ r.contest.name }}</a>
+                                </td>
+                                <td class="col-contest-rank">
+                                    <span class="rank-ratio">#{{ r.rank }}{% if r.contest.user_count %} / {{ r.contest.user_count }}{% endif %}</span>
+                                </td>
+                                <td class="col-contest-delta">
+                                    {% if r.delta >= 0 %}
+                                        <span class="delta-badge delta-pos">+{{ r.delta }}</span>
+                                    {% else %}
+                                        <span class="delta-badge delta-neg">{{ r.delta }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="col-contest-date"><span>{{ r.contest.start_time|date("d/m/Y") }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="profile-empty-showcase">
+                <div class="empty-showcase-icon">
+                    <i class="fa fa-trophy"></i>
+                </div>
+                <div class="empty-showcase-pill">
+                    <i class="fa fa-bolt"></i> Battle Elo: <strong>{{ battle_elo|default(1200) }}</strong>
+                    <span>&bull;</span>
+                    <span>{{ rank_title|default(t('Tân Binh', 'Novice')) }}</span>
+                </div>
+                <p class="empty-showcase-desc">
+                    {{ t('Chưa có kỳ thi tính rating nào được ghi nhận. Tham gia ngay các đề thi thử Chuyên Tin hoặc đấu trường 1v1 để tích lũy thứ hạng và hệ số Elo.', 'No rated contest rounds recorded yet. Join a Virtual Mock Exam or 1v1 Speed Duel to build your competitive rating and Duel Elo.') }}
+                </p>
+                <div class="empty-showcase-actions">
+                    <a href="{{ url('arena_exams') }}" class="btn-showcase-primary">
+                        <i class="fa fa-graduation-cap"></i> {{ t('Kho đề thi thử', 'Mock Exams Hub') }}
+                    </a>
+                    <a href="{{ url('arena_duels') }}" class="btn-showcase-secondary">
+                        <i class="fa fa-bolt"></i> {{ t('Đấu trường 1v1', '1v1 Speed Duel') }}
+                    </a>
+                </div>
+            </div>
+        {% endif %}
     </section>
 
 </div>

@@ -1,3 +1,5 @@
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 import logging
 import os
 import re
@@ -55,7 +57,76 @@ def get_contest_submission_count(problem, profile, virtual):
                   .filter(problem__problem=problem, participation__virtual=virtual).count()
 
 
-def extract_sample_testcases(description):
+def load_judge_sample_testcases(problem_code, limit=3, max_bytes=4096):
+    """Load up to `limit` small sample testcases from a problem's judge directory or zip archive."""
+    import os
+    import zipfile
+    import yaml
+
+    if not problem_code:
+        return []
+    prob_dir = os.path.join('/home/tdao7/dmoj-judge/problems', str(problem_code))
+    init_yml = os.path.join(prob_dir, 'init.yml')
+    if not os.path.exists(init_yml):
+        return []
+
+    try:
+        with open(init_yml, 'r', encoding='utf-8') as yf:
+            ydata = yaml.safe_load(yf) or {}
+    except Exception:
+        return []
+
+    cases = [tc for tc in (ydata.get('test_cases') or []) if isinstance(tc, dict) and tc.get('in') and tc.get('out')]
+    if not cases:
+        return []
+
+    sample_named = [tc for tc in cases if 'sample' in str(tc.get('in', '')).lower()]
+    ordered_cases = sample_named + [tc for tc in cases if tc not in sample_named]
+
+    archive_name = ydata.get('archive')
+    results = []
+
+    if archive_name:
+        zip_path = os.path.join(prob_dir, str(archive_name))
+        if os.path.exists(zip_path):
+            try:
+                with zipfile.ZipFile(zip_path, 'r') as zf:
+                    names = set(zf.namelist())
+                    for tc in ordered_cases:
+                        in_name = str(tc['in'])
+                        out_name = str(tc['out'])
+                        if in_name in names and out_name in names:
+                            if zf.getinfo(in_name).file_size <= max_bytes and zf.getinfo(out_name).file_size <= max_bytes:
+                                inp = zf.read(in_name).decode('utf-8', errors='replace').strip()
+                                out = zf.read(out_name).decode('utf-8', errors='replace').strip()
+                                if inp or out:
+                                    results.append({'input': inp, 'output': out})
+                                    if len(results) >= limit:
+                                        break
+            except Exception:
+                results = []
+    else:
+        for tc in ordered_cases:
+            in_f = os.path.join(prob_dir, str(tc['in']))
+            out_f = os.path.join(prob_dir, str(tc['out']))
+            try:
+                if os.path.isfile(in_f) and os.path.isfile(out_f):
+                    if os.path.getsize(in_f) <= max_bytes and os.path.getsize(out_f) <= max_bytes:
+                        with open(in_f, 'r', encoding='utf-8', errors='replace') as fi:
+                            inp = fi.read().strip()
+                        with open(out_f, 'r', encoding='utf-8', errors='replace') as fo:
+                            out = fo.read().strip()
+                        if inp or out:
+                            results.append({'input': inp, 'output': out})
+                            if len(results) >= limit:
+                                break
+            except Exception:
+                continue
+
+    return results
+
+
+def extract_sample_testcases(description, problem_code=None):
     """
     Extract sample testcases (input & expected output) from problem markdown description.
     Supports markdown fenced blocks (```), numbered/unadorned headings, DMOJ 4-space blocks,
@@ -104,7 +175,69 @@ def extract_sample_testcases(description):
             if inp or out:
                 samples.append({'input': inp, 'output': out})
 
+    # Pattern 4: Markdown table (| Input | Output |)
+    if not samples:
+        p4 = re.compile(
+            r'\|\s*Input\s*\|\s*Output\s*\|[^\n]*\n\|\s*[-:]+\s*\|\s*[-:]+\s*\|[^\n]*\n((?:\|[^\n]*\n?)+)',
+            re.IGNORECASE
+        )
+        m4 = p4.search(description)
+        if m4:
+            import html as _html
+            for line in m4.group(1).strip().splitlines():
+                line = line.strip()
+                if not line.startswith('|'):
+                    continue
+                cols = [c.strip() for c in line.strip('|').split('|')]
+                if len(cols) >= 2:
+                    def _clean_cell(c):
+                        c = re.sub(r'<br\s*/?>', '\n', c, flags=re.IGNORECASE)
+                        c = _html.unescape(c).strip('`').strip()
+                        c = c.replace('\\r\\n', '\n').replace('\\n', '\n')
+                        return c.strip()
+                    inp = _clean_cell(cols[0])
+                    out = _clean_cell(cols[1])
+                    if inp or out:
+                        samples.append({'input': inp, 'output': out})
+
+    # Pattern 5: Bold **Input** / **Output** followed by fenced code blocks
+    if not samples:
+        p5 = re.compile(
+            r'\*\*\s*(?:Sample\s+Input|Input|Ví\s+dụ\s+đầu\s+vào|Đầu\s+vào)[^\n*]*\*\*[^\n]*\n+```[^\n]*\n(.*?)\n```\s*\n+'
+            r'\*\*\s*(?:Sample\s+Output|Output|Ví\s+dụ\s+đầu\s+ra|Đầu\s+ra)[^\n*]*\*\*[^\n]*\n+```[^\n]*\n(.*?)\n```',
+            re.DOTALL | re.IGNORECASE
+        )
+        for m in p5.finditer(description):
+            inp = m.group(1).strip()
+            out = m.group(2).strip()
+            if inp or out:
+                samples.append({'input': inp, 'output': out})
+
+    if not samples and problem_code:
+        samples = load_judge_sample_testcases(problem_code, limit=3, max_bytes=4096)
+
     return samples
+
+
+def _render_advanced_locked(request, problem, lock_reason=None):
+    """Render the 403 access-restricted page for locked Roadmap problems (Basic login gate or Advanced student gate)."""
+    from django.shortcuts import render
+    from judge.views.roadmap import get_problem_roadmap_context, get_roadmap_problem_lock_reason
+    if lock_reason is None:
+        lock_reason = get_roadmap_problem_lock_reason(request.user, problem, request) or 'student'
+    roadmap_ctx = get_problem_roadmap_context(problem, request.user)
+    return render(
+        request,
+        'problem/advanced_locked.html',
+        {'problem': problem, 'roadmap_context': roadmap_ctx, 'lock_reason': lock_reason},
+        status=403,
+    )
+
+
+def _roadmap_lock_error_msg(lock_reason):
+    if lock_reason == 'login':
+        return 'Vui lòng đăng nhập/đăng ký tài khoản để làm bài tập Cơ bản trên Roadmap.'
+    return 'Bài tập mức Nâng cao trên Roadmap chỉ dành cho học viên đã đăng ký VCoderLog.'
 
 
 class ProblemMixin(object):
@@ -162,6 +295,13 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
     context_object_name = 'problem'
     template_name = 'problem/editorial.html'
 
+    def get(self, request, *args, **kwargs):
+        try:
+            problem = self.get_object()
+        except Http404:
+            return self.no_such_problem()
+        return super(ProblemSolution, self).get(request, *args, **kwargs)
+
     def get_title(self):
         return _('Editorial for {0}').format(self.object.name)
 
@@ -194,6 +334,13 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
 class ProblemDetail(ProblemMixin, SolvedProblemMixin, CommentedDetailView):
     context_object_name = 'problem'
     template_name = 'problem/problem.html'
+
+    def get(self, request, *args, **kwargs):
+        try:
+            problem = self.get_object()
+        except Http404:
+            return self.no_such_problem()
+        return super(ProblemDetail, self).get(request, *args, **kwargs)
 
     def get_comment_page(self):
         return 'p:%s' % self.object.code
@@ -292,7 +439,7 @@ class ProblemDetail(ProblemMixin, SolvedProblemMixin, CommentedDetailView):
             context['default_lang'] = None
         context['ACE_URL'] = settings.ACE_URL
 
-        sample_testcases = extract_sample_testcases(context.get('description', ''))
+        sample_testcases = extract_sample_testcases(context.get('description', ''), problem_code=self.object.code)
         context['sample_testcases'] = sample_testcases
         import json
         context['sample_testcases_json'] = json.dumps(sample_testcases)
@@ -323,7 +470,9 @@ class ProblemVote(ProblemMixin, DetailView):
         return context
 
     def post(self, request, *args, **kwargs):
-        problem = self.get_object()
+        problem = Problem.objects.filter(code=kwargs.get('problem')).first()
+        if not problem or not problem.is_accessible_by(request.user):
+            return JsonResponse({'error': 'Không tìm thấy bài tập.'}, status=404)
         if not problem.vote_permission_for_user(request.user).can_vote():
             return JsonResponse({'message': _('Not allowed to vote on this problem.')}, status=403)
 
@@ -925,14 +1074,22 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, SingleObjectFo
             self.request.POST.get('source') or
             (self.old_submission.source.source if self.old_submission is not None else '')
         )
-        sample_testcases = extract_sample_testcases(context.get('description', ''))
+        sample_testcases = extract_sample_testcases(context.get('description', ''), problem_code=self.object.code)
         context['sample_testcases'] = sample_testcases
         import json
         context['sample_testcases_json'] = json.dumps(sample_testcases)
         return context
 
+    def get(self, request, *args, **kwargs):
+        try:
+            problem = self.get_object()
+        except Http404:
+            return self.no_such_problem()
+        return super().get(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
         try:
+            self.get_object()
             return super().post(request, *args, **kwargs)
         except Http404:
             # Is this really necessary? This entire post() method could be removed if we don't log this.
@@ -989,3 +1146,206 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             revisions.set_comment(_('Cloned problem from %s') % old_code)
 
         return HttpResponseRedirect(reverse('admin:judge_problem_change', args=(problem.id,)))
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ProblemRunView(View):
+    """Compile and run user code on sample/custom testcases or first 3 judge testcases."""
+
+    @staticmethod
+    def _norm(s):
+        lines = (s or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
+        return [' '.join(line.split()) for line in lines if line.strip()]
+
+    def post(self, request, *args, **kwargs):
+        import json, os, subprocess, time, uuid, yaml
+        from django.http import JsonResponse
+
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Vui lòng đăng nhập để chạy thử code.'}, status=401)
+
+        problem = Problem.objects.filter(code=kwargs.get('problem')).first()
+        if not problem or not problem.is_accessible_by(request.user):
+            return JsonResponse({'error': 'Không tìm thấy bài tập.'}, status=404)
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            return JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
+
+        source = body.get('source', '')
+        lang_id = body.get('language')
+        testcases = body.get('testcases') or []
+
+        if not source or not source.strip():
+            return JsonResponse({'error': 'Vui lòng nhập code trước khi chạy.'}, status=400)
+        if len(source) > 65536:
+            return JsonResponse({'error': 'Code vượt quá giới hạn 65536 ký tự.'}, status=400)
+
+        lang = Language.objects.filter(id=lang_id).first() if lang_id else Language.objects.filter(key='CPP17').first()
+        lang_key = (lang.key if lang else 'CPP17').upper()
+
+        has_non_empty = any((tc.get('input') or '').strip() or (tc.get('expected') or '').strip() for tc in testcases)
+        used_judge_samples = False
+        if not has_non_empty:
+            loaded = [
+                {'input': tc['input'], 'expected': tc['output']}
+                for tc in load_judge_sample_testcases(problem.code, limit=3, max_bytes=8192)
+            ]
+            if loaded:
+                testcases = loaded
+                used_judge_samples = True
+
+        testcases = testcases[:5]
+        if not testcases:
+            return JsonResponse({'error': 'Không có testcase nào để chạy.'}, status=400)
+
+        import math
+        run_id = uuid.uuid4().hex[:12]
+        work_dir = f'/tmp/run_{run_id}'
+        signal_notes = {
+            132: 'Runtime Error (SIGILL — Lệnh CPU không hợp lệ).',
+            134: 'Runtime Error (SIGABRT — Chương trình tự hủy / tràn bộ nhớ std::bad_alloc hoặc assert).',
+            135: 'Runtime Error (SIGBUS — Lỗi truy cập bộ nhớ).',
+            136: 'Runtime Error (SIGFPE — Chia cho 0 hoặc lỗi số học).',
+            137: 'Runtime Error (SIGKILL — Vượt quá giới hạn bộ nhớ / bị hệ thống dừng).',
+            139: 'Runtime Error (SIGSEGV — Truy cập ngoài vùng nhớ mảng/con trỏ hoặc tràn stack).',
+            143: 'Runtime Error (SIGTERM — Chương trình bị kết thúc).',
+        }
+        try:
+            subprocess.run(['docker', 'exec', 'dmoj-judge-runner', 'mkdir', '-p', work_dir], check=True, timeout=5)
+
+            if lang_key.startswith('PY'):
+                src_file = f'{work_dir}/main.py'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                if lang_key == 'PYPY3':
+                    run_cmd = ['/opt/pypy3/bin/pypy3', src_file]
+                elif lang_key == 'PY2':
+                    run_cmd = ['python2', src_file]
+                else:
+                    run_cmd = ['python3', src_file]
+            elif lang_key in ('C', 'C11'):
+                src_file = f'{work_dir}/main.c'
+                bin_file = f'{work_dir}/main'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                std_c = '-std=c11' if lang_key == 'C11' else '-std=gnu11'
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
+                     'gcc', '-Wall', '-DONLINE_JUDGE', '-O2', std_c, src_file, '-o', bin_file, '-lm'],
+                    capture_output=True, text=True, timeout=35
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key.startswith('CPP'):
+                std_flag = '-std=c++20' if '20' in lang_key else ('-std=c++14' if '14' in lang_key else ('-std=c++11' if '11' in lang_key else ('-std=c++03' if '03' in lang_key else '-std=c++17')))
+                src_file = f'{work_dir}/main.cpp'
+                bin_file = f'{work_dir}/main'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
+                     'g++', '-Wall', '-DONLINE_JUDGE', '-O2', std_flag, src_file, '-o', bin_file, '-lm'],
+                    capture_output=True, text=True, timeout=35
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key.startswith('JAVA'):
+                cls_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', source)
+                cls_name = cls_match.group(1) if cls_match else 'Main'
+                src_file = f'{work_dir}/{cls_name}.java'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
+                     'javac', '-encoding', 'UTF-8', '-d', work_dir, src_file],
+                    capture_output=True, text=True, timeout=35
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = ['java', '-Xmx256m', '-XX:CompressedClassSpaceSize=64m', '-XX:MaxMetaspaceSize=128m', '-cp', work_dir, cls_name]
+            else:
+                return JsonResponse({
+                    'error': f'Chạy thử hiện hỗ trợ C, C++, Python và Java (chưa hỗ trợ {lang_key}). Vui lòng dùng nút Nộp bài để chấm chính thức.'
+                }, status=400)
+
+            run_tl = max(2, min(5, int(math.ceil(problem.time_limit or 2))))
+            mem_kb = max(524288, min(1048576, int((problem.memory_limit or 262144) * 2)))
+            if lang_key.startswith('JAVA'):
+                wrapper_cmd = f'ulimit -c 0; exec timeout -k 1 {run_tl} "$@"'
+            else:
+                if lang_key == 'PYPY3':
+                    mem_kb = 1572864
+                wrapper_cmd = (
+                    f'ulimit -c 0; ulimit -s 65536 2>/dev/null || true; '
+                    f'ulimit -v {mem_kb} 2>/dev/null || true; '
+                    f'exec timeout -k 1 {run_tl} "$@"'
+                )
+
+            results = []
+            for tc in testcases:
+                inp = re.sub(r'\s*↵\s*', '\n', tc.get('input', '') or '')
+                exp = re.sub(r'\s*↵\s*', '\n', tc.get('expected', '') or '')
+                hint = None
+                t0 = time.monotonic()
+                try:
+                    proc = subprocess.run(
+                        ['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', wrapper_cmd, '_'] + run_cmd,
+                        input=inp.encode('utf-8'),
+                        capture_output=True,
+                        timeout=run_tl + 4
+                    )
+                    elapsed_ms = int((time.monotonic() - t0) * 1000)
+                    actual = proc.stdout.decode('utf-8', errors='replace')[:8192]
+                    stderr_raw = proc.stderr.decode('utf-8', errors='replace')[:2000]
+                    stderr_clean = '\n'.join(
+                        ln for ln in stderr_raw.splitlines()
+                        if not ln.startswith('timeout: the monitored command') and not ln.startswith('timeout: sending signal')
+                    ).strip()
+
+                    if proc.returncode in (124, 137) and elapsed_ms >= run_tl * 950:
+                        status = 'TLE'
+                    elif proc.returncode != 0:
+                        status = 'RE'
+                        sig_msg = signal_notes.get(proc.returncode)
+                        if sig_msg:
+                            actual = f'{sig_msg}\n{stderr_clean}'.strip() if stderr_clean else sig_msg
+                        elif stderr_clean:
+                            actual = stderr_clean[:1000]
+                        elif not actual:
+                            actual = f'Runtime Error (exit code {proc.returncode}).'
+                    elif exp.strip() == '' and not used_judge_samples:
+                        status = 'OK'
+                    elif self._norm(actual) == self._norm(exp):
+                        status = 'AC'
+                    else:
+                        status = 'WA'
+                        if ' '.join(actual.split()) == ' '.join(exp.split()):
+                            hint = 'Sai định dạng xuống dòng (kiểm tra in trên 1 dòng hay nhiều dòng theo yêu cầu đề bài).'
+                except subprocess.TimeoutExpired:
+                    elapsed_ms = run_tl * 1000
+                    status = 'TLE'
+                    actual = ''
+
+                item = {'status': status, 'actual': actual.rstrip('\n'), 'time_ms': elapsed_ms}
+                if hint:
+                    item['hint'] = hint
+                if used_judge_samples:
+                    item['input'] = inp[:500]
+                    item['expected'] = exp.rstrip('\n')[:500]
+                results.append(item)
+
+            return JsonResponse({'results': results, 'used_judge_samples': used_judge_samples})
+        finally:
+            subprocess.run(['docker', 'exec', 'dmoj-judge-runner', 'rm', '-rf', work_dir], capture_output=True, timeout=5)

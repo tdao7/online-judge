@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div class="vc-workspace">
+    <div class="vc-page-head">
+        <div>
+            <h1 class="vc-page-title">{{ t('Trung tâm Quyền riêng tư & Dữ liệu Cá nhân', 'Privacy & Personal Data Center') }}</h1>
+            <p class="vc-page-sub">
+                {{ t('Tuân thủ Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP · Phiên bản:', 'Law 91/2025/QH15 & Decree 356/2025/ND-CP · Policy version:') }}
+                <strong>{{ legal.policy_version }}</strong>
+            </p>
+        </div>
+        <div class="vc-head-actions">
+            <a href="{{ url('privacy_export') }}" class="vc-btn vc-btn-dark">
+                <i class="fa fa-download"></i> {{ t('Tải toàn bộ dữ liệu (JSON)', 'Export Data (JSON)') }}
+            </a>
+            <a href="{{ url('security_center') }}" class="vc-btn vc-btn-ghost">
+                <i class="fa fa-lock"></i> {{ t('Trung tâm Bảo mật & 2FA', 'Security & 2FA Center') }}
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="vc-alert vc-alert-ok">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+    {% if errors %}
+        <div class="vc-alert vc-alert-err">
+            {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+        </div>
+    {% endif %}
+
+    {% if guardian_verify_url %}
+        <div class="vc-alert vc-alert-warn">
+            <div style="font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span><i class="fa fa-child"></i> {{ t('Bảo vệ Học sinh dưới 16 tuổi', 'Under-16 Guardian Verification') }}</span>
+                {% if priv.guardian_verified %}
+                    <span class="vc-badge vc-badge-ok">{{ t('Phụ huynh đã xác nhận', 'Guardian Verified') }}</span>
+                {% else %}
+                    <span class="vc-badge vc-badge-warn">{{ t('Đang chờ phụ huynh xác nhận', 'Pending Guardian Verification') }}</span>
+                {% endif %}
+            </div>
+            <div style="font-size:0.84rem; margin-bottom:8px;">
+                {{ t('Gửi liên kết sau cho Cha/Mẹ hoặc Người giám hộ hợp pháp để hoàn tất xác minh:', 'Share this verification link with your parent or legal guardian:') }}
+            </div>
+            <input type="text" readonly class="vc-input" value="{{ guardian_verify_url }}" onclick="this.select()" style="font-family:monospace; font-size:0.82rem;">
+        </div>
+    {% endif %}
+
+    <div class="vc-grid-2">
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-sliders"></i> 1. {{ t('Đồng thuận & Danh tính hiển thị', 'Consents & Display Identity') }}</h3>
+            <form method="post" action="">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_preferences">
+                <div class="vc-field">
+                    <label class="vc-label">{{ t('Biệt danh công khai', 'Public Nickname') }}</label>
+                    <input type="text" name="display_nickname" class="vc-input" maxlength="40" value="{{ priv.display_nickname }}" placeholder="{{ t('Tuỳ chọn thay cho username', 'Optional display nickname') }}">
+                </div>
+                <div class="vc-field">
+                    <label class="vc-label">{{ t('Trường học / CLB thực tế (tuỳ chọn)', 'Actual School / Club (optional)') }}</label>
+                    <input type="text" name="school_affiliation" class="vc-input" maxlength="120" value="{{ priv.school_affiliation }}" placeholder="{{ t('Để trống nếu là thí sinh tự do', 'Leave blank if independent') }}">
+                </div>
+                <div class="vc-field">
+                    <label class="vc-label">{{ t('Nhóm độ tuổi', 'Age Group') }}</label>
+                    <select name="age_group" class="vc-select">
+                        <option value="adult_16_plus" {% if priv.age_group != 'under_16' %}selected{% endif %}>{{ t('Từ 16 tuổi trở lên', '16 years or older') }}</option>
+                        <option value="under_16" {% if priv.age_group == 'under_16' %}selected{% endif %}>{{ t('Dưới 16 tuổi (Privacy-by-Default)', 'Under 16 (Privacy-by-Default)') }}</option>
+                    </select>
+                </div>
+
+                <label class="vc-checkbox-row">
+                    <input type="checkbox" name="allow_ai_processing" {% if priv.allow_ai_processing %}checked{% endif %}>
+                    <span><strong>{{ t('AI Sensei & Nhật ký gợi ý', 'AI Sensei & Hint Logs') }}</strong> <span class="vc-badge vc-badge-warn">{{ t('Nhạy cảm', 'Sensitive') }}</span></span>
+                </label>
+                <label class="vc-checkbox-row">
+                    <input type="checkbox" name="allow_learning_analytics" {% if priv.allow_learning_analytics %}checked{% endif %}>
+                    <span><strong>{{ t('Phân tích tiến độ & hành vi học tập', 'Learning Behavior Analytics') }}</strong> <span class="vc-badge vc-badge-warn">{{ t('Nhạy cảm', 'Sensitive') }}</span></span>
+                </label>
+                <label class="vc-checkbox-row">
+                    <input type="checkbox" name="allow_public_leaderboard" {% if priv.allow_public_leaderboard %}checked{% endif %}>
+                    <span><strong>{{ t('Hiển thị trên bảng xếp hạng công khai', 'Public Leaderboard Visibility') }}</strong></span>
+                </label>
+                <label class="vc-checkbox-row" style="margin-bottom:12px;">
+                    <input type="checkbox" name="allow_optional_comms" {% if priv.allow_optional_comms %}checked{% endif %}>
+                    <span><strong>{{ t('Nhận thông báo kỳ thi & cập nhật học thuật', 'Academic & Contest Notifications') }}</strong></span>
+                </label>
+
+                <button type="submit" class="vc-btn vc-btn-primary" style="width:100%;">
+                    <i class="fa fa-check"></i> {{ t('Lưu tuỳ chọn quyền riêng tư', 'Save Privacy Preferences') }}
+                </button>
+            </form>
+        </div>
+
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-file-text-o"></i> 2. {{ t('Yêu cầu Chủ thể Dữ liệu (DSAR — SLA 02 ngày làm việc)', 'Submit DSAR (02-Business-Day SLA)') }}</h3>
+            <form method="post" action="{{ url('privacy_dsar_submit') }}" style="margin-bottom:18px;">
+                {% csrf_token %}
+                <div class="vc-field">
+                    <label class="vc-label">{{ t('Loại yêu cầu', 'Request Type') }}</label>
+                    <select name="request_type" class="vc-select">
+                        <option value="access">{{ t('Truy cập & Bản sao dữ liệu', 'Access & Data Copy') }}</option>
+                        <option value="rectify">{{ t('Yêu cầu chỉnh sửa dữ liệu', 'Rectify Personal Data') }}</option>
+                        <option value="withdraw">{{ t('Rút lại toàn bộ đồng thuận tuỳ chọn ngay lập tức', 'Withdraw Optional Consents Immediately') }}</option>
+                        <option value="restrict">{{ t('Hạn chế xử lý & Ẩn khỏi xếp hạng công khai', 'Restrict Processing & Unlist Profile') }}</option>
+                        <option value="erasure">{{ t('Yêu cầu xem xét xoá dữ liệu bổ sung', 'Request Additional Erasure Review') }}</option>
+                    </select>
+                </div>
+                <div class="vc-field">
+                    <label class="vc-label">{{ t('Chi tiết yêu cầu (tuỳ chọn)', 'Request Details (optional)') }}</label>
+                    <textarea name="details" rows="3" class="vc-textarea" placeholder="{{ t('Mô tả cụ thể dữ liệu cần truy cập/chỉnh sửa...', 'Describe your request...') }}"></textarea>
+                </div>
+                <button type="submit" class="vc-btn vc-btn-dark">
+                    <i class="fa fa-paper-plane"></i> {{ t('Gửi yêu cầu DSAR', 'Submit DSAR') }}
+                </button>
+            </form>
+
+            <div style="border-top:1px solid #E2E8F0; padding-top:14px;">
+                <h4 style="margin:0 0 6px; color:#DC2626; font-size:0.96rem;"><i class="fa fa-trash"></i> 3. {{ t('Xoá & Ẩn danh Tài khoản Tự phục vụ', 'Self-Service Account Erasure') }}</h4>
+                <p style="font-size:0.82rem; color:#64748B; margin:0 0 10px;">
+                    {{ t('Xoá vĩnh viễn email, liên kết Google, khoá bảo mật, lịch sử AI Sensei và ẩn danh tài khoản.', 'Permanently erases PII, Google links, security keys, AI logs, and anonymizes your account.') }}
+                </p>
+                <form method="post" action="{{ url('privacy_delete_account') }}" onsubmit="return confirm('{{ t('Bạn chắc chắn muốn xoá vĩnh viễn dữ liệu cá nhân của tài khoản này?', 'Permanently erase and anonymize this account?') }}');" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    {% csrf_token %}
+                    <input type="text" name="confirm_username" required class="vc-input" placeholder="{{ t('Nhập đúng username: ', 'Type username: ') }}{{ request.user.username }}" style="flex:1 1 170px; border-color:#FCA5A5;">
+                    <button type="submit" class="vc-btn vc-btn-danger">
+                        {{ t('Xoá tài khoản', 'Erase Account') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="vc-grid-2" style="margin-top:18px;">
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-history"></i> {{ t('Lịch sử Đồng thuận (Bất biến)', 'Immutable Consent Audit Log') }}</h3>
+            <div style="max-height:260px; overflow-y:auto; font-size:0.83rem;">
+                {% for c in consent_logs %}
+                    <div style="padding:8px 0; border-bottom:1px dashed #E2E8F0; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                        <div>
+                            <strong>{{ c.get_purpose_display() }}</strong>
+                            <div style="color:#64748B;">{{ c.source }} &middot; v{{ c.policy_version }} &middot; {{ c.recorded_at.strftime('%d/%m/%Y %H:%M') }}</div>
+                        </div>
+                        <span class="vc-badge {{ 'vc-badge-ok' if c.granted else 'vc-badge-danger' }}">
+                            {{ t('Đồng ý', 'Granted') if c.granted else t('Từ chối/Rút', 'Denied') }}
+                        </span>
+                    </div>
+                {% else %}
+                    <div style="color:#64748B;">{{ t('Chưa có bản ghi đồng thuận.', 'No consent logs yet.') }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="vc-card">
+            <h3 class="vc-card-title"><i class="fa fa-clock-o"></i> {{ t('Yêu cầu DSAR & Hạn SLA', 'DSAR Requests & SLA Deadlines') }}</h3>
+            <div style="max-height:260px; overflow-y:auto; font-size:0.83rem;">
+                {% for d in dsars %}
+                    <div style="padding:8px 0; border-bottom:1px dashed #E2E8F0;">
+                        <div style="display:flex; justify-content:space-between; gap:8px;">
+                            <strong>#{{ d.id }} &middot; {{ d.get_request_type_display() }}</strong>
+                            <span class="vc-badge vc-badge-warn">{{ d.get_status_display() }}</span>
+                        </div>
+                        <div style="color:#64748B; margin-top:2px;">
+                            {{ t('Tạo:', 'Created:') }} {{ d.created_at.strftime('%d/%m/%Y %H:%M') }} &middot;
+                            {{ t('Hạn SLA:', 'SLA Due:') }} {{ d.sla_due_at.strftime('%d/%m/%Y %H:%M') }}
+                        </div>
+                    </div>
+                {% else %}
+                    <div style="color:#64748B;">{{ t('Chưa có yêu cầu DSAR nào.', 'No DSAR requests yet.') }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

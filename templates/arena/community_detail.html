@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('arena_community') }}">{{ t('Cộng đồng Thuật toán', 'Algorithm Community') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ article.title|truncate(45) }}</span>
+    </nav>
+
+    <div class="vcoder-two-col">
+        <article class="vcoder-section-card arena-article-reader">
+            <div class="featured-badges" style="margin-bottom:0.75rem;">
+                <span class="badge-cat">{{ article.category_label }}</span>
+                {% for t_tag in tags_list %}
+                    <span class="badge-soft">#{{ t_tag }}</span>
+                {% endfor %}
+            </div>
+            <h1 class="article-detail-h1">{{ article.title }}</h1>
+
+            <div class="article-meta-bar">
+                <a href="{{ url('user_page', article.author.user.username) }}" class="article-author-chip">
+                    <img src="{{ gravatar(article.author, 32) }}" alt="{{ article.author.display_name }}">
+                    <span>{{ article.author.display_name }}</span>
+                </a>
+                <span><i class="fa fa-calendar"></i> {{ article.created_at|date("d/m/Y H:i") }}</span>
+                <span><i class="fa fa-clock-o"></i> ~{{ reading_mins }} {{ t('phút đọc', 'min read') }}</span>
+                <span><i class="fa fa-eye"></i> {{ article.views_count }} {{ t('lượt xem', 'views') }}</span>
+            </div>
+
+            <div class="content-description arena-article-content vcoder-prose" id="arena-article-body">
+                {{ article_html|safe }}
+            </div>
+
+            <div class="arena-article-footer">
+                {% if request.user.is_authenticated %}
+                    <form method="post" action="{{ url('arena_community_like', article.slug) }}">
+                        {% csrf_token %}
+                        <button type="submit" class="{% if liked %}btn-vcoder-primary{% else %}btn-vcoder-outline{% endif %}">
+                            <i class="fa fa-heart"></i> {% if liked %}{{ t('Đã thích bài viết', 'Liked Article') }}{% else %}{{ t('Thích bài viết', 'Like Article') }}{% endif %} ({{ likes_count }})
+                        </button>
+                    </form>
+                {% else %}
+                    <a href="{{ url('auth_login') }}?next={{ request.path }}" class="btn-vcoder-outline"><i class="fa fa-heart"></i> {{ t('Thích', 'Like') }} ({{ likes_count }})</a>
+                {% endif %}
+                <a href="{{ url('arena_community') }}" class="btn-vcoder-outline">&larr; {{ t('Danh sách bài viết', 'All Articles') }}</a>
+            </div>
+        </article>
+
+        <aside class="vcoder-sidebar-col">
+            {% if toc_items %}
+                <div class="vcoder-sidebar-card" id="article-toc-card">
+                    <div class="sidebar-head">
+                        <h3><i class="fa fa-list-ul text-orange"></i> {{ t('Mục lục bài viết', 'Table of Contents') }}</h3>
+                    </div>
+                    <nav class="article-toc-list" id="article-toc-nav" aria-label="{{ t('Mục lục', 'Table of Contents') }}">
+                        {% for item in toc_items %}
+                            <a href="#{{ item.anchor }}" class="toc-link toc-lvl-{{ item.level }}">{{ item.title }}</a>
+                        {% endfor %}
+                    </nav>
+                </div>
+            {% endif %}
+
+            {% if related_problems %}
+                <div class="vcoder-sidebar-card" id="article-related-problems-card">
+                    <div class="sidebar-head">
+                        <h3><i class="fa fa-code text-orange"></i> {{ t('Bài tập áp dụng', 'Practice Problems') }}</h3>
+                    </div>
+                    <div class="sidebar-rank-list">
+                        {% for p in related_problems %}
+                            <a href="{{ url('problem_detail', p.code) }}" class="sidebar-rank-item">
+                                <span class="code-chip">{{ p.code|upper }}</span>
+                                <div class="rank-info"><strong class="wrap-2lines">{{ p.name }}</strong></div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if related_articles %}
+                <div class="vcoder-sidebar-card" id="article-related-articles-card">
+                    <div class="sidebar-head">
+                        <h3><i class="fa fa-newspaper-o text-orange"></i> {{ t('Bài viết liên quan', 'Related Articles') }}</h3>
+                    </div>
+                    <div class="sidebar-rank-list">
+                        {% for ra in related_articles %}
+                            <a href="{{ url('arena_community_detail', ra.slug) }}" class="sidebar-rank-item">
+                                <div class="rank-info">
+                                    <strong class="wrap-2lines">{{ ra.title }}</strong>
+                                    <small>{{ ra.views_count }} {{ t('lượt xem', 'views') }} • {{ ra.author.display_name }}</small>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+
+<script>
+(function(){
+    var body = document.getElementById("arena-article-body");
+    if (!body) return;
+    var copyLabel = "{{ t('Copy', 'Copy') }}";
+    var copiedLabel = "{{ t('Đã chép', 'Copied') }}";
+    var tocLinks = document.querySelectorAll("#article-toc-nav .toc-link");
+    var headings = body.querySelectorAll("h2, h3, h4, h5");
+    for (var i = 0; i < headings.length && i < tocLinks.length; i++) {
+        var href = tocLinks[i].getAttribute("href");
+        if (href && href.startsWith("#")) {
+            headings[i].id = href.slice(1);
+        }
+    }
+    var pres = body.querySelectorAll("pre");
+    pres.forEach(function(pre) {
+        var wrap = document.createElement("div");
+        wrap.className = "arena-pre-wrap";
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-copy-code";
+        btn.innerHTML = '<i class="fa fa-copy"></i> ' + copyLabel;
+        btn.addEventListener("click", function() {
+            navigator.clipboard.writeText(pre.innerText || "").then(function() {
+                btn.innerHTML = '<i class="fa fa-check"></i> ' + copiedLabel;
+                setTimeout(function(){ btn.innerHTML = '<i class="fa fa-copy"></i> ' + copyLabel; }, 1500);
+            });
+        });
+        wrap.appendChild(btn);
+    });
+})();
+</script>
+{% endblock %}
+
+{% block bodyend %}
+    {% include "katex-load.html" %}
+    {% if REQUIRE_JAX %}
+        {% include "mathjax-load.html" %}
+    {% endif %}
+{% endblock %}

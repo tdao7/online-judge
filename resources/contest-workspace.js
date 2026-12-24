@@ -1,6 +1,6 @@
 /**
- * VCODER Design System — Live Contest Workspace Controller (Mockup docs/5.png)
- * Handles Ace editor, countdown timer, console tabs, and submission execution.
+ * VCODER Design System — Live Contest Workspace Controller
+ * Handles Ace editor, editor settings, countdown timer, real sample runner, console tabs, and submission.
  */
 
 (function () {
@@ -15,6 +15,36 @@
         initClarificationsToggle();
         initBookmarkStar();
     });
+
+    function getCookie(name) {
+        const value = '; ' + document.cookie;
+        const parts = value.split('; ' + name + '=');
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+
+    function isEnLocale() {
+        return (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+    }
+
+    function activateConsoleTab(tabName) {
+        const drawer = document.getElementById('editor-console-drawer');
+        if (!drawer) return;
+        drawer.querySelectorAll('.console-tab-item').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+        });
+        drawer.querySelectorAll('.console-panel').forEach(function (p) {
+            const match = p.id === 'panel-' + tabName;
+            p.style.display = match ? '' : 'none';
+            p.classList.toggle('active', match);
+        });
+    }
 
     /**
      * 1. Top Bar Contest Countdown Timer
@@ -52,26 +82,42 @@
     }
 
     /**
-     * 2. Ace Code Editor Setup
+     * 2. Ace Code Editor Setup, Settings & Real Sample Runner
      */
     function initAceEditor() {
         const editorContainer = document.getElementById('contest-ace-editor');
         if (!editorContainer || typeof ace === 'undefined') return;
 
+        if (ace.config && ace.config.set) {
+            ace.config.set('basePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+            ace.config.set('modePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+            ace.config.set('themePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.3');
+        }
+
         editor = ace.edit('contest-ace-editor');
-        editor.setTheme('ace/theme/textmate');
-        editor.setFontSize(14);
+        const savedTheme = localStorage.getItem('vcoder_contest_editor_theme') || 'ace/theme/github';
+        const savedFont = parseInt(localStorage.getItem('vcoder_contest_editor_fontsize') || '14', 10) || 14;
+        editor.setTheme(savedTheme);
+        editor.setFontSize(savedFont);
         editor.setShowPrintMargin(false);
         editor.session.setTabSize(4);
         editor.session.setUseSoftTabs(true);
+
+        initEditorSettingsMenu(savedTheme, savedFont);
 
         const langSelect = document.getElementById('contest-language-select');
         const langInput = document.getElementById('form-language-input');
         const sourceTextarea = document.getElementById('form-source-textarea');
         const submitBtn = document.getElementById('btn-contest-submit');
         const submitForm = document.getElementById('contest-submit-form');
+        const runBtn = document.getElementById('btn-contest-run');
 
         const starterTemplates = {
+            'c': `#include <stdio.h>
+
+int main() {
+    return 0;
+}`,
             'c_cpp': `#include <bits/stdc++.h>
 using namespace std;
 
@@ -79,16 +125,14 @@ int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    // TODO: implement solution
-
     return 0;
 }`,
             'python': `import sys
 
 def main():
-    input = sys.stdin.read
-    # TODO: implement solution
-    pass
+    data = sys.stdin.read().split()
+    if not data:
+        return
 
 if __name__ == '__main__':
     main()`,
@@ -98,10 +142,13 @@ import java.io.*;
 public class Main {
     public static void main(String[] args) throws Exception {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        // TODO: implement solution
     }
 }`
         };
+
+        function getStorageKey(opt) {
+            return 'contest_code_' + window.location.pathname + '_' + window.location.search + '_' + (opt ? opt.value : 'default');
+        }
 
         function updateEditorMode() {
             if (!langSelect) return;
@@ -113,13 +160,13 @@ public class Main {
                 langInput.value = selectedOpt.value;
             }
 
-            // Restore from localStorage or set starter
-            const storageKey = 'contest_code_' + window.location.pathname + '_' + (selectedOpt ? selectedOpt.value : 'default');
-            const saved = localStorage.getItem(storageKey);
+            const saved = localStorage.getItem(getStorageKey(selectedOpt));
             if (saved) {
                 editor.setValue(saved, -1);
             } else {
-                const template = starterTemplates[aceMode] || starterTemplates['c_cpp'];
+                const langKey = selectedOpt ? (selectedOpt.getAttribute('data-key') || '').toUpperCase() : '';
+            const tplKey = (aceMode === 'c_cpp' && (langKey === 'C' || langKey === 'C11' || langKey === 'CLANG')) ? 'c' : aceMode;
+            const template = starterTemplates[tplKey] || starterTemplates['c_cpp'];
                 editor.setValue(template, -1);
             }
         }
@@ -129,40 +176,219 @@ public class Main {
             langSelect.addEventListener('change', updateEditorMode);
         }
 
-        // Autosave on change
         editor.on('change', function () {
             if (!langSelect) return;
             const selectedOpt = langSelect.options[langSelect.selectedIndex];
-            const storageKey = 'contest_code_' + window.location.pathname + '_' + (selectedOpt ? selectedOpt.value : 'default');
-            localStorage.setItem(storageKey, editor.getValue());
+            localStorage.setItem(getStorageKey(selectedOpt), editor.getValue());
         });
 
-        // Submit action
+        async function doRunCode() {
+            if (!editor || !runBtn) return;
+            const runUrl = runBtn.getAttribute('data-run-url');
+            if (!runUrl) return;
+
+            const code = editor.getValue();
+            if (!code.trim()) {
+                activateConsoleTab('output');
+                const outPre = document.getElementById('contest-output-pre');
+                if (outPre) outPre.textContent = isEnLocale() ? 'Please write code before running.' : 'Vui lòng nhập code trước khi chạy thử.';
+                return;
+            }
+
+            const selectedOpt = langSelect && langSelect.options[langSelect.selectedIndex];
+            const langId = selectedOpt ? selectedOpt.value : (langInput ? langInput.value : '');
+
+            const cards = Array.from(document.querySelectorAll('.contest-test-card'));
+            const testcases = cards.map(function (card) {
+                const inpEl = card.querySelector('.contest-sample-input');
+                const expEl = card.querySelector('.contest-sample-expected');
+                return {
+                    input: inpEl ? inpEl.value : '',
+                    expected: expEl ? expEl.value : ''
+                };
+            });
+
+            const csrfInput = document.querySelector('#contest-submit-form input[name="csrfmiddlewaretoken"]');
+            const csrfToken = (csrfInput && csrfInput.value) || getCookie('csrftoken');
+            const outPre = document.getElementById('contest-output-pre');
+            const origHtml = runBtn.innerHTML;
+
+            runBtn.disabled = true;
+            runBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> <span>' + (isEnLocale() ? 'Running...' : 'Đang chạy...') + '</span>';
+
+            cards.forEach(function (card) {
+                const idx = card.getAttribute('data-sample-idx');
+                const badge = card.querySelector('[data-sample-verdict="' + idx + '"]');
+                if (badge) {
+                    badge.className = 'test-verdict-badge verdict-running';
+                    badge.textContent = '...';
+                }
+            });
+
+            try {
+                const resp = await fetch(runUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({
+                        language: langId,
+                        source: code,
+                        testcases: testcases
+                    })
+                });
+                const data = await resp.json().catch(function () { return {}; });
+
+                if (!resp.ok || data.error) {
+                    if (outPre) outPre.textContent = data.error || ('HTTP ' + resp.status);
+                    activateConsoleTab('output');
+                    cards.forEach(function (card) {
+                        const idx = card.getAttribute('data-sample-idx');
+                        const badge = card.querySelector('[data-sample-verdict="' + idx + '"]');
+                        if (badge) {
+                            badge.className = 'test-verdict-badge verdict-idle';
+                            badge.textContent = isEnLocale() ? 'Ready' : 'Chưa chạy';
+                        }
+                    });
+                    return;
+                }
+
+                if (data.compile_error) {
+                    if (outPre) outPre.textContent = '[Compile Error]\n' + data.compile_error;
+                    activateConsoleTab('output');
+                    cards.forEach(function (card) {
+                        const idx = card.getAttribute('data-sample-idx');
+                        const badge = card.querySelector('[data-sample-verdict="' + idx + '"]');
+                        if (badge) {
+                            badge.className = 'test-verdict-badge verdict-wa';
+                            badge.textContent = 'CE';
+                        }
+                    });
+                    return;
+                }
+
+                const results = data.results || [];
+                const logLines = [];
+                results.forEach(function (res, i) {
+                    const status = res.status || 'OK';
+                    const cls = (status === 'AC' || status === 'OK') ? 'verdict-ac' : (status === 'WA' ? 'verdict-wa' : 'verdict-warn');
+                    const card = document.querySelector('.contest-test-card[data-sample-idx="' + i + '"]');
+                    if (card) {
+                        const badge = card.querySelector('[data-sample-verdict="' + i + '"]');
+                        const timeEl = card.querySelector('[data-sample-time="' + i + '"]');
+                        const actEl = card.querySelector('[data-sample-actual="' + i + '"]');
+                        if (badge) {
+                            badge.className = 'test-verdict-badge ' + cls;
+                            badge.textContent = status;
+                        }
+                        if (timeEl) {
+                            timeEl.textContent = (typeof res.time_ms === 'number' ? res.time_ms : 0) + ' ms';
+                        }
+                        if (actEl) {
+                            actEl.style.display = 'block';
+                            actEl.innerHTML = '<strong>Output:</strong> <code>' + escapeHtml((res.actual || '(empty)').slice(0, 400)) + '</code>';
+                        }
+                    }
+                    logLines.push('Test #' + (i + 1) + ': ' + status + ' (' + (res.time_ms || 0) + ' ms)');
+                    if (res.input) logLines.push('  Input: ' + res.input.trim());
+                    logLines.push('  Output: ' + (res.actual || '').trim());
+                    if (res.expected) logLines.push('  Expected: ' + res.expected.trim());
+                });
+
+                if (outPre) outPre.textContent = logLines.join('\n') || 'Done.';
+                if (data.used_judge_samples) {
+                    activateConsoleTab('output');
+                } else {
+                    activateConsoleTab('testcases');
+                }
+            } catch (err) {
+                if (outPre) outPre.textContent = (isEnLocale() ? 'Run failed: ' : 'Lỗi chạy thử: ') + (err && err.message ? err.message : String(err));
+                activateConsoleTab('output');
+            } finally {
+                runBtn.disabled = false;
+                runBtn.innerHTML = origHtml;
+            }
+        }
+
         function doSubmit() {
             if (!editor || !submitForm) return;
             const code = editor.getValue().trim();
             if (!code) {
-                alert('Please write code before submitting.');
+                activateConsoleTab('output');
+                const outPre = document.getElementById('contest-output-pre');
+                if (outPre) outPre.textContent = isEnLocale() ? 'Please write code before submitting.' : 'Vui lòng nhập code trước khi nộp.';
                 return;
+            }
+            if (langSelect && langInput && langSelect.options[langSelect.selectedIndex]) {
+                langInput.value = langSelect.options[langSelect.selectedIndex].value;
             }
             if (sourceTextarea) {
                 sourceTextarea.value = code;
             }
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> <span>' + (isEnLocale() ? 'Submitting...' : 'Đang nộp...') + '</span>';
+            }
             submitForm.submit();
         }
 
+        if (runBtn) {
+            runBtn.addEventListener('click', doRunCode);
+        }
         if (submitBtn) {
             submitBtn.addEventListener('click', doSubmit);
         }
 
-        // Keyboard Shortcut: Ctrl+Enter / Cmd+Enter
+        editor.commands.addCommand({
+            name: 'runSampleCode',
+            bindKey: { win: 'Ctrl-Shift-Enter', mac: 'Command-Shift-Enter' },
+            exec: function () { doRunCode(); }
+        });
+
         editor.commands.addCommand({
             name: 'submitCode',
             bindKey: { win: 'Ctrl-Enter', mac: 'Command-Enter' },
-            exec: function () {
-                doSubmit();
+            exec: function () { doSubmit(); }
+        });
+    }
+
+    function initEditorSettingsMenu(initialTheme, initialFont) {
+        const btn = document.getElementById('btn-editor-settings');
+        const menu = document.getElementById('contest-editor-settings-menu');
+        const fontSelect = document.getElementById('contest-editor-fontsize');
+        const themeSelect = document.getElementById('contest-editor-theme');
+        if (!btn || !menu) return;
+
+        if (fontSelect) fontSelect.value = String(initialFont || 14);
+        if (themeSelect) themeSelect.value = initialTheme || 'ace/theme/github';
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            menu.style.display = menu.style.display === 'none' || !menu.style.display ? 'flex' : 'none';
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.style.display = 'none';
             }
         });
+
+        if (fontSelect) {
+            fontSelect.addEventListener('change', function () {
+                const sz = parseInt(this.value, 10) || 14;
+                if (editor) editor.setFontSize(sz);
+                localStorage.setItem('vcoder_contest_editor_fontsize', String(sz));
+            });
+        }
+
+        if (themeSelect) {
+            themeSelect.addEventListener('change', function () {
+                const th = this.value || 'ace/theme/github';
+                if (editor) editor.setTheme(th);
+                localStorage.setItem('vcoder_contest_editor_theme', th);
+            });
+        }
     }
 
     /**
@@ -172,24 +398,9 @@ public class Main {
         const drawer = document.getElementById('editor-console-drawer');
         if (!drawer) return;
 
-        const tabButtons = drawer.querySelectorAll('.console-tab-item');
-        const panels = drawer.querySelectorAll('.console-panel');
-
-        tabButtons.forEach(btn => {
+        drawer.querySelectorAll('.console-tab-item').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                tabButtons.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-
-                const targetTab = this.getAttribute('data-tab');
-                panels.forEach(p => {
-                    if (p.id === 'panel-' + targetTab) {
-                        p.style.display = '';
-                        p.classList.add('active');
-                    } else {
-                        p.style.display = 'none';
-                        p.classList.remove('active');
-                    }
-                });
+                activateConsoleTab(this.getAttribute('data-tab'));
             });
         });
     }
@@ -220,12 +431,8 @@ public class Main {
             btnClarifications.classList.remove('active');
         }
 
-        if (btnProblems) {
-            btnProblems.addEventListener('click', showWorkspace);
-        }
-        if (btnClose) {
-            btnClose.addEventListener('click', showWorkspace);
-        }
+        if (btnProblems) btnProblems.addEventListener('click', showWorkspace);
+        if (btnClose) btnClose.addEventListener('click', showWorkspace);
     }
 
     /**
@@ -250,15 +457,9 @@ public class Main {
             localStorage.setItem(storageKey, isBookmarked ? 'true' : 'false');
             const icon = this.querySelector('i');
             if (icon) {
-                if (isBookmarked) {
-                    icon.classList.remove('fa-star-o');
-                    icon.classList.add('fa-star');
-                } else {
-                    icon.classList.remove('fa-star');
-                    icon.classList.add('fa-star-o');
-                }
+                icon.classList.toggle('fa-star-o', !isBookmarked);
+                icon.classList.toggle('fa-star', isBookmarked);
             }
         });
     }
-
 })();

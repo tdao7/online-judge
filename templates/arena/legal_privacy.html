@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Chính sách Bảo vệ Dữ liệu Cá nhân', 'Personal Data Protection Policy') }} — {{ SITE_NAME }}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+{% block body %}
+<div class="vc-workspace vc-workspace-narrow">
+    {% if erased %}
+        <div class="vc-alert vc-alert-ok">
+            <strong>{{ t('Tài khoản của bạn đã được ẩn danh và xoá dữ liệu cá nhân theo Luật 91/2025/QH15 & NĐ 356/2025.', 'Your account has been anonymized and personal data erased per your deletion request.') }}</strong>
+        </div>
+    {% endif %}
+
+    <div class="vc-card vc-legal-doc">
+        <div class="vc-page-head" style="border-bottom:1px solid #E2E8F0; padding-bottom:16px; margin-bottom:20px;">
+            <div>
+                <h1 class="vc-page-title">{{ t('Chính sách Bảo vệ Dữ liệu Cá nhân', 'Personal Data Protection Policy') }}</h1>
+                <p class="vc-page-sub">
+                    {{ t('Phiên bản:', 'Version:') }} <strong>{{ legal.policy_version }}</strong> &middot;
+                    {{ t('Hiệu lực:', 'Effective:') }} <strong>{{ legal.effective_date.strftime('%d/%m/%Y') }}</strong> &middot;
+                    {{ t('Phạm vi pháp lý:', 'Jurisdiction:') }} <strong>{{ legal.jurisdiction }} ({{ t('Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP', 'Law 91/2025/QH15 & Decree 356/2025/ND-CP') }})</strong>
+                </p>
+            </div>
+            {% if request.user.is_authenticated %}
+                <a href="{{ url('privacy_center') }}" class="vc-btn vc-btn-primary">
+                    <i class="fa fa-shield"></i> {{ t('Mở Trung tâm Quyền riêng tư', 'Open Privacy Center') }}
+                </a>
+            {% endif %}
+        </div>
+
+        <h3>1. {{ t('Bên Kiểm soát & Xử lý Dữ liệu Cá nhân', 'Data Controller & DPO Contact') }}</h3>
+        <p>
+            <strong>{{ legal.controller_name }}</strong> ({{ legal.site_brand }})
+            {{ t(
+                'là bên kiểm soát và xử lý dữ liệu cá nhân khi bạn sử dụng hệ thống học thuật & chấm bài tự động. Mọi yêu cầu thực thi quyền chủ thể dữ liệu xin liên hệ bộ phận',
+                'acts as the Personal Data Controller & Processor for this academic competitive programming platform. For all data subject inquiries, please contact our'
+            ) }}
+            <strong>{{ legal.dpo_title }}</strong>:
+            <a href="mailto:{{ legal.contact_email }}" style="color:#EA580C;">{{ legal.contact_email }}</a>
+            ({{ t('hỗ trợ kỹ thuật:', 'technical support:') }} <a href="mailto:{{ legal.support_email }}" style="color:#EA580C;">{{ legal.support_email }}</a>).
+        </p>
+
+        <h3>2. {{ t('Phân loại Dữ liệu Cá nhân & Nguyên tắc Tối thiểu hoá', 'Data Categories & Data Minimization') }}</h3>
+        <ul>
+            <li>
+                <strong>{{ t('Dữ liệu cơ bản bắt buộc để vận hành tài khoản:', 'Core Account Data:') }}</strong>
+                {{ t(
+                    'Tên đăng nhập (username), địa chỉ email xác thực, mật khẩu băm một chiều (hoặc mã định danh Google OAuth), múi giờ, ngôn ngữ lập trình mặc định và mã nguồn nộp bài chấm điểm.',
+                    'Public username, verified email address, one-way hashed password (or Google OAuth subject ID), timezone, preferred programming language, and code submissions.'
+                ) }}
+            </li>
+            <li>
+                <strong>{{ t('Dữ liệu nhạy cảm theo NĐ 356/2025/NĐ-CP (cần đồng ý tách biệt):', 'Sensitive Data under Decree 356/2025 (Separate Opt-In Consent):') }}</strong>
+                {{ t(
+                    'Nhật ký tương tác AI Sensei (gợi ý học thuật) và phân tích hành vi/chuỗi ngày học tập. Hệ thống không tick sẵn các mục này và bạn vẫn có thể nộp bài chấm điểm bình thường nếu từ chối.',
+                    'AI Sensei study hint logs and learning behavior/streak analytics. These toggles are never pre-checked, and declining them does not restrict core code judging.'
+                ) }}
+            </li>
+            <li>
+                <strong>{{ t('Ảnh đại diện & Địa chỉ IP:', 'Avatars & IP Addresses:') }}</strong>
+                {{ t(
+                    'Ảnh đại diện được tạo bằng SVG nội bộ từ tên hiển thị, không gửi MD5 hash email sang Gravatar hay bên thứ ba. Nhật ký kiểm toán chỉ lưu giá trị băm SHA-256 một chiều có muối bí mật của địa chỉ IP.',
+                    'Avatars are rendered as local deterministic SVGs without sending MD5 email hashes to Gravatar or external services. Security logs store salted one-way SHA-256 IP hashes only.'
+                ) }}
+            </li>
+            <li>
+                <strong>{{ t('Tách biệt Tổ chức / Trường học:', 'Organization & School Separation:') }}</strong>
+                {{ t(
+                    'Tài khoản mới không bị gán mặc định vào bất kỳ tổ chức hay học viện nào nếu bạn không tự nhập trường/CLB thực tế.',
+                    'New accounts are never auto-enrolled into any academy or organization unless you explicitly provide your actual school or club.'
+                ) }}
+            </li>
+        </ul>
+
+        <h3>3. {{ t('Bảo vệ Dữ liệu Người dưới 16 tuổi (Privacy-by-Default)', 'Protection of Learners Under 16 (Privacy-by-Default)') }}</h3>
+        <ul>
+            <li>
+                {{ t(
+                    'Người dùng dưới 16 tuổi cần xác nhận có sự đồng ý của Cha/Mẹ hoặc Người giám hộ hợp pháp và cung cấp email người giám hộ (lưu riêng tư để xác minh qua liên kết chuyên biệt).',
+                    'Learners under 16 must confirm parent or legal guardian consent and provide a private guardian contact email for verification via a dedicated link.'
+                ) }}
+            </li>
+            <li>
+                {{ t(
+                    'Chế độ Bảo vệ mặc định (Privacy-by-Default) được kích hoạt tự động: không sao chép họ tên thật từ Google thành tên công khai và mặc định ẩn tài khoản khỏi bảng xếp hạng công khai.',
+                    'Privacy-by-Default is enforced automatically: legal names from Google are never copied to public display names, and accounts default to unlisted on public leaderboards.'
+                ) }}
+            </li>
+        </ul>
+
+        <h3>4. {{ t('Quyền của Chủ thể Dữ liệu & Cam kết SLA', 'Data Subject Rights & Response SLA') }}</h3>
+        <p>
+            {{ t(
+                'Theo Luật Bảo vệ Dữ liệu Cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, bạn có quyền truy cập, xuất dữ liệu JSON, chỉnh sửa, rút lại sự đồng ý, hạn chế xử lý và tự phục vụ xoá/ẩn danh tài khoản bất cứ lúc nào. Yêu cầu hợp lệ được phản hồi trong tối đa',
+                'Under Law 91/2025/QH15 and Decree 356/2025/ND-CP, you have the right to access, export portable JSON data, rectify, withdraw consent, restrict processing, and erase/anonymize your account at any time. Valid requests are fulfilled within'
+            ) }}
+            <strong>{{ legal.dsar_sla_business_days }} {{ t('ngày làm việc', 'business days') }}</strong>.
+            {{ t(
+                'Trong trường hợp xảy ra sự cố an ninh dữ liệu, hệ thống tuân thủ nghĩa vụ thông báo trong vòng',
+                'In the event of a personal data breach, we comply with mandatory notification within'
+            ) }}
+            <strong>{{ legal.breach_notify_hours }} {{ t('giờ', 'hours') }}</strong>.
+        </p>
+    </div>
+</div>
+{% endblock %}

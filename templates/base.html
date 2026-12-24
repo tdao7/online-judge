@@ -8,6 +8,8 @@
     {% endif %}
     {% if meta_description %}
         <meta name="description" content="{{ meta_description }}">
+    {% else %}
+        <meta name="description" content="{{ t('VCoder Arena — Hệ thống luyện thi lập trình thi đấu C++20, kho đề thi thử Chuyên Tin, đấu trường 1v1 và chấm bài tự động chuẩn OI/ACM.', 'VCoder Arena — Competitive programming judge supporting C++20, mock exams, 1v1 code duels, and automated OI/ACM grading.') }}">
     {% endif %}
     <meta id="viewport" name="viewport" content="width=device-width, initial-scale=1">
     
@@ -27,6 +29,8 @@
     <meta property="og:url" content="{{ DMOJ_SCHEME }}://{{ DMOJ_CANONICAL|default(site.domain) }}{{ request.get_full_path() }}">
     {% if meta_description %}
         <meta property="og:description" content="{{ meta_description }}">
+    {% else %}
+        <meta property="og:description" content="{{ t('VCoder Arena — Hệ thống luyện thi lập trình thi đấu C++20, kho đề thi thử Chuyên Tin, đấu trường 1v1 và chấm bài tự động chuẩn OI/ACM.', 'VCoder Arena — Competitive programming judge supporting C++20, mock exams, 1v1 code duels, and automated OI/ACM grading.') }}">
     {% endif %}
     {% block meta %}{% endblock %}
 
@@ -51,6 +55,7 @@
         <link rel="stylesheet" type="text/css" href="{{ static('libs/clipboard/tooltip.css') }}">
         <link rel="stylesheet" type="text/css" href="{{ static('libs/select2/select2.css') }}">
     {% endcompress %}
+    <script src="{{ static('app-shell-controller.js') }}?v=20261123_09"></script>
 
     <link rel="canonical" href="{{ DMOJ_SCHEME }}://{{ DMOJ_CANONICAL|default(site.domain) }}{{ request.get_full_path() }}">
 
@@ -65,6 +70,7 @@
         </style>
     {% endif %}
 
+    <link rel="stylesheet" href="{{ static('arena-features.css') ~ '?v=20261210_09' }}">
     {% block media %}{% endblock %}
 
     {% if not INLINE_JQUERY %}
@@ -83,7 +89,6 @@
         <script src="{{ static('libs/select2/select2.js') }}"></script>
         {% include "extra_js.html" %}
         <script src="{{ static('common.js') }}"></script>
-        <script src="{{ static('app-shell-controller.js') }}"></script>
         <script>
             moment.locale('{{ LANGUAGE_CODE }}');
             set_date_locale('{{ LANGUAGE_CODE }}');
@@ -153,7 +158,14 @@
                             {% elif logo_override_image is defined and logo_override_image %}
                                 <img src="{{ logo_override_image|camo }}" alt="{{ SITE_NAME }}" class="navbar-brand-img">
                             {% else %}
-                                <span class="navbar-brand-text">VCoder <span class="brand-accent-o">Arena</span></span>
+                                <svg viewBox="0 0 64 64" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-right: 8px; vertical-align: middle;">
+                                    <path d="M18 14c-6 0-8 3-8 8v4c0 3-2 6-5 6 3 0 5 3 5 6v4c0 5 2 8 8 8" />
+                                    <path d="M46 14c6 0 8 3 8 8v4c0 3 2 6 5 6-3 0-5 3-5 6v4c0 5-2 8-8 8" />
+                                    <path d="M22 22 15 32l7 10" />
+                                    <path d="m42 22 7 10-7 10" />
+                                    <path d="m25 22 7 20 7-20" stroke="#f59e0b" stroke-width="5" />
+                                </svg>
+                                <span class="navbar-brand-text">VCoder<span>Log</span> <span class="brand-accent-o">Arena</span></span>
                             {% endif %}
                         </a>
                     </div>
@@ -169,7 +181,7 @@
                             </li>
                             <li class="top-nav-item">
                                 <a href="{{ url('roadmap') }}" class="top-nav-link nav-roadmap{% if nav_tab == 'roadmap' or request.path.startswith('/roadmap') %} active{% endif %}">
-                                    <i class="nav-icon fa fa-map-signs" aria-hidden="true"></i>
+                                    <i class="nav-icon fa fa-compass" aria-hidden="true"></i>
                                     <span>{{ _('Roadmap') }}</span>
                                 </a>
                             </li>
@@ -196,6 +208,21 @@
                                     <i class="nav-icon fa fa-bar-chart" aria-hidden="true"></i>
                                     <span>{{ _('Rankings') }}</span>
                                 </a>
+                            </li>
+                            <li class="top-nav-item arena-nav-dropdown-wrap">
+                                <a href="{{ url('arena_exams') }}" class="top-nav-link nav-arena-hub{% if request.path.startswith('/arena') %} active{% endif %}" aria-haspopup="true">
+                                    <i class="nav-icon fa fa-rocket" aria-hidden="true"></i>
+                                    <span>{{ _('Arena Hub') }}</span>
+                                    <i class="fa fa-angle-down" aria-hidden="true" style="font-size:12px;"></i>
+                                </a>
+                                <div class="arena-nav-dropdown-menu" role="menu">
+                                    <a href="{{ url('arena_exams') }}" class="arena-nav-sublink"><i class="fa fa-graduation-cap"></i> {{ t('Đề thi thử Chuyên Tin', 'Mock Exams Hub') }}</a>
+                                    <a href="{{ url('arena_duels') }}" class="arena-nav-sublink"><i class="fa fa-bolt"></i> {{ t('Đấu trường 1v1 Duel', '1v1 Speed Duel') }}</a>
+                                    <a href="{{ url('arena_certificates') }}" class="arena-nav-sublink"><i class="fa fa-certificate"></i> {{ t('Chứng chỉ Lộ trình', 'Skill Certificates') }}</a>
+                                    <a href="{{ url('arena_classrooms') }}" class="arena-nav-sublink"><i class="fa fa-users"></i> {{ t('Lớp học & Đội tuyển', 'Classrooms & Teams') }}</a>
+                                    <a href="{{ url('arena_notes') }}" class="arena-nav-sublink"><i class="fa fa-bookmark"></i> {{ t('Sổ tay & Ôn tập', 'Revision Notebook') }}</a>
+                                    <a href="{{ url('arena_community') }}" class="arena-nav-sublink"><i class="fa fa-comments"></i> {{ t('Cộng đồng Thuật toán', 'Algorithm Community') }}</a>
+                                </div>
                             </li>
                         </ul>
                     </nav>
@@ -239,7 +266,7 @@
                                        name="search"
                                        id="global-search-input"
                                        class="search-input"
-                                       placeholder="{{ _('Search problems, tags, contests...') }}"
+                                       placeholder="{{ t('Tìm kiếm...', 'Search...') }}"
                                        autocomplete="off"
                                        aria-label="{{ _('Search problems, tags, contests') }}">
                                 <span class="kbd-badge" id="search-kbd-badge"><kbd>⌘</kbd><kbd>K</kbd></span>
@@ -275,38 +302,24 @@
                         </form>
                     </div>
 
-                    <!-- Notification Bell Button & Popover -->
-                    <div class="header-action-item" style="position: relative;">
-                        <button type="button" class="header-icon-btn notification-bell-btn" id="notification-bell" aria-label="{{ _('Notifications') }}" aria-expanded="false" title="{{ _('Notifications') }}">
+                    <!-- Live Notification Bell Button & Popover -->
+                    <div class="header-action-item{% if not request.user.is_authenticated %} is-anon-bell{% endif %}" style="position: relative;">
+                        <button type="button" class="header-icon-btn notification-bell-btn" id="notification-bell" aria-label="{{ t('Thông báo', 'Notifications') }}" aria-expanded="false" title="{{ t('Thông báo', 'Notifications') }}">
                             <i class="fa fa-bell-o" aria-hidden="true"></i>
+                            <span class="notif-count-badge" id="notif-count-badge" style="display:none;">0</span>
                         </button>
-                        <div id="notification-dropdown" class="notification-dropdown-menu" role="menu" aria-label="{{ _('Notifications') }}">
+                        <div id="notification-dropdown" class="notification-dropdown-menu" role="menu" aria-label="{{ t('Thông báo', 'Notifications') }}">
                             <div class="notif-popover-header">
-                                <span class="notif-popover-title">{{ _('Notifications') }}</span>
-                                <a href="{{ url('home') }}#dashboard-news-card" class="notif-popover-link">{{ _('View All') }}</a>
+                                <span class="notif-popover-title">{{ t('Thông báo mới nhất', 'Notifications') }}</span>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <button type="button" class="notif-mark-read-btn" id="btn-notif-mark-read" style="background:none;border:none;font-size:11.5px;font-weight:600;color:#64748B;cursor:pointer;padding:0;">{{ t('Đã đọc', 'Mark read') }}</button>
+                                    <a href="{{ url('home') }}#dashboard-news-card" class="notif-popover-link">{{ t('Tất cả', 'View All') }}</a>
+                                </div>
                             </div>
-                            <div class="notif-popover-list">
-                                <a href="/post/1-ra-mat-vcoder-arena-giao-trinh-chuyen-tin-cpp" class="notif-popover-item" role="menuitem">
-                                    <span class="notif-dot dot-orange"></span>
-                                    <div class="notif-item-body">
-                                        <div class="notif-item-title">Ra mắt Hệ thống Chấm bài VCoder Arena & Giáo trình Chuyên Tin C++</div>
-                                        <div class="notif-item-meta">33 bài tập thực hành C++20 đồng bộ LMS</div>
-                                    </div>
-                                </a>
-                                <a href="/post/2-quy-chuan-nop-bai-cpp20-fast-io-va-tran-so" class="notif-popover-item" role="menuitem">
-                                    <span class="notif-dot dot-blue"></span>
-                                    <div class="notif-item-body">
-                                        <div class="notif-item-title">Quy chuẩn Nộp bài C++20, Fast I/O và Xử lý Tràn số</div>
-                                        <div class="notif-item-meta">Hướng dẫn kỹ thuật phòng tránh TLE / WA</div>
-                                    </div>
-                                </a>
-                                <a href="/contest/chuyentin90" class="notif-popover-item" role="menuitem">
-                                    <span class="notif-dot dot-green"></span>
-                                    <div class="notif-item-body">
-                                        <div class="notif-item-title">Kiểm Tra Đầu Vào Lớp Chuyên Tin – VCoderLog</div>
-                                        <div class="notif-item-meta">Kỳ thi đánh giá năng lực đang mở (90 phút)</div>
-                                    </div>
-                                </a>
+                            <div class="notif-popover-list" id="notification-popover-list" data-empty-label="{{ t('Chưa có thông báo mới.', 'No new notifications.') }}">
+                                <div class="notif-loading" style="padding:16px;text-align:center;color:#64748B;font-size:12.5px;">
+                                    <i class="fa fa-spinner fa-spin"></i> {{ t('Đang tải thông báo...', 'Loading notifications...') }}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -415,6 +428,16 @@
                                             <i class="fa fa-sliders fa-fw"></i> {{ _('Edit profile') }}
                                         </a>
                                     </li>
+                                    <li>
+                                        <a href="{{ url('security_center') }}" class="dropdown-item" role="menuitem">
+                                            <i class="fa fa-lock fa-fw"></i> {{ t('Bảo mật & Xác thực', 'Security & 2FA') }}
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{{ url('privacy_center') }}" class="dropdown-item" role="menuitem">
+                                            <i class="fa fa-shield fa-fw"></i> {{ t('Quyền riêng tư & Dữ liệu', 'Privacy & Data Center') }}
+                                        </a>
+                                    </li>
                                     {% if request.user.is_staff or request.user.is_superuser %}
                                         <li>
                                             <a href="{{ url('admin:index') }}" class="dropdown-item" role="menuitem">
@@ -441,12 +464,14 @@
                                 </ul>
                             </div>
                         {% else %}
-                            <div class="anon-auth-links">
-                                <a href="{{ url('auth_login') }}?next={{ LOGIN_RETURN_PATH|urlencode }}" class="auth-link-login">{{ _('Log in') }}</a>
-                                {% if REGISTRATION_OPEN %}
-                                    <a href="{{ url('registration_register') }}" class="auth-link-signup">{{ _('Sign up') }}</a>
-                                {% endif %}
-                            </div>
+                            {% set is_auth_screen = request.path.startswith('/accounts/login') or request.path.startswith('/accounts/register') or request.path.startswith('/accounts/onboarding') %}
+                            {% if not is_auth_screen %}
+                                <div class="anon-auth-links">
+                                    <a href="{{ url('auth_login') }}?next={{ LOGIN_RETURN_PATH|urlencode }}" class="auth-link-signup auth-single-cta">
+                                        <i class="fa fa-sign-in" aria-hidden="true" style="margin-right:4px;"></i>{{ t('Đăng nhập', 'Sign in') }}
+                                    </a>
+                                </div>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -478,7 +503,7 @@
                 </li>
                 <li class="sidebar-nav-item roadmap-menu-item">
                     <a href="{{ url('roadmap') }}" class="sidebar-nav-link nav-roadmap{% if nav_tab == 'roadmap' or request.path.startswith('/roadmap') %} active{% endif %}">
-                        <i class="nav-icon fa fa-map-signs" aria-hidden="true"></i>
+                        <i class="nav-icon fa fa-compass" aria-hidden="true"></i>
                         <span class="nav-label">{{ _('Roadmap') }}</span>
                     </a>
                 </li>
@@ -543,12 +568,41 @@
                         </a>
                     </li>
                 {% endif %}
+                <li class="drawer-section-label">Arena Hub</li>
+                <li class="sidebar-nav-item">
+                    <a href="{{ url('arena_exams') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-graduation-cap" aria-hidden="true"></i><span class="nav-label">{{ t('Thi thử Chuyên Tin', 'Mock Exams') }}</span></a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="{{ url('arena_duels') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-bolt" aria-hidden="true"></i><span class="nav-label">{{ t('Đấu trường 1v1 Duel', '1v1 Speed Duel') }}</span></a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="{{ url('arena_certificates') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-certificate" aria-hidden="true"></i><span class="nav-label">{{ t('Chứng chỉ Lộ trình', 'Certificates') }}</span></a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="{{ url('arena_classrooms') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-users" aria-hidden="true"></i><span class="nav-label">{{ t('Lớp học & Đội tuyển', 'Classrooms') }}</span></a>
+                </li>
+                <li class="sidebar-nav-item">
+                    <a href="{{ url('arena_community') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-comments" aria-hidden="true"></i><span class="nav-label">{{ t('Cộng đồng Thuật toán', 'Community') }}</span></a>
+                </li>
+                <li class="drawer-section-label">{{ t('Tài khoản & Pháp lý', 'Account & Legal') }}</li>
                 <li class="sidebar-nav-item settings-menu-item">
                     <a href="{% if request.user.is_authenticated %}{{ url('user_edit_profile') }}{% else %}{{ url('auth_login') }}{% endif %}" class="sidebar-nav-link nav-settings{% if request.path == url('user_edit_profile') %} active{% endif %}">
                         <i class="nav-icon fa fa-cog" aria-hidden="true"></i>
                         <span class="nav-label">{{ _('Settings') }}</span>
                     </a>
                 </li>
+                {% if request.user.is_authenticated %}
+                    <li class="sidebar-nav-item">
+                        <a href="{{ url('security_center') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-lock" aria-hidden="true"></i><span class="nav-label">{{ t('Bảo mật & 2FA', 'Security & 2FA') }}</span></a>
+                    </li>
+                    <li class="sidebar-nav-item">
+                        <a href="{{ url('privacy_center') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-shield" aria-hidden="true"></i><span class="nav-label">{{ t('Quyền riêng tư & Dữ liệu', 'Privacy & Data') }}</span></a>
+                    </li>
+                {% else %}
+                    <li class="sidebar-nav-item">
+                        <a href="{{ url('privacy_policy') }}" class="sidebar-nav-link"><i class="nav-icon fa fa-shield" aria-hidden="true"></i><span class="nav-label">{{ t('Chính sách Bảo mật', 'Privacy Policy') }}</span></a>
+                    </li>
+                {% endif %}
                 <li class="sidebar-nav-item lang-menu-item">
                     <form action="{{ url('set_language') }}" method="post" class="sidebar-lang-form" style="padding: 10px 16px;">
                         {% csrf_token %}
@@ -600,26 +654,72 @@
 
                     {% block bodyend %}{% endblock %}
 
+                    {% if request.path != '/cookies/' %}
+    <div id="vcoder-cookie-banner" role="region" aria-label="{{ t('Thông báo Cookie', 'Cookie notice') }}">
+        <div style="flex:1; min-width:180px;">
+            {{ t('VCoderLog chỉ dùng cookie thiết yếu cho phiên đăng nhập & bảo mật CSRF (không quảng cáo/theo dõi ngoài).', 'VCoderLog uses strictly necessary session & CSRF cookies only (no ad trackers).') }}
+            <a href="{{ url('cookie_policy') }}" style="color:#FDBA74; text-decoration:underline; margin-left:4px; white-space:nowrap;">{{ t('Chính sách Cookie', 'Cookie Policy') }}</a>
+        </div>
+        <button type="button" id="vcoder-cookie-accept-btn" style="background:#EA580C; color:#FFF; border:none; border-radius:8px; padding:7px 12px; font-weight:700; cursor:pointer; flex-shrink:0;">
+            {{ t('Đã hiểu', 'Got it') }}
+        </button>
+    </div>
+    <script>
+    (function(){
+        try {
+            var b = document.getElementById('vcoder-cookie-banner');
+            if (b && !localStorage.getItem('vcoder_cookie_notice_v1')) {
+                b.classList.add('is-visible');
+                document.body.classList.add('has-cookie-banner');
+                var btn = document.getElementById('vcoder-cookie-accept-btn');
+                if (btn) {
+                    btn.addEventListener('click', function(){
+                        try { localStorage.setItem('vcoder_cookie_notice_v1', '1'); } catch(e) {}
+                        b.classList.remove('is-visible');
+                        document.body.classList.remove('has-cookie-banner');
+                    });
+                }
+            }
+        } catch(e) {}
+    })();
+    </script>
+    {% endif %}
+
                     {% block footer %}
-                    <footer class="app-footer">
-                        <span id="footer-content" class="footer-content">
-                            <a href="https://dmoj.ca" class="footer-powered-link">{{ _('proudly powered by **DMOJ**')|markdown('default', strip_paragraphs=True) }}</a>
-                            {% if misc_config.footer %}
-                                <span class="footer-separator">|</span> {{ misc_config.footer|safe }}
-                            {% endif %}
-                            <span class="footer-separator">|</span>
-                            <form action="{{ url('set_language') }}" method="post" class="language-select-form">
-                                {% csrf_token %}
-                                <input name="next" type="hidden" value="{{ request.get_full_path() }}">
-                                <select name="language" onchange="this.form.submit()" class="footer-language-select">
-                                    {% for language in language_info_list(LANGUAGES) %}
-                                        <option value="{{ language.code }}" {% if language.code == LANGUAGE_CODE %}selected{% endif %}>
-                                            {{ language.name_local }} ({{ language.code }})
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </form>
-                        </span>
+                    <footer class="app-footer vc-pro-footer">
+                        <div id="footer-content" class="vc-footer-inner">
+                            <div class="vc-footer-left">
+                                <span class="vc-footer-brand">&copy; 2026 <strong>VCoderLog Arena</strong></span>
+                                <span class="vc-footer-dot">&middot;</span>
+                                <a href="{{ url('privacy_policy') }}" class="vc-footer-link">{{ t('Chính sách Bảo mật', 'Privacy') }}</a>
+                                <span class="vc-footer-dot">&middot;</span>
+                                <a href="{{ url('terms_of_service') }}" class="vc-footer-link">{{ t('Điều khoản', 'Terms') }}</a>
+                                <span class="vc-footer-dot">&middot;</span>
+                                <a href="{{ url('cookie_policy') }}" class="vc-footer-link">{{ t('Cookie', 'Cookies') }}</a>
+                                {% if request.user.is_authenticated %}
+                                    <span class="vc-footer-dot">&middot;</span>
+                                    <a href="{{ url('privacy_center') }}" class="vc-footer-link">{{ t('Trung tâm Dữ liệu', 'Data Center') }}</a>
+                                {% endif %}
+                                {% if misc_config.footer %}
+                                    <span class="vc-footer-dot">&middot;</span>
+                                    <span class="vc-footer-extra">{{ misc_config.footer|safe }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="vc-footer-right">
+                                <a href="https://dmoj.ca" target="_blank" rel="noopener" class="vc-footer-powered">Powered by DMOJ</a>
+                                <form action="{{ url('set_language') }}" method="post" class="language-select-form">
+                                    {% csrf_token %}
+                                    <input name="next" type="hidden" value="{{ request.get_full_path() }}">
+                                    <select name="language" onchange="this.form.submit()" class="footer-language-select" aria-label="{{ t('Ngôn ngữ', 'Language') }}">
+                                        {% for language in language_info_list(LANGUAGES) %}
+                                            <option value="{{ language.code }}" {% if language.code == LANGUAGE_CODE %}selected{% endif %}>
+                                                {{ language.name_local }} ({{ language.code|upper }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </form>
+                            </div>
+                        </div>
                     </footer>
                     {% endblock %}
                 </div>
@@ -635,18 +735,25 @@
                 <input type="text"
                        id="modal-search-input"
                        class="modal-search-input"
-                       placeholder="{{ _('Search problems, tags, contests, or users...') }}"
+                       placeholder="{{ t('Tìm bài tập, bài viết, kỳ thi, thành viên...', 'Search problems, articles, contests, or users...') }}"
                        autocomplete="off"
-                       aria-label="{{ _('Quick search query') }}">
-                <button type="button" class="modal-search-close" id="modal-search-close" aria-label="{{ _('Close search') }}">
+                       aria-label="{{ t('Tìm kiếm nhanh', 'Quick search query') }}">
+                <button type="button" class="modal-search-close" id="modal-search-close" aria-label="{{ t('Đóng', 'Close search') }}">
                     <kbd>ESC</kbd>
                 </button>
+            </div>
+            <div class="search-tabs-bar" style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-bottom:1px solid #E2E8F0;background:#F8FAFC;overflow-x:auto;">
+                <button type="button" class="search-tab-chip active" data-tab="all">{{ t('Tất cả', 'All') }}</button>
+                <button type="button" class="search-tab-chip" data-tab="problem">{{ t('Bài tập', 'Problems') }}</button>
+                <button type="button" class="search-tab-chip" data-tab="contest">{{ t('Kỳ thi', 'Contests') }}</button>
+                <button type="button" class="search-tab-chip" data-tab="article">{{ t('Bài viết', 'Articles') }}</button>
+                <button type="button" class="search-tab-chip" data-tab="user">{{ t('Thành viên', 'Users') }}</button>
             </div>
             <div class="search-modal-body" id="modal-search-results">
                 <div class="search-quick-links">
                     <div class="quick-links-title">{{ _('Quick Navigation') }}</div>
                     <a href="{{ url('roadmap') }}" class="quick-link-row">
-                        <i class="fa fa-map-signs fa-fw"></i>
+                        <i class="fa fa-compass fa-fw"></i>
                         <span>{{ _('Learning Roadmap (Basic & Advanced)') }}</span>
                         <span class="quick-link-arrow">&rarr;</span>
                     </a>
@@ -679,5 +786,8 @@
             </div>
         </div>
     </div>
+
+    
+
 </body>
 </html>

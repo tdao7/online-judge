@@ -19,7 +19,7 @@
         </div>
         <div class="problems-admin-actions" style="display: flex; align-items: center; gap: 8px;">
             <a href="{{ url('roadmap') }}" class="btn-admin-manage" style="background: #FFF7ED; color: #EA580C; border: 1px solid #FDBA74; font-weight: 700;" title="{{ _('Learning Roadmap (Basic & Advanced)') }}">
-                <i class="fa fa-map-signs"></i> {{ _('Learning Roadmap') }}
+                <i class="fa fa-compass"></i> {{ _('Learning Roadmap') }}
             </a>
             {% if perms.judge.edit_all_problem or perms.judge.edit_public_problem or perms.judge.edit_own_problem %}
                 <a href="{{ url('admin:judge_problem_changelist') }}" class="btn-admin-manage" title="{{ _('Admin Problem List') }}">
@@ -270,7 +270,7 @@
         <!-- Pagination Counter & Arrow Controls -->
         <div class="problems-pagination-summary">
             <span class="pagination-summary-text">
-                {{ page_obj.start_index() }}–{{ page_obj.end_index() }} of {{ paginator.count }} {{ _('problems') }}
+                {{ page_obj.start_index() }}–{{ page_obj.end_index() }} {{ t('trên', 'of') }} {{ paginator.count }} {{ t('bài tập', 'problems') }}
             </span>
             <div class="pagination-arrows">
                 {% if page_obj.has_previous() %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{% include "arena/_seo.html" %}{% endblock %}
+{% block title_row %}{% endblock %}
+{% block title_ruler %}{% endblock %}
+
+{% block body %}
+<div class="vcoder-page-shell">
+    {% include "arena/_messages.html" %}
+
+    <nav class="vcoder-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url('home') }}">{{ t('Trang chủ', 'Home') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <a href="{{ url('arena_duels') }}">{{ t('Đấu trường 1v1', '1v1 Duels') }}</a>
+        <i class="fa fa-angle-right"></i>
+        <span class="crumb-current">{{ t('Phòng', 'Room') }} #{{ duel.code }}</span>
+    </nav>
+
+    <div class="duel-room-banner">
+        <div class="duel-players-vs">
+            <div class="duel-player-box">
+                <span class="player-role">{{ t('Chủ phòng', 'Host') }}</span>
+                <strong>{{ duel.creator.display_name }}</strong>
+                <small>@{{ duel.creator.user.username }}</small>
+            </div>
+            <div class="duel-vs-badge">VS</div>
+            <div class="duel-player-box">
+                <span class="player-role">{{ t('Đối thủ', 'Opponent') }}</span>
+                {% if duel.opponent %}
+                    <strong>{{ duel.opponent.display_name }}</strong>
+                    <small>@{{ duel.opponent.user.username }}</small>
+                {% else %}
+                    <strong>{{ t('Đang chờ...', 'Waiting...') }}</strong>
+                    <small>{{ t('Gửi link phòng để mời bạn', 'Share this URL to invite a friend') }}</small>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="duel-status-box">
+            <span class="duel-code-pill">{{ t('Mã phòng:', 'Room Code:') }} <strong>{{ duel.code }}</strong></span>
+            {% if duel.status == 'active' %}
+                <div class="duel-timer" id="duel-countdown" data-seconds="{{ remaining_seconds }}">--:--</div>
+            {% elif duel.status == 'finished' %}
+                <div class="duel-winner-banner">
+                    {% if duel.winner %}
+                        <i class="fa fa-trophy"></i> {{ t('Người thắng:', 'Winner:') }} {{ duel.winner.display_name }} (+25 Elo)
+                    {% else %}
+                        {{ t('Kết quả: Hòa trận', 'Result: Draw') }}
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="duel-waiting-label">{{ duel.difficulty_label }} • {{ duel.problem_count }} {{ t('bài', 'problems') }} • {{ duel.duration_minutes }} {{ t('phút', 'mins') }}</div>
+                {% if request.user.is_authenticated and request.user != duel.creator.user and not duel.opponent %}
+                    <form method="post" action="{{ url('arena_duel_join', duel.code) }}" style="margin-top:0.5rem;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-vcoder-primary"><i class="fa fa-bolt"></i> {{ t('Nhận lời thách đấu ngay!', 'Accept Challenge Now!') }}</button>
+                    </form>
+                {% elif not request.user.is_authenticated and not duel.opponent %}
+                    <a href="{{ url('auth_login') }}?next={{ request.path }}" class="btn-vcoder-primary" style="margin-top:0.5rem;">{{ t('Đăng nhập để thách đấu', 'Sign in to Join Duel') }}</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="vcoder-section-card" style="margin-top: 1.25rem;">
+        <div class="section-card-head">
+            <h3><i class="fa fa-code text-orange"></i> {{ t('Đề thi & Bảng điểm Trực tiếp', 'Problems & Live Scoreboard') }}</h3>
+            <a href="{{ url('arena_duels') }}" class="head-link">&larr; {{ t('Quay lại sảnh chờ', 'Back to Lobby') }}</a>
+        </div>
+        <table class="arena-mini-table" id="duel-scoreboard-table">
+            <thead>
+                <tr>
+                    <th>{{ t('Bài tập', 'Problem') }}</th>
+                    <th>{{ t('Điểm', 'Points') }}</th>
+                    <th>{{ duel.creator.display_name }}</th>
+                    {% if duel.opponent %}<th>{{ duel.opponent.display_name }}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in problems %}
+                    <tr>
+                        <td>
+                            {% if duel.status != 'waiting' %}
+                                <a href="{{ url('problem_detail', p.code) }}" target="_blank" style="font-weight:700;">{{ p.code|upper }} — {{ p.name }} <i class="fa fa-external-link"></i></a>
+                            {% else %}
+                                <span class="arena-muted"><i class="fa fa-lock"></i> {{ t('Đề ẩn — mở ngay khi đối thủ vào phòng', 'Hidden — unlocks as soon as opponent joins') }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ p.points|floatformat }}</td>
+                        <td>
+                            {% set c_data = scoreboard.get(duel.creator_id) %}
+                            {% if c_data and p.id in c_data.solved_map %}
+                                <span class="arena-ac-pill">AC ({{ c_data.solved_map[p.id].time_sec }}s)</span>
+                            {% elif c_data and p.id in c_data.attempts_map %}
+                                <span class="arena-wa-pill">{{ c_data.attempts_map[p.id] }} {{ t('lần thử', 'tries') }}</span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        {% if duel.opponent %}
+                            <td>
+                                {% set o_data = scoreboard.get(duel.opponent_id) %}
+                                {% if o_data and p.id in o_data.solved_map %}
+                                    <span class="arena-ac-pill">AC ({{ o_data.solved_map[p.id].time_sec }}s)</span>
+                                {% elif o_data and p.id in o_data.attempts_map %}
+                                    <span class="arena-wa-pill">{{ o_data.attempts_map[p.id] }} {{ t('lần thử', 'tries') }}</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+(function(){
+    var cd = document.getElementById("duel-countdown");
+    if (cd) {
+        var rem = parseInt(cd.getAttribute("data-seconds") || "0", 10);
+        function tick() {
+            var m = Math.floor(rem / 60), s = rem % 60;
+            cd.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+            if (rem > 0) rem--;
+        }
+        tick();
+        setInterval(tick, 1000);
+    }
+    {% if duel.status in ('waiting', 'active') %}
+    setInterval(function(){
+        fetch("{{ url('arena_duel_state_api', duel.code) }}")
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                if (d.status !== "{{ duel.status }}") { window.location.reload(); }
+            });
+    }, 5000);
+    {% endif %}
+})();
+</script>
+{% endblock %}
