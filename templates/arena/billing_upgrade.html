@@ -5,26 +5,22 @@
 {% block body %}
 <div class="billing-page">
     <div class="billing-hero">
-        <div class="billing-eyebrow">
-            <i class="fa fa-diamond" aria-hidden="true"></i>
-            <span>VCoderLog Arena Pro &amp; Legend</span>
+        <div class="billing-eyebrow" style="background:#FFF1F2;border-color:#FECDD3;color:#BE123C;">
+            <i class="fa fa-heart" aria-hidden="true"></i>
+            <span>{{ t('ĐỒNG HÀNH CÙNG CỘNG ĐỒNG THUẬT TOÁN', 'SUPPORT THE ALGORITHM COMMUNITY') }}</span>
         </div>
-        <h1>{{ t('Mở khóa Lộ trình Nâng cao & Đặc quyền Độc quyền', 'Unlock the Full Advanced Roadmap & Exclusive Perks') }}</h1>
-        <p>{{ t('Luyện tập bài bản theo 12 chuyên đề từ Cơ bản đến Quy hoạch động, tăng mạnh hạn mức AI Sensei và sở hữu huy hiệu nổi bật trên toàn hệ thống.', 'Follow a curated 12-stage curriculum from Basics to Dynamic Programming, boost your daily AI Sensei quota, and unlock exclusive Arena badges.') }}</p>
+        <h1>{{ t('Chung tay duy trì máy chủ — Kiến tạo sân chơi thuật toán cho các bạn trẻ', 'Help Keep Our Servers Running — Build a Free Coding Arena for Young Learners') }}</h1>
+        <p>{{ t('VCoderLog Arena vận hành cụm máy chấm hỗ trợ 61 ngôn ngữ lập trình chạy 24/7. Toàn bộ kho bài tập vẫn miễn phí mãi mãi. Một khoản ủng hộ nhỏ giúp duy trì hệ thống ổn định, và như lời cảm ơn, bạn sẽ được mở khóa trọn bộ 12 chặng Roadmap Nâng cao, AI Sensei hạn mức cao và huy hiệu đồng hành độc quyền.', 'VCoderLog Arena runs a 61-language judging cluster 24/7. Every problem stays free forever. A small contribution helps sustain our infrastructure — as a thank-you, we unlock the curated 12-stage Advanced Roadmap, higher AI Sensei quotas, and an exclusive supporter badge.') }}</p>
     </div>
 
-    <div class="billing-transparency-note">
-        <i class="fa fa-info-circle" aria-hidden="true"></i>
-        <div>
-            <strong>{{ t('Minh bạch 100%:', '100% Transparent:') }}</strong>
-            {{ t('Toàn bộ bài tập Nâng cao trên VCoderLog Arena vẫn luôn có đầy đủ và miễn phí trong', 'All Advanced problems on VCoderLog Arena remain completely free inside') }}
-            <a href="{{ url('problem_list') }}">{{ t('Kho bài tập (/problems/)', 'the Problem Catalog (/problems/)') }}</a>,
-            {{ t('nhưng chưa được sắp xếp thành lộ trình tăng dần. Nâng cấp Pro / Legend giúp bạn tiết kiệm hàng chục giờ tự lọc đề, đi theo đúng lộ trình 12 chặng, kèm AI Sensei và huy hiệu độc quyền.', 'just without curated roadmap ordering. Upgrading saves dozens of hours with a structured 12-stage path, higher AI Sensei quota, and exclusive badges.') }}
-        </div>
+    <div class="billing-mission-strip">
+        <span class="billing-mission-chip"><i class="fa fa-server" aria-hidden="true"></i> {{ t('Cụm chấm 61 ngôn ngữ 24/7', '61-language judge cluster 24/7') }}</span>
+        <span class="billing-mission-chip"><i class="fa fa-book" aria-hidden="true"></i> {{ t('2.400+ bài tập miễn phí mãi mãi', '2,400+ problems free forever') }}</span>
+        <span class="billing-mission-chip"><i class="fa fa-bolt" aria-hidden="true"></i> {{ t('SePay tự động xác nhận trong vài giây', 'Instant SePay QR confirmation') }}</span>
     </div>
 
     {% if active_membership or user_badge %}
-    <div class="billing-active-bar">
+    <div class="billing-active-bar" style="max-width:860px;margin:0 auto 24px;">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             {% if user_badge %}
                 <span class="arena-tier-badge {{ user_badge.css_class }}"><i class="fa {{ user_badge.icon }}"></i> {{ user_badge.label }}</span>
@@ -32,55 +28,33 @@
             <div style="font-size:0.92rem;color:#451A03;">
                 {% if active_membership %}
                     {% if active_membership.is_lifetime %}
-                        <strong>{{ t('Bạn đang sở hữu gói Arena Legend (Trọn đời)!', 'You own Arena Legend (Lifetime)!') }}</strong>
+                        <strong>{{ t('Cảm ơn bạn đã Bảo trợ Trọn Đời cho VCoderLog Arena!', 'Thank you for being a Lifetime Patron!') }}</strong>
                     {% else %}
-                        <strong>{{ active_membership.plan.name }}</strong> — {{ t('Hiệu lực đến', 'Valid until') }} <strong>{{ active_membership.expires_at|date('d/m/Y') }}</strong>
+                        <strong>{{ t('Cảm ơn bạn đang đồng hành!', 'Thank you for supporting us!') }}</strong> — {{ t('Hiệu lực đến', 'Active until') }} <strong>{{ active_membership.expires_at|date('d/m/Y') }}</strong>
                     {% endif %}
                 {% elif user_badge and user_badge.tier == 'student' %}
-                    <strong>{{ t('Tài khoản Học viên VCoderLog — đã mở khóa Roadmap Nâng cao.', 'VCoderLog Student — Advanced Roadmap unlocked.') }}</strong>
+                    <strong>{{ t('Học viên VCoderLog — đã mở sẵn toàn bộ Roadmap Nâng cao.', 'VCoderLog Student — full Advanced Roadmap unlocked.') }}</strong>
                 {% endif %}
                 <span style="margin-left:8px;color:#78350F;">• AI Sensei: <strong>{{ sensei_limit }}</strong> {{ t('lượt/ngày', 'turns/day') }}</span>
             </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="{{ url('roadmap') }}" class="btn-roadmap-primary" style="text-decoration:none;padding:8px 14px;border-radius:10px;background:#EA580C;color:#fff;font-weight:700;font-size:0.85rem;">
-                <i class="fa fa-compass"></i> {{ t('Mở Roadmap', 'Open Roadmap') }}
+            <a href="{{ url('roadmap') }}" style="text-decoration:none;padding:8px 14px;border-radius:10px;background:#EA580C;color:#fff;font-weight:700;font-size:0.85rem;">
+                <i class="fa fa-compass"></i> {{ t('Vào Roadmap', 'Open Roadmap') }}
             </a>
             <a href="{{ url('arena_billing') }}" style="text-decoration:none;padding:8px 14px;border-radius:10px;background:#FFFFFF;border:1px solid #FDBA74;color:#9A3412;font-weight:700;font-size:0.85rem;">
-                <i class="fa fa-history"></i> {{ t('Lịch sử đơn hàng', 'Billing History') }}
+                <i class="fa fa-heart-o"></i> {{ t('Đóng góp & Quyền lợi', 'Contributions') }}
             </a>
         </div>
     </div>
     {% endif %}
 
-    <div class="billing-plans-grid">
-        <!-- Free Tier -->
-        <article class="plan-card">
-            <div class="plan-head">
-                <span class="arena-tier-badge" style="background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;">FREE</span>
-                <h2>{{ t('Miễn phí', 'Free Plan') }}</h2>
-                <p>{{ t('Luyện tập tự do không giới hạn trên toàn kho bài tập.', 'Unlimited free access to the full problem archive.') }}</p>
-            </div>
-            <div class="plan-price-row">
-                <span class="plan-price">0đ</span>
-                <span class="plan-period">{{ t('mãi mãi', 'forever') }}</span>
-            </div>
-            <ul class="plan-features">
-                <li><i class="fa fa-check-circle"></i> <span>{{ t('Truy cập đầy đủ mọi bài Cơ bản & Nâng cao trong /problems/', 'Full access to every Basic & Advanced problem in /problems/') }}</span></li>
-                <li><i class="fa fa-check-circle"></i> <span>{{ t('Mở đầy đủ Roadmap Cơ bản + 3 bài Nâng cao xem trước mỗi chương', 'Full Basic Roadmap + 3 Advanced previews per stage') }}</span></li>
-                <li><i class="fa fa-check-circle"></i> <span>{{ t('20 lượt AI Sensei mỗi ngày', '20 AI Sensei turns per day') }}</span></li>
-                <li><i class="fa fa-check-circle"></i> <span>{{ t('Hỗ trợ đầy đủ 61 ngôn ngữ lập trình (Tier-3)', 'Full 61 programming languages supported (Tier-3)') }}</span></li>
-            </ul>
-            <a href="{{ url('problem_list') }}" class="plan-cta-btn plan-cta-free">
-                <i class="fa fa-code"></i> {{ t('Luyện ở Kho bài tập', 'Browse Problems') }}
-            </a>
-        </article>
-
-        <!-- Paid Plans from DB (ROADMAP_YEAR 159k & ROADMAP_LIFETIME 299k) -->
+    <!-- Clean, lightweight 2-card Support Layout -->
+    <div class="billing-plans-grid-2">
         {% for plan in plans %}
         <article class="plan-card {% if plan.badge_tier == 'legend' or plan.is_lifetime %}plan-legend{% else %}plan-pro{% endif %}">
             {% if plan.is_featured %}
-                <div class="plan-ribbon">👑 {{ t('TIẾT KIỆM NHẤT • TRỌN ĐỜI', 'BEST VALUE • LIFETIME') }}</div>
+                <div class="plan-ribbon">🏆 {{ t('ĐƯỢC CHỌN NHIỀU NHẤT • TRỌN ĐỜI', 'MOST LOVED • LIFETIME') }}</div>
             {% endif %}
             <div class="plan-head">
                 <span class="arena-tier-badge {% if plan.badge_tier == 'legend' or plan.is_lifetime %}arena-tier-legend{% else %}arena-tier-pro{% endif %}">
@@ -93,14 +67,11 @@
                 <span class="plan-price">{{ plan.price_formatted }}</span>
                 <span class="plan-period">
                     {% if plan.is_lifetime %}
-                        / {{ t('trọn đời', 'lifetime') }}
+                        / {{ t('góp 1 lần trọn đời', 'one-time lifetime') }}
                     {% else %}
-                        / {{ t('năm', 'year') }}
+                        / {{ t('năm (~13k/tháng)', 'year') }}
                     {% endif %}
                 </span>
-                {% if plan.original_price_formatted %}
-                    <span class="plan-original">{{ plan.original_price_formatted }}</span>
-                {% endif %}
             </div>
             <ul class="plan-features">
                 {% for feat in plan.display_features %}
@@ -109,57 +80,65 @@
             </ul>
             {% if active_membership and active_membership.is_lifetime %}
                 <a href="{{ url('roadmap') }}" class="plan-cta-btn plan-cta-free">
-                    <i class="fa fa-check"></i> {{ t('Đã sở hữu Trọn đời', 'Already Legend') }}
+                    <i class="fa fa-check"></i> {{ t('Bạn đã là Nhà bảo trợ Trọn Đời', 'Already a Lifetime Patron') }}
                 </a>
             {% elif request.user.is_authenticated %}
                 <form method="post" action="{{ url('arena_billing_start') }}" style="margin:0;">
                     {% csrf_token %}
                     <input type="hidden" name="plan_code" value="{{ plan.code }}">
                     <button type="submit" class="plan-cta-btn {% if plan.badge_tier == 'legend' or plan.is_lifetime %}plan-cta-legend{% else %}plan-cta-pro{% endif %}">
-                        <i class="fa {% if plan.badge_tier == 'legend' or plan.is_lifetime %}fa-trophy{% else %}fa-bolt{% endif %}"></i>
+                        <i class="fa {% if plan.badge_tier == 'legend' or plan.is_lifetime %}fa-trophy{% else %}fa-heart{% endif %}"></i>
                         {% if active_membership and not plan.is_lifetime %}
-                            {{ t('Gia hạn thêm 1 năm', 'Extend +1 Year') }} ({{ plan.price_formatted }})
+                            {{ t('Đồng hành thêm 1 năm', 'Extend +1 Year') }} ({{ plan.price_formatted }})
                         {% elif active_membership and plan.is_lifetime %}
-                            {{ t('Nâng cấp lên Trọn đời', 'Upgrade to Lifetime') }} ({{ plan.price_formatted }})
+                            {{ t('Nâng lên Bảo trợ Trọn Đời', 'Become a Lifetime Patron') }} ({{ plan.price_formatted }})
+                        {% elif plan.is_lifetime %}
+                            {{ t('Bảo trợ trọn đời', 'Support Lifetime') }} {{ plan.price_formatted }} {{ t('qua SePay QR', 'via SePay QR') }}
                         {% else %}
-                            {{ t('Mở khóa ngay', 'Unlock Now') }} — {{ plan.price_formatted }}
+                            {{ t('Ủng hộ', 'Support') }} {{ plan.price_formatted }} {{ t('qua SePay QR', 'via SePay QR') }}
                         {% endif %}
                     </button>
                 </form>
             {% else %}
-                <a href="{{ url('auth_login') }}?next={{ url('arena_upgrade') }}" class="plan-cta-btn {% if plan.badge_tier == 'legend' or plan.is_lifetime %}plan-cta-legend{% else %}plan-cta-pro{% endif %}">
-                    <i class="fa fa-sign-in"></i> {{ t('Đăng nhập để mở khóa', 'Sign in to Unlock') }}
+                <a href="{{ url('auth_login') }}?next={{ url('arena_support') }}" class="plan-cta-btn {% if plan.badge_tier == 'legend' or plan.is_lifetime %}plan-cta-legend{% else %}plan-cta-pro{% endif %}">
+                    <i class="fa fa-sign-in"></i> {{ t('Đăng nhập để ủng hộ & nhận quà tri ân', 'Sign in to Support') }}
                 </a>
             {% endif %}
         </article>
         {% endfor %}
     </div>
 
+    <p class="billing-free-footnote">
+        {{ t('Chưa muốn ủng hộ? Hoàn toàn thoải mái — bạn vẫn có thể luyện toàn bộ 2.400+ bài Cơ bản & Nâng cao miễn phí tại', 'Not ready to contribute? No problem — every Basic & Advanced problem stays free inside') }}
+        <a href="{{ url('problem_list') }}">{{ t('Kho bài tập (/problems/)', 'Problems (/problems/)') }}</a>
+        {{ t('(chỉ chưa được sắp xếp thành thứ tự Roadmap 12 chặng).', '(just without the curated 12-stage Roadmap order).') }}
+    </p>
+
     <!-- Visual Badge & Avatar Ring Preview -->
-    <section class="billing-preview-card">
-        <h3 style="margin:0 0 4px;font-size:1.06rem;font-weight:800;color:#0F172A;">
-            <i class="fa fa-sparkles" style="color:#D97706;"></i>
-            {{ t('Xem trước Huy hiệu & Viền Avatar độc quyền', 'Preview Exclusive Badges & Avatar Rings') }}
+    <section class="billing-preview-card" style="max-width:860px;margin:0 auto 28px;">
+        <h3 style="margin:0 0 4px;font-size:1.02rem;font-weight:800;color:#0F172A;">
+            <i class="fa fa-heart" style="color:#EA580C;"></i>
+            {{ t('Huy hiệu & Viền Avatar tri ân người đồng hành', 'Thank-you Badges & Avatar Rings') }}
         </h3>
         <p style="margin:0;font-size:0.86rem;color:#64748B;">
-            {{ t('Hiển thị nổi bật cạnh tên bạn trên thanh điều hướng, trang Hồ sơ cá nhân và Bảng xếp hạng.', 'Displayed next to your name in the navbar, profile page, and global leaderboard.') }}
+            {{ t('Hiển thị tinh tế cạnh tên bạn trên thanh điều hướng, trang Hồ sơ cá nhân và Bảng xếp hạng.', 'Displayed next to your name in the navbar, profile page, and global leaderboard.') }}
         </p>
         <div class="billing-preview-grid">
             <div class="preview-identity-box">
                 <div class="preview-avatar-mock">AB</div>
                 <div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <strong>{{ t('Thành viên thường', 'Free Member') }}</strong>
+                        <strong>{{ t('Bạn luyện tập', 'Community Member') }}</strong>
                     </div>
-                    <small style="color:#64748B;">AI Sensei: 20/ngày</small>
+                    <small style="color:#64748B;">AI Sensei: 20/ngày • Kho bài tập free</small>
                 </div>
             </div>
             <div class="preview-identity-box" style="background:#FFFBF7;border-color:#FED7AA;">
                 <div class="preview-avatar-mock ring-pro">AB</div>
                 <div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <strong>{{ t('Thành viên Pro', 'Pro Member') }}</strong>
-                        <span class="arena-tier-badge arena-tier-pro"><i class="fa fa-diamond"></i> PRO</span>
+                        <strong>{{ t('Đồng hành', 'Supporter') }}</strong>
+                        <span class="arena-tier-badge arena-tier-pro"><i class="fa fa-heart"></i> SUPPORTER</span>
                     </div>
                     <small style="color:#9A3412;">AI Sensei: 60/ngày • Full Roadmap</small>
                 </div>
@@ -168,8 +147,8 @@
                 <div class="preview-avatar-mock ring-legend">AB</div>
                 <div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <strong>{{ t('Thành viên Legend', 'Legend Member') }}</strong>
-                        <span class="arena-tier-badge arena-tier-legend"><i class="fa fa-trophy"></i> LEGEND</span>
+                        <strong>{{ t('Bảo trợ', 'Patron') }}</strong>
+                        <span class="arena-tier-badge arena-tier-legend"><i class="fa fa-trophy"></i> PATRON</span>
                     </div>
                     <small style="color:#92400E;">AI Sensei: 150/ngày • Trọn đời</small>
                 </div>
@@ -177,23 +156,23 @@
         </div>
     </section>
 
-    <!-- FAQ -->
-    <div class="billing-faq-grid">
+    <!-- Warm, concise FAQ -->
+    <div class="billing-faq-grid" style="max-width:860px;margin:0 auto;">
+        <div class="billing-faq-item">
+            <h4>{{ t('Khoản ủng hộ được dùng vào việc gì?', 'Where does my contribution go?') }}</h4>
+            <p>{{ t('100% chi phí được dùng để duy trì máy chủ chấm bài 61 ngôn ngữ (CPU/RAM/băng thông), chi phí AI Sensei và tiếp tục biên soạn thêm các bộ đề luyện thi Chuyên Tin/HSG cho các bạn học sinh.', '100% supports our 61-language judge server (CPU/RAM/bandwidth), AI Sensei compute, and new curated Olympiad problem sets for students.') }}</p>
+        </div>
         <div class="billing-faq-item">
             <h4>{{ t('Bài tập Nâng cao có bị khóa không?', 'Are Advanced problems locked?') }}</h4>
-            <p>{{ t('Không. Mọi bài tập Nâng cao đều mở miễn phí bên ngoài Kho bài tập (/problems/). Gói Pro/Legend mở khóa phần lộ trình được biên soạn & sắp xếp tăng dần 12 chặng cùng các đặc quyền AI Sensei và huy hiệu.', 'No. Every Advanced problem stays free in /problems/. Pro/Legend unlocks the curated 12-stage progressive roadmap, higher AI Sensei limits, and exclusive badges.') }}</p>
+            <p>{{ t('Không hề! Mọi bài Nâng cao đều mở miễn phí trong Kho bài tập (/problems/). Roadmap Nâng cao là phần đã được tuyển chọn và sắp xếp tăng dần để giúp bạn học nhanh, đỡ lạc hướng hơn.', 'Not at all! Every Advanced problem stays free inside /problems/. The Advanced Roadmap is simply the curated, step-by-step learning path.') }}</p>
         </div>
         <div class="billing-faq-item">
-            <h4>{{ t('Thanh toán qua VietQR kích hoạt nhanh không?', 'How fast is VietQR activation?') }}</h4>
-            <p>{{ t('Bạn quét mã VietQR bằng bất kỳ app ngân hàng Việt Nam nào. Khi SePay Webhook bật, hệ thống tự động đối soát và kích hoạt trong vài giây; nếu cần hỗ trợ thủ công, nhắn Zalo ' ~ payment_setting.support_zalo ~ '.', 'Scan the VietQR code with any Vietnamese banking app. When SePay webhook is enabled, activation takes seconds; for manual support contact Zalo ' ~ payment_setting.support_zalo ~ '.') }}</p>
+            <h4>{{ t('Thanh toán qua SePay QR kích hoạt thế nào?', 'How does SePay QR activation work?') }}</h4>
+            <p>{{ t('Chỉ cần quét mã VietQR bằng app ngân hàng bất kỳ, giữ đúng nội dung chuyển khoản — hệ thống SePay tự động đối soát và mở quyền lợi trong vài giây.', 'Simply scan the VietQR code with any Vietnamese banking app keeping the transfer memo — SePay automatically confirms and activates your perks within seconds.') }}</p>
         </div>
         <div class="billing-faq-item">
-            <h4>{{ t('Gói 1 năm có tự động gia hạn trừ tiền không?', 'Does the yearly plan auto-renew?') }}</h4>
-            <p>{{ t('Hoàn toàn không. Bạn chỉ trả đúng 159.000đ cho 365 ngày sử dụng hoặc 299.000đ trọn đời một lần duy nhất, không lưu thẻ ngân hàng.', 'No auto-renewal and no stored card info. You pay once via bank transfer.') }}</p>
-        </div>
-        <div class="billing-faq-item">
-            <h4>{{ t('Học viên lớp VCoderLog có cần mua không?', 'Do VCoderLog enrolled students need to buy?') }}</h4>
-            <p>{{ t('Học viên đã được gắn nhóm VCoderLog Student sẽ tự động mở toàn bộ Roadmap Nâng cao và có huy hiệu Học viên miễn phí.', 'Students in the VCoderLog Student group already have full Advanced Roadmap access and the Student badge.') }}</p>
+            <h4>{{ t('Có tự động gia hạn hoặc lưu thẻ không?', 'Any auto-renewal or stored card?') }}</h4>
+            <p>{{ t('Không. Góp 1 lần cho 1 năm hoặc trọn đời, không lưu thông tin thẻ và không tự động trừ tiền. Hỗ trợ Zalo: ' ~ payment_setting.support_zalo ~ '.', 'Never. One-time transfer for 1 year or lifetime, with no stored cards. Support Zalo: ' ~ payment_setting.support_zalo ~ '.') }}</p>
         </div>
     </div>
 </div>

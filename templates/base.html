@@ -55,7 +55,7 @@
         <link rel="stylesheet" type="text/css" href="{{ static('libs/clipboard/tooltip.css') }}">
         <link rel="stylesheet" type="text/css" href="{{ static('libs/select2/select2.css') }}">
     {% endcompress %}
-    <link rel="stylesheet" href="{{ static('arena-billing.css') }}?v=20261224_01">
+    <link rel="stylesheet" href="{{ static('arena-billing.css') }}?v=20261224_02">
     <script src="{{ static('app-shell-controller.js') }}?v=20261123_09"></script>
 
     <link rel="canonical" href="{{ DMOJ_SCHEME }}://{{ DMOJ_CANONICAL|default(site.domain) }}{{ request.get_full_path() }}">
@@ -223,7 +223,7 @@
                                     <a href="{{ url('arena_classrooms') }}" class="arena-nav-sublink"><i class="fa fa-users"></i> {{ t('Lớp học & Đội tuyển', 'Classrooms & Teams') }}</a>
                                     <a href="{{ url('arena_notes') }}" class="arena-nav-sublink"><i class="fa fa-bookmark"></i> {{ t('Sổ tay & Ôn tập', 'Revision Notebook') }}</a>
                                     <a href="{{ url('arena_community') }}" class="arena-nav-sublink"><i class="fa fa-comments"></i> {{ t('Cộng đồng Thuật toán', 'Algorithm Community') }}</a>
-                                    <a href="{{ url('arena_upgrade') }}" class="arena-nav-sublink" style="color:#C2410C;font-weight:700;"><i class="fa fa-diamond"></i> {{ t('Nâng cấp Pro / Legend', 'Upgrade Pro / Legend') }}</a>
+                                    <a href="{{ url('arena_support') }}" class="arena-nav-sublink" style="color:#C2410C;font-weight:700;"><i class="fa fa-heart"></i> {{ t('Ủng hộ & Mở Roadmap', 'Support & Unlock Roadmap') }}</a>
                                 </div>
                             </li>
                         </ul>
@@ -430,9 +430,9 @@
                                     </li>
                                     <li class="dropdown-divider"></li>
                                     <li>
-                                        <a href="{{ url('arena_billing') if nav_badge else url('arena_upgrade') }}" class="dropdown-item" role="menuitem" style="color:#C2410C;font-weight:700;">
-                                            <i class="fa {{ nav_badge.icon if nav_badge else 'fa-diamond' }} fa-fw"></i>
-                                            {{ t('Gói thành viên & Hóa đơn', 'Membership & Billing') if nav_badge else t('Nâng cấp Pro / Legend', 'Upgrade Pro / Legend') }}
+                                        <a href="{{ url('arena_billing') if nav_badge else url('arena_support') }}" class="dropdown-item" role="menuitem" style="color:#C2410C;font-weight:700;">
+                                            <i class="fa {{ nav_badge.icon if nav_badge else 'fa-heart' }} fa-fw"></i>
+                                            {{ t('Gói đồng hành & Quyền lợi', 'Contributions & Perks') if nav_badge else t('Ủng hộ & Mở Roadmap', 'Support & Unlock Roadmap') }}
                                         </a>
                                     </li>
                                     <li>

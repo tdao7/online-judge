@@ -585,7 +585,7 @@ def ask_ai_sensei(profile, problem, source_code, language, verdict="", mode="deb
         msg = (
             f"Bạn đã dùng hết {daily_limit} lượt AI Sensei trong ngày hôm nay. Hãy quay lại vào ngày mai nhé!"
             if is_pro
-            else f"Bạn đã dùng hết {daily_limit} lượt AI Sensei miễn phí hôm nay. Nâng cấp Arena Pro (60 lượt/ngày) hoặc Legend (150 lượt/ngày) để tiếp tục luyện tập!"
+            else f"Bạn đã dùng hết {daily_limit} lượt AI Sensei miễn phí hôm nay. Ủng hộ duy trì máy chủ từ 159k/năm để nhận 60–150 lượt/ngày nhé!"
         )
         return {
             "ok": False,

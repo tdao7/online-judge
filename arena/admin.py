@@ -111,7 +111,7 @@ class SecurityAuditLogAdmin(admin.ModelAdmin):
 
 
 from django.contrib import messages as django_messages
-from .billing import activate_membership_for_order
+from .billing import activate_membership_for_order, sepay_test_connection, sync_sepay_transactions
 from .models import (
     PaymentSetting,
     MembershipPlan,
@@ -122,10 +122,37 @@ from .models import (
 )
 
 
+@admin.action(description='Kiểm tra kết nối SePay API')
+def test_sepay_connection_action(modeladmin, request, queryset):
+    for setting in queryset:
+        ok, msg, _ = sepay_test_connection(setting)
+        level = django_messages.SUCCESS if ok else django_messages.ERROR
+        modeladmin.message_user(request, f'[{setting.display_name}] {msg}', level=level)
+
+
+@admin.action(description='Đồng bộ giao dịch SePay ngay')
+def sync_sepay_transactions_action(modeladmin, request, queryset):
+    for setting in queryset:
+        res = sync_sepay_transactions(setting, limit=50)
+        if res['ok']:
+            modeladmin.message_user(
+                request,
+                f"[{setting.display_name}] Đã quét {res['synced']} giao dịch tiền vào, khớp {res['matched']} đơn hàng.",
+                level=django_messages.SUCCESS,
+            )
+        else:
+            modeladmin.message_user(
+                request,
+                f"[{setting.display_name}] Lỗi đồng bộ SePay: {res['error']}",
+                level=django_messages.ERROR,
+            )
+
+
 @admin.register(PaymentSetting)
 class PaymentSettingAdmin(admin.ModelAdmin):
     list_display = ('display_name', 'bank_name', 'bank_bin', 'account_number', 'payment_code_prefix', 'qr_enabled', 'sepay_enabled', 'auto_confirm_enabled', 'last_webhook_at')
     readonly_fields = ('last_webhook_at', 'updated_at')
+    actions = [test_sepay_connection_action, sync_sepay_transactions_action]
     fieldsets = (
         ('Tài khoản ngân hàng (VietQR Offline)', {
             'fields': ('setting_key', 'display_name', 'bank_name', 'bank_bin', 'account_number', 'account_name', 'payment_code_prefix', 'qr_enabled', 'support_zalo'),

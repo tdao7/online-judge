@@ -3,7 +3,7 @@
 {% block title_row %}{% endblock %}
 {% block title_ruler %}{% endblock %}
 {% block body %}
-<div class="billing-page" id="checkout-root"
+<div class="billing-page" id="checkout-root" style="max-width:960px;"
      data-payment-code="{{ order.payment_code }}"
      data-status-url="{{ url('arena_billing_order_status', order.payment_code) }}"
      data-confirm-url="{{ url('arena_billing_confirm_transfer', order.payment_code) }}"
@@ -11,56 +11,60 @@
      data-seconds-left="{{ seconds_left }}">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
         <div>
-            <a href="{{ url('arena_upgrade') }}" style="color:#64748B;text-decoration:none;font-size:0.86rem;font-weight:600;">
-                <i class="fa fa-arrow-left"></i> {{ t('Quay lại chọn gói', 'Back to Plans') }}
+            <a href="{{ url('arena_support') }}" style="color:#64748B;text-decoration:none;font-size:0.86rem;font-weight:600;">
+                <i class="fa fa-arrow-left"></i> {{ t('Quay lại trang ủng hộ', 'Back to Support Page') }}
             </a>
-            <h1 style="margin:6px 0 0;font-size:1.55rem;font-weight:800;">
-                {{ t('Thanh toán VietQR đơn hàng', 'VietQR Checkout') }} <span style="color:#EA580C;">{{ order.payment_code }}</span>
+            <h1 style="margin:6px 0 4px;font-size:1.5rem;font-weight:800;">
+                {{ t('Cảm ơn bạn đã chung tay ủng hộ', 'Thank You for Supporting Arena') }} <span style="color:#EA580C;">{{ order.payment_code }}</span>
             </h1>
+            <span class="checkout-sepay-badge">
+                <i class="fa fa-bolt" aria-hidden="true"></i>
+                {{ t('Tự động kích hoạt qua SePay (3–10 giây)', 'Auto-activated via SePay (3–10s)') }}
+            </span>
         </div>
         <div>
             <span class="checkout-status-pill status-{{ order.status|lower }}" id="checkout-status-pill">
                 {% if order.status in ('PAID', 'OVERPAID') %}
-                    <i class="fa fa-check-circle"></i> {{ t('Đã thanh toán & Kích hoạt!', 'Paid & Activated!') }}
+                    <i class="fa fa-check-circle"></i> {{ t('Đã nhận ủng hộ & Kích hoạt!', 'Received & Activated!') }}
                 {% elif order.status == 'PROOF_SUBMITTED' %}
-                    <i class="fa fa-clock-o"></i> {{ t('Đã báo chuyển khoản — Đang xác nhận', 'Transfer reported — Verifying') }}
+                    <i class="fa fa-clock-o"></i> {{ t('Đang xác nhận giao dịch', 'Verifying Transfer') }}
                 {% elif order.status == 'UNDERPAID' %}
-                    <i class="fa fa-exclamation-triangle"></i> {{ t('Thanh toán thiếu', 'Underpaid') }}
+                    <i class="fa fa-exclamation-triangle"></i> {{ t('Số tiền chưa đủ', 'Underpaid') }}
                 {% elif order.status == 'EXPIRED' %}
                     <i class="fa fa-hourglass-end"></i> {{ t('Phiên đã hết hạn', 'Session Expired') }}
                 {% else %}
-                    <i class="fa fa-spinner fa-spin"></i> {{ t('Đang chờ chuyển khoản', 'Awaiting Transfer') }}
+                    <i class="fa fa-spinner fa-spin"></i> {{ t('Đang chờ quét mã QR', 'Waiting for QR Scan') }}
                 {% endif %}
             </span>
         </div>
     </div>
 
-    <div id="checkout-success-banner" style="{% if order.status not in ('PAID', 'OVERPAID') %}display:none;{% endif %}padding:22px;border-radius:16px;background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:1px solid #86EFAC;margin-bottom:24px;text-align:center;">
+    <div id="checkout-success-banner" style="{% if order.status not in ('PAID', 'OVERPAID') %}display:none;{% endif %}padding:24px;border-radius:16px;background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:1px solid #86EFAC;margin-bottom:24px;text-align:center;">
         <h2 style="margin:0 0 8px;color:#14532D;font-size:1.35rem;font-weight:800;">
-            🎉 {{ t('Thanh toán thành công! Đặc quyền đã được kích hoạt.', 'Payment Confirmed! Your perks are active.') }}
+            🎉 {{ t('Chân thành cảm ơn sự đồng hành của bạn!', 'Thank You for Supporting VCoderLog Arena!') }}
         </h2>
         <p style="margin:0 0 14px;color:#166534;font-size:0.92rem;">
-            {{ t('Gói', 'Plan') }} <strong>{{ order.plan.name }}</strong> {{ t('đã sẵn sàng cùng huy hiệu độc quyền trên tài khoản của bạn.', 'is now active along with your exclusive Arena badge.') }}
+            {{ t('Quyền lợi tri ân từ gói', 'Your thank-you perks for') }} <strong>{{ order.plan.name }}</strong> {{ t('đã được mở khóa (full Roadmap Nâng cao, AI Sensei hạn mức cao & huy hiệu).', 'are now active (full Advanced Roadmap, boosted AI Sensei & exclusive badge).') }}
         </p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <a href="{{ url('roadmap') }}" class="plan-cta-btn plan-cta-pro" style="width:auto;padding:10px 20px;">
                 <i class="fa fa-compass"></i> {{ t('Mở toàn bộ Roadmap ngay', 'Go to Unlocked Roadmap') }}
             </a>
             <a href="{{ url('arena_billing') }}" class="plan-cta-btn plan-cta-free" style="width:auto;padding:10px 20px;">
-                {{ t('Xem hóa đơn', 'View Billing') }}
+                {{ t('Xem quyền lợi', 'View Perks') }}
             </a>
         </div>
     </div>
 
     <div class="checkout-grid">
-        <!-- Left: QR Code -->
+        <!-- Left: Clean QR Code -->
         <section class="checkout-card">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                <h3 style="margin:0;font-size:1.05rem;font-weight:800;">
-                    <i class="fa fa-qrcode" style="color:#EA580C;"></i> {{ t('Quét mã VietQR (NAPAS 247)', 'Scan VietQR (NAPAS 247)') }}
+                <h3 style="margin:0;font-size:1.03rem;font-weight:800;">
+                    <i class="fa fa-qrcode" style="color:#EA580C;"></i> {{ t('Quét mã VietQR bằng app ngân hàng', 'Scan VietQR with Any Bank App') }}
                 </h3>
                 {% if order.status == 'PENDING' %}
-                    <span id="checkout-timer" style="font-family:monospace;font-size:0.88rem;font-weight:700;color:#C2410C;background:#FFF7ED;padding:3px 9px;border-radius:999px;border:1px solid #FDBA74;">--:--</span>
+                    <span id="checkout-timer" style="font-family:monospace;font-size:0.86rem;font-weight:700;color:#C2410C;background:#FFF7ED;padding:3px 9px;border-radius:999px;border:1px solid #FDBA74;">--:--</span>
                 {% endif %}
             </div>
 
@@ -75,34 +79,34 @@
                 </div>
             {% else %}
                 <div class="checkout-qr-box" style="background:#FFF7ED;border-color:#FDBA74;">
-                    <i class="fa fa-university" style="font-size:2.2rem;color:#EA580C;margin-bottom:10px;"></i>
+                    <i class="fa fa-university" style="font-size:2.1rem;color:#EA580C;margin-bottom:10px;"></i>
                     <div style="font-weight:700;color:#9A3412;margin-bottom:6px;">
-                        {{ t('Cổng thanh toán QR đang chờ cấu hình số tài khoản ngân hàng', 'Bank account is being configured') }}
+                        {{ t('Tài khoản SePay / ngân hàng đang chờ cấu hình trong Admin', 'SePay bank account is being configured') }}
                     </div>
                     <p style="margin:0;font-size:0.84rem;color:#7C2D12;line-height:1.5;">
-                        {{ t('Quản trị viên chưa điền số tài khoản trong Django Admin → Payment Settings. Bạn có thể liên hệ Zalo ', 'Please contact Zalo ') }}
+                        {{ t('Vui lòng nhắn Zalo ', 'Please contact Zalo ') }}
                         <strong>{{ payment_setting.support_zalo }}</strong>
-                        {{ t(' kèm mã đơn ', ' with order code ') }}
+                        {{ t(' kèm mã ', ' with code ') }}
                         <strong>{{ order.payment_code }}</strong>
-                        {{ t(' để được kích hoạt ngay.', ' for instant activation.') }}
+                        {{ t(' để nhận số tài khoản ủng hộ và kích hoạt ngay.', ' for direct support and instant activation.') }}
                     </p>
                 </div>
             {% endif %}
 
-            <button type="button" id="btn-check-payment" class="plan-cta-btn plan-cta-free" style="margin-bottom:10px;">
-                <i class="fa fa-refresh"></i> {{ t('Kiểm tra thanh toán ngay', 'Check Payment Status') }}
+            <button type="button" id="btn-check-payment" class="plan-cta-btn plan-cta-free">
+                <i class="fa fa-refresh"></i> {{ t('Kiểm tra giao dịch SePay ngay', 'Check SePay Status Now') }}
             </button>
-            <div id="checkout-feedback" style="font-size:0.83rem;color:#475569;text-align:center;min-height:18px;"></div>
+            <div id="checkout-feedback" style="font-size:0.83rem;color:#475569;text-align:center;min-height:18px;margin-top:8px;"></div>
         </section>
 
-        <!-- Right: Order Summary & Bank Transfer Details -->
+        <!-- Right: Transfer Details (airy & effortless) -->
         <section class="checkout-card">
-            <h3 style="margin:0 0 12px;font-size:1.05rem;font-weight:800;">
-                <i class="fa fa-file-text-o" style="color:#EA580C;"></i> {{ t('Thông tin chuyển khoản', 'Transfer Details') }}
+            <h3 style="margin:0 0 12px;font-size:1.03rem;font-weight:800;">
+                <i class="fa fa-heart-o" style="color:#EA580C;"></i> {{ t('Thông tin chuyển khoản ủng hộ', 'Contribution Transfer Details') }}
             </h3>
             <div>
                 <div class="checkout-bank-row">
-                    <span class="checkout-bank-label">{{ t('Gói nâng cấp', 'Plan') }}</span>
+                    <span class="checkout-bank-label">{{ t('Hình thức', 'Supporter Tier') }}</span>
                     <span class="checkout-bank-value">
                         <span class="arena-tier-badge {% if order.plan.badge_tier == 'legend' or order.plan.is_lifetime %}arena-tier-legend{% else %}arena-tier-pro{% endif %}">
                             <i class="fa {{ order.plan.badge_icon }}"></i> {{ order.plan.badge_label }}
@@ -128,14 +132,14 @@
                     <span class="checkout-bank-value">{{ order.account_name }}</span>
                 </div>
                 <div class="checkout-bank-row">
-                    <span class="checkout-bank-label">{{ t('Số tiền chính xác', 'Exact Amount') }}</span>
+                    <span class="checkout-bank-label">{{ t('Số tiền', 'Amount') }}</span>
                     <span class="checkout-bank-value">
-                        <span style="color:#C2410C;font-size:1.1rem;">{{ order.amount_formatted }}</span>
+                        <span style="color:#C2410C;font-size:1.12rem;">{{ order.amount_formatted }}</span>
                         <button type="button" class="btn-copy-chip js-copy" data-copy="{{ order.expected_amount_vnd }}">Copy</button>
                     </span>
                 </div>
                 <div class="checkout-bank-row">
-                    <span class="checkout-bank-label">{{ t('Nội dung CK (bắt buộc)', 'Transfer Memo') }}</span>
+                    <span class="checkout-bank-label">{{ t('Nội dung CK (tự khớp)', 'Memo (auto-match)') }}</span>
                     <span class="checkout-bank-value">
                         <code style="background:#FFF7ED;color:#C2410C;padding:3px 8px;border-radius:6px;border:1px solid #FDBA74;font-size:0.98rem;">{{ order.payment_code }}</code>
                         <button type="button" class="btn-copy-chip js-copy" data-copy="{{ order.payment_code }}">Copy</button>
@@ -143,28 +147,31 @@
                 </div>
             </div>
 
-            {% if order.status not in ('PAID', 'OVERPAID') %}
-            <form id="confirm-transfer-form" style="margin-top:18px;padding-top:16px;border-top:1px solid #E2E8F0;">
-                {% csrf_token %}
-                <label for="proof_note" style="display:block;font-size:0.84rem;font-weight:700;color:#334155;margin-bottom:6px;">
-                    {{ t('Đã chuyển khoản? Gửi ghi chú xác nhận (tuỳ chọn)', 'Already transferred? Send optional confirmation note') }}
-                </label>
-                <input type="text" id="proof_note" name="proof_note"
-                       value="{{ order.proof_note }}"
-                       placeholder="{{ t('VD: Đã CK từ VCB lúc 12:30, tên Nguyễn A', 'e.g. Sent from VCB at 12:30') }}"
-                       style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:0.88rem;margin-bottom:10px;">
-                <button type="submit" class="plan-cta-btn plan-cta-pro">
-                    <i class="fa fa-check"></i> {{ t('Tôi đã chuyển khoản', 'I Have Transferred') }}
-                </button>
-            </form>
-            {% endif %}
-
-            <p style="margin:14px 0 0;font-size:0.8rem;color:#64748B;line-height:1.5;">
+            <p style="margin:14px 0 0;font-size:0.81rem;color:#64748B;line-height:1.55;">
                 <i class="fa fa-shield"></i>
-                {{ t('Giữ đúng nội dung chuyển khoản', 'Keep the exact transfer memo') }} <strong>{{ order.payment_code }}</strong>
-                {{ t('để hệ thống tự động kích hoạt ngay. Hỗ trợ Zalo:', 'for instant automatic activation. Support Zalo:') }}
+                {{ t('Giữ nguyên nội dung', 'Keep the exact memo') }} <strong>{{ order.payment_code }}</strong>
+                {{ t('để SePay tự động nhận diện và mở khóa ngay. Cần hỗ trợ nhắn Zalo:', 'for instant SePay activation. Support Zalo:') }}
                 <strong>{{ payment_setting.support_zalo }}</strong>.
             </p>
+
+            {% if order.status not in ('PAID', 'OVERPAID') %}
+            <details class="checkout-manual-details">
+                <summary>
+                    <i class="fa fa-angle-right"></i>
+                    <span>{{ t('Đã chuyển khoản hơn 2 phút chưa thấy cập nhật? Gửi ghi chú xác nhận thủ công', 'Transferred over 2 minutes ago? Send a manual note') }}</span>
+                </summary>
+                <form id="confirm-transfer-form" style="margin-top:10px;">
+                    {% csrf_token %}
+                    <input type="text" id="proof_note" name="proof_note"
+                           value="{{ order.proof_note }}"
+                           placeholder="{{ t('VD: Đã CK từ VCB lúc 12:30, tên Nguyễn A', 'e.g. Sent from VCB at 12:30') }}"
+                           style="width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:0.86rem;margin-bottom:8px;">
+                    <button type="submit" class="plan-cta-btn plan-cta-pro" style="padding:10px 14px;font-size:0.86rem;">
+                        <i class="fa fa-check"></i> {{ t('Gửi thông báo đã chuyển khoản', 'Send Transfer Note') }}
+                    </button>
+                </form>
+            </details>
+            {% endif %}
         </section>
     </div>
 </div>
@@ -217,32 +224,36 @@
             if (successBanner) successBanner.style.display = 'block';
             if (pill) {
                 pill.className = 'checkout-status-pill status-paid';
-                pill.innerHTML = '<i class="fa fa-check-circle"></i> Đã thanh toán &amp; Kích hoạt!';
+                pill.innerHTML = '<i class="fa fa-check-circle"></i> Đã nhận ủng hộ &amp; Kích hoạt!';
             }
             if (feedback) feedback.textContent = '';
             return true;
         }
         if (data.status === 'PROOF_SUBMITTED' && pill) {
             pill.className = 'checkout-status-pill status-proof_submitted';
-            pill.innerHTML = '<i class="fa fa-clock-o"></i> Đã báo chuyển khoản — Đang xác nhận';
+            pill.innerHTML = '<i class="fa fa-clock-o"></i> Đang xác nhận giao dịch';
         }
         if (data.status === 'UNDERPAID' && feedback) {
-            feedback.textContent = 'Hệ thống ghi nhận số tiền chưa đủ. Vui lòng liên hệ hỗ trợ.';
+            feedback.textContent = 'Hệ thống ghi nhận số tiền chưa đủ. Vui lòng liên hệ Zalo hỗ trợ.';
         }
         return false;
     }
 
     function pollStatus(manual) {
         if (currentStatus === 'PAID' || currentStatus === 'OVERPAID') return;
-        fetch(statusUrl, { credentials: 'same-origin' })
+        const url = manual ? (statusUrl + '?sync=1') : statusUrl;
+        if (manual && feedback) feedback.textContent = 'Đang đồng bộ giao dịch từ SePay...';
+        fetch(url, { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 const done = updateStatusUI(data);
                 if (manual && !done && feedback && data.status !== 'UNDERPAID') {
-                    feedback.textContent = 'Chưa thấy giao dịch mới. Hệ thống tự động kiểm tra mỗi 5 giây.';
+                    feedback.textContent = 'Chưa thấy giao dịch mới. Hệ thống vẫn tự động kiểm tra mỗi 5 giây.';
                 }
             })
-            .catch(function () {});
+            .catch(function () {
+                if (manual && feedback) feedback.textContent = 'Không thể kiểm tra lúc này, vui lòng thử lại.';
+            });
     }
 
     const checkBtn = document.getElementById('btn-check-payment');
@@ -269,7 +280,7 @@
                     if (data.status) updateStatusUI(data);
                 })
                 .catch(function () {
-                    if (feedback) feedback.textContent = 'Không thể gửi xác nhận, vui lòng thử lại.';
+                    if (feedback) feedback.textContent = 'Không thể gửi ghi chú, vui lòng thử lại.';
                 });
         });
     }

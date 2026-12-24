@@ -388,24 +388,24 @@
     {% if not can_access_advanced_roadmap %}
     <div class="roadmap-advanced-lock-banner" id="roadmap-advanced-lock-banner">
         <div class="ralb-left">
-            <div class="ralb-icon"><i class="fa fa-diamond" aria-hidden="true"></i></div>
+            <div class="ralb-icon" style="background:#FFE4E6;color:#E11D48;"><i class="fa fa-heart" aria-hidden="true"></i></div>
             <div class="ralb-copy">
-                <h3>{{ t('Mở khóa toàn bộ Roadmap Nâng cao — Chỉ 159.000đ/năm hoặc 299.000đ trọn đời', 'Unlock Full Advanced Roadmap — 159,000đ/yr or 299,000đ Lifetime') }}</h3>
+                <h3>{{ t('Chung tay duy trì máy chủ — Mở khóa toàn bộ 12 chặng Roadmap Nâng cao', 'Help Sustain Our Servers — Unlock All 12 Advanced Roadmap Stages') }}</h3>
                 <p>
-                    {{ t('Toàn bộ bài tập Nâng cao vẫn có đầy đủ và miễn phí bên ngoài', 'All Advanced problems are already 100% free inside') }}
-                    <a href="{{ url('problem_list') }}" style="color:#C2410C;font-weight:700;text-decoration:underline;">{{ t('Kho bài tập (/problems/)', 'Problems (/problems/)') }}</a>,
-                    {{ t('nhưng chưa được sắp xếp thành lộ trình tăng dần theo 12 chuyên đề. Roadmap hiện mở đầy đủ phần Cơ bản (🌱) & xem trước 3 bài Nâng cao (🚀) mỗi chương. Nâng cấp Pro/Legend để mở khóa full lộ trình đã tuyển chọn, tăng gấp 3×–7,5× lượt AI Sensei và nhận huy hiệu độc quyền.', 'just not curated into a progressive 12-stage roadmap. Currently showing all Basic stages plus 3 Advanced previews per stage. Upgrade to Pro/Legend to unlock the full curated roadmap, 3×–7.5× AI Sensei quota, and exclusive badges.') }}
+                    {{ t('Toàn bộ bài tập Nâng cao vẫn có đầy đủ và miễn phí bên ngoài', 'All Advanced problems remain 100% free inside') }}
+                    <a href="{{ url('problem_list') }}" style="color:#C2410C;font-weight:700;text-decoration:underline;">{{ t('Kho bài tập (/problems/)', 'Problems (/problems/)') }}</a>
+                    {{ t('(chưa được sắp xếp thành thứ tự lộ trình). Một khoản ủng hộ nhỏ duy trì cụm chấm 61 ngôn ngữ (159.000đ/năm hoặc 299.000đ trọn đời qua SePay QR) sẽ góp phần nuôi dưỡng sân chơi thuật toán cho các bạn trẻ — và mở khóa trọn bộ Roadmap Nâng cao, 3×–7,5× lượt AI Sensei cùng huy hiệu tri ân.', '(just uncurated). A small contribution (159,000đ/yr or 299,000đ lifetime via SePay QR) helps run our 61-language judge servers for young learners — unlocking the curated Advanced Roadmap, 3×–7.5× AI Sensei quota, and thank-you badges.') }}
                 </p>
             </div>
         </div>
         <div class="ralb-actions">
-            <a href="{{ url('arena_upgrade') }}" class="ralb-btn ralb-btn-primary">
-                <i class="fa fa-bolt" aria-hidden="true"></i>
-                <span>{{ t('Mở khóa từ 159k/năm', 'Unlock from 159k/yr') }}</span>
+            <a href="{{ url('arena_support') }}" class="ralb-btn ralb-btn-primary">
+                <i class="fa fa-heart" aria-hidden="true"></i>
+                <span>{{ t('Ủng hộ & Mở Roadmap (từ 159k)', 'Support & Unlock (from 159k)') }}</span>
             </a>
             <a href="{{ url('problem_list') }}" class="ralb-btn ralb-btn-secondary">
                 <i class="fa fa-folder-open-o" aria-hidden="true"></i>
-                <span>{{ t('Xem miễn phí ở Kho bài tập', 'Browse Free Problems') }}</span>
+                <span>{{ t('Làm miễn phí ở Kho bài tập', 'Browse Free Problems') }}</span>
             </a>
         </div>
     </div>

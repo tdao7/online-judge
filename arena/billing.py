@@ -1,4 +1,4 @@
-"""Billing, membership entitlements, exclusive badges, and SePay webhook reconciliation."""
+"""Billing, community-supporter entitlements, exclusive badges, and SePay Webhook + API v2 sync."""
 
 import hashlib
 import hmac
@@ -8,6 +8,7 @@ import secrets
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import OperationalError, ProgrammingError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -142,7 +143,7 @@ def get_user_sensei_daily_limit(user_or_profile):
 
 
 def get_user_badge_info(user_or_profile, lang='vi'):
-    """Return exclusive tier badge metadata for navbar, profile, and leaderboard."""
+    """Return exclusive community-supporter badge metadata for navbar, profile, and leaderboard."""
     user = _resolve_user(user_or_profile)
     if not user or not getattr(user, 'is_authenticated', False):
         return None
@@ -153,8 +154,8 @@ def get_user_badge_info(user_or_profile, lang='vi'):
         if tier == 'legend' or membership.is_lifetime:
             return {
                 'tier': 'legend',
-                'label': membership.plan.badge_label or 'LEGEND',
-                'title': 'Arena Legend — Lifetime Member' if is_en else 'Arena Legend — Thành viên Trọn đời',
+                'label': membership.plan.badge_label or 'PATRON',
+                'title': 'VCoderLog Arena Patron (Lifetime)' if is_en else 'Nhà bảo trợ VCoderLog Arena (Trọn đời)',
                 'icon': membership.plan.badge_icon or 'fa-trophy',
                 'css_class': 'arena-tier-legend',
                 'avatar_ring': 'arena-avatar-ring-legend',
@@ -163,9 +164,9 @@ def get_user_badge_info(user_or_profile, lang='vi'):
             }
         return {
             'tier': 'pro',
-            'label': membership.plan.badge_label or 'PRO',
-            'title': 'Arena Pro Member' if is_en else 'Thành viên Arena Pro',
-            'icon': membership.plan.badge_icon or 'fa-diamond',
+            'label': membership.plan.badge_label or 'SUPPORTER',
+            'title': 'VCoderLog Arena Supporter' if is_en else 'Người đồng hành VCoderLog Arena',
+            'icon': membership.plan.badge_icon or 'fa-heart',
             'css_class': 'arena-tier-pro',
             'avatar_ring': 'arena-avatar-ring-pro',
             'is_lifetime': False,
@@ -215,7 +216,6 @@ def create_payment_order(user, plan):
     setting = get_payment_setting()
     now = timezone.now()
 
-    # Reuse recent unexpired PENDING order with same amount & account to prevent spam
     recent_cutoff = now - timedelta(minutes=10)
     existing = (
         PaymentOrder.objects.filter(
@@ -316,7 +316,6 @@ def activate_membership_for_order(order, verified_by=None, note='', provider_tx_
         else:
             existing_active = active_qs.order_by('-is_lifetime', '-expires_at').first()
             if existing_active and existing_active.is_lifetime:
-                # Never downgrade a lifetime member
                 membership = existing_active
             elif existing_active and existing_active.expires_at and existing_active.expires_at > now:
                 base_end = existing_active.expires_at
@@ -342,7 +341,7 @@ def activate_membership_for_order(order, verified_by=None, note='', provider_tx_
             'payment_code': locked.payment_code,
             'plan': plan.code,
             'is_lifetime': membership.is_lifetime,
-            'verified_by': getattr(verified_by, 'username', 'sepay_webhook') if verified_by else 'sepay_webhook',
+            'verified_by': getattr(verified_by, 'username', 'sepay') if verified_by else 'sepay',
         })
         return membership
 
@@ -435,6 +434,97 @@ def _save_webhook_log(http_status, auth_mode, sig_valid, remote_ip, provider_tx_
         pass
 
 
+def _reconcile_incoming_tx(
+    setting,
+    provider_tx_id,
+    gateway,
+    account_number,
+    amount_vnd,
+    tx_date,
+    reference_code,
+    content,
+    explicit_code='',
+    raw_json='',
+    source='SEPAY_WEBHOOK',
+):
+    """Shared deduplication & order matching engine for both SePay Webhook and API v2 Sync."""
+    try:
+        amount_vnd = int(amount_vnd or 0)
+    except (ValueError, TypeError):
+        amount_vnd = 0
+    if amount_vnd <= 0:
+        return 'INVALID_AMOUNT', ''
+
+    fp = compute_dedup_fingerprint('SEPAY', account_number, 'in', amount_vnd, tx_date, reference_code, content)
+    if PaymentTransaction.objects.filter(dedup_fingerprint=fp).exists():
+        return 'DUPLICATE_IGNORED', ''
+
+    prefix = re.sub(r'[^A-Za-z0-9]', '', (setting.payment_code_prefix or 'VCAR')).upper() or 'VCAR'
+    combined_text = f'{explicit_code} {content} {reference_code}'.upper()
+    match = re.search(rf'({re.escape(prefix)}[A-Z0-9]{{6,12}})', combined_text)
+    matched_code = match.group(1) if match else ''
+
+    now = timezone.now()
+    with transaction.atomic():
+        order = None
+        if matched_code:
+            order = (
+                PaymentOrder.objects.select_for_update()
+                .select_related('plan', 'user')
+                .filter(payment_code=matched_code)
+                .first()
+            )
+
+        tx = PaymentTransaction.objects.create(
+            provider='SEPAY',
+            provider_tx_id=str(provider_tx_id or '')[:128],
+            dedup_fingerprint=fp,
+            order=order,
+            gateway=(gateway or '')[:64],
+            account_number=(account_number or '')[:48],
+            transfer_type='in',
+            amount_vnd=amount_vnd,
+            reference_code=(reference_code or '')[:128],
+            content=(content or '')[:2000],
+            transaction_date=(tx_date or '')[:64],
+            raw_payload_json=(raw_json or '')[:4000],
+            reconciled_at=now if order else None,
+        )
+
+        if source == 'SEPAY_WEBHOOK':
+            setting.last_webhook_at = now
+            setting.save(update_fields=['last_webhook_at'])
+
+        if order is None:
+            return 'UNMATCHED', matched_code
+        if order.status in ('PAID', 'OVERPAID'):
+            return 'ORDER_ALREADY_PAID', matched_code
+
+        order.received_amount_vnd = int(order.received_amount_vnd or 0) + amount_vnd
+        if provider_tx_id:
+            order.provider_tx_id = str(provider_tx_id)[:128]
+        order.save(update_fields=['received_amount_vnd', 'provider_tx_id', 'updated_at'])
+
+        if order.received_amount_vnd >= order.expected_amount_vnd:
+            if setting.auto_confirm_enabled:
+                activate_membership_for_order(
+                    order,
+                    verified_by=None,
+                    note=f'Auto-reconciled via {source} tx={tx.provider_tx_id or tx.reference_code} (+{format_vnd(amount_vnd)})',
+                    provider_tx_id=str(provider_tx_id or ''),
+                )
+                return 'MATCHED_AND_ACTIVATED', matched_code
+            order.status = 'PROOF_SUBMITTED'
+            order.note = (f'{order.note}\n{source} received {format_vnd(amount_vnd)}, awaiting manual approval'.strip())[:2000]
+            order.save(update_fields=['status', 'note', 'updated_at'])
+            return 'MATCHED_PENDING_APPROVAL', matched_code
+
+        order.status = 'UNDERPAID'
+        order.note = (f'{order.note}\n{source} partial {format_vnd(amount_vnd)} ({format_vnd(order.received_amount_vnd)}/{format_vnd(order.expected_amount_vnd)})'.strip())[:2000]
+        order.save(update_fields=['status', 'note', 'updated_at'])
+        return 'UNDERPAID', matched_code
+
+
 def process_sepay_webhook(request):
     """Process incoming SePay webhook safely with auth verification, dedup, and auto-reconciliation."""
     raw_body = request.body or b''
@@ -467,85 +557,112 @@ def process_sepay_webhook(request):
         _save_webhook_log(200, auth_mode, True, remote_ip, provider_tx_id, 'IGNORED_OUTGOING', '', raw_body)
         return 200, {'success': True, 'status': 'IGNORED_OUTGOING'}
 
-    try:
-        amount_vnd = int(payload.get('transferAmount') or 0)
-    except (ValueError, TypeError):
-        amount_vnd = 0
-    if amount_vnd <= 0:
-        _save_webhook_log(200, auth_mode, True, remote_ip, provider_tx_id, 'INVALID_AMOUNT', f'amount={amount_vnd}', raw_body)
-        return 200, {'success': True, 'status': 'INVALID_AMOUNT'}
-
-    account_number = str(payload.get('accountNumber') or '')
-    gateway = str(payload.get('gateway') or '')
-    tx_date = str(payload.get('transactionDate') or '')
-    reference_code = str(payload.get('referenceCode') or '')
-    content = str(payload.get('content') or payload.get('description') or '')
-    explicit_code = str(payload.get('code') or '')
-
-    fp = compute_dedup_fingerprint('SEPAY', account_number, transfer_type, amount_vnd, tx_date, reference_code, content)
-    if PaymentTransaction.objects.filter(dedup_fingerprint=fp).exists():
-        _save_webhook_log(200, auth_mode, True, remote_ip, provider_tx_id, 'DUPLICATE_IGNORED', '', raw_body)
-        return 200, {'success': True, 'status': 'DUPLICATE_IGNORED'}
-
-    prefix = re.sub(r'[^A-Za-z0-9]', '', (setting.payment_code_prefix or 'VCAR')).upper() or 'VCAR'
-    combined_text = f'{explicit_code} {content} {reference_code}'.upper()
-    match = re.search(rf'({re.escape(prefix)}[A-Z0-9]{{6,12}})', combined_text)
-    matched_code = match.group(1) if match else ''
-
-    now = timezone.now()
-    with transaction.atomic():
-        order = None
-        if matched_code:
-            order = PaymentOrder.objects.select_for_update().select_related('plan', 'user').filter(payment_code=matched_code).first()
-
-        tx = PaymentTransaction.objects.create(
-            provider='SEPAY',
-            provider_tx_id=provider_tx_id,
-            dedup_fingerprint=fp,
-            order=order,
-            gateway=gateway[:64],
-            account_number=account_number[:48],
-            transfer_type='in',
-            amount_vnd=amount_vnd,
-            reference_code=reference_code[:128],
-            content=content[:2000],
-            transaction_date=tx_date[:64],
-            raw_payload_json=raw_body.decode('utf-8', errors='replace')[:4000],
-            reconciled_at=now if order else None,
-        )
-
-        setting.last_webhook_at = now
-        setting.save(update_fields=['last_webhook_at'])
-
-        if order is None:
-            proc_status = 'UNMATCHED'
-        elif order.status in ('PAID', 'OVERPAID'):
-            proc_status = 'ORDER_ALREADY_PAID'
-        else:
-            order.received_amount_vnd = int(order.received_amount_vnd or 0) + amount_vnd
-            if provider_tx_id:
-                order.provider_tx_id = provider_tx_id[:128]
-            order.save(update_fields=['received_amount_vnd', 'provider_tx_id', 'updated_at'])
-
-            if order.received_amount_vnd >= order.expected_amount_vnd:
-                if setting.auto_confirm_enabled:
-                    activate_membership_for_order(
-                        order,
-                        verified_by=None,
-                        note=f'Auto-reconciled via SePay tx={tx.provider_tx_id or tx.reference_code} (+{format_vnd(amount_vnd)})',
-                        provider_tx_id=provider_tx_id,
-                    )
-                    proc_status = 'MATCHED_AND_ACTIVATED'
-                else:
-                    order.status = 'PROOF_SUBMITTED'
-                    order.note = (f'{order.note}\nSePay received {format_vnd(amount_vnd)}, awaiting manual approval'.strip())[:2000]
-                    order.save(update_fields=['status', 'note', 'updated_at'])
-                    proc_status = 'MATCHED_PENDING_APPROVAL'
-            else:
-                order.status = 'UNDERPAID'
-                order.note = (f'{order.note}\nSePay partial {format_vnd(amount_vnd)} ({format_vnd(order.received_amount_vnd)}/{format_vnd(order.expected_amount_vnd)})'.strip())[:2000]
-                order.save(update_fields=['status', 'note', 'updated_at'])
-                proc_status = 'UNDERPAID'
-
+    proc_status, matched_code = _reconcile_incoming_tx(
+        setting=setting,
+        provider_tx_id=provider_tx_id,
+        gateway=str(payload.get('gateway') or ''),
+        account_number=str(payload.get('accountNumber') or ''),
+        amount_vnd=payload.get('transferAmount') or 0,
+        tx_date=str(payload.get('transactionDate') or ''),
+        reference_code=str(payload.get('referenceCode') or ''),
+        content=str(payload.get('content') or payload.get('description') or ''),
+        explicit_code=str(payload.get('code') or ''),
+        raw_json=raw_body.decode('utf-8', errors='replace'),
+        source='SEPAY_WEBHOOK',
+    )
     _save_webhook_log(200, auth_mode, True, remote_ip, provider_tx_id, proc_status, '', raw_body)
     return 200, {'success': True, 'status': proc_status, 'payment_code': matched_code}
+
+
+def sepay_test_connection(setting):
+    """Test SePay API v2 connectivity via /v2/bank-accounts (mirrors mysteries' SePayProvider)."""
+    import requests
+
+    token = (setting.api_token or '').strip()
+    if not token:
+        return False, 'Chưa nhập API Token SePay.', []
+    base = (setting.api_base_url or 'https://userapi.sepay.vn').rstrip('/')
+    headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/json'}
+    try:
+        resp = requests.get(f'{base}/v2/bank-accounts?per_page=100', headers=headers, timeout=10)
+        if resp.status_code == 401:
+            return False, 'SePay từ chối API Token (HTTP 401).', []
+        if resp.status_code == 404:
+            resp = requests.get(f'{base}/userapi/bankaccounts/list', headers=headers, timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
+        accounts = data.get('data') or data.get('bankaccounts') or []
+        return True, f'Kết nối SePay thành công! Tìm thấy {len(accounts)} tài khoản ngân hàng.', accounts
+    except Exception as exc:
+        return False, f'Lỗi kết nối SePay API: {str(exc)[:200]}', []
+
+
+def sync_sepay_transactions(setting, limit=50):
+    """Actively pull recent incoming SePay API v2 transactions and reconcile via shared engine."""
+    import requests
+
+    token = (setting.api_token or '').strip()
+    if not token:
+        return {'ok': False, 'synced': 0, 'matched': 0, 'error': 'Chưa nhập API Token SePay.'}
+    base = (setting.api_base_url or 'https://userapi.sepay.vn').rstrip('/')
+    safe_limit = max(1, min(100, int(limit or 50)))
+    headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/json'}
+    try:
+        resp = requests.get(f'{base}/v2/transactions?per_page={safe_limit}', headers=headers, timeout=12)
+        if resp.status_code == 404:
+            resp = requests.get(f'{base}/userapi/transactions/list?limit={safe_limit}', headers=headers, timeout=12)
+        resp.raise_for_status()
+        data = resp.json()
+        items = data.get('data') or data.get('transactions') or []
+    except Exception as exc:
+        return {'ok': False, 'synced': 0, 'matched': 0, 'error': str(exc)[:200]}
+
+    synced = 0
+    matched = 0
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        # Handle both SePay v2 (amount_in / transaction_content) and webhook-style fields
+        t_type = str(item.get('transferType') or '').lower()
+        amt_raw = item.get('amount_in')
+        if amt_raw is None:
+            if t_type == 'out':
+                continue
+            amt_raw = item.get('transferAmount') or 0
+        try:
+            amount_vnd = int(round(float(amt_raw)))
+        except (ValueError, TypeError):
+            amount_vnd = 0
+        if amount_vnd <= 0:
+            continue
+
+        proc_status, _ = _reconcile_incoming_tx(
+            setting=setting,
+            provider_tx_id=str(item.get('id') or ''),
+            gateway=str(item.get('bank_brand_name') or item.get('gateway') or ''),
+            account_number=str(item.get('account_number') or item.get('accountNumber') or ''),
+            amount_vnd=amount_vnd,
+            tx_date=str(item.get('transaction_date') or item.get('transactionDate') or ''),
+            reference_code=str(item.get('reference_number') or item.get('referenceCode') or ''),
+            content=str(item.get('transaction_content') or item.get('content') or item.get('description') or ''),
+            explicit_code=str(item.get('code') or ''),
+            raw_json=json.dumps(item, ensure_ascii=False),
+            source='SEPAY_SYNC',
+        )
+        synced += 1
+        if proc_status in ('MATCHED_AND_ACTIVATED', 'MATCHED_PENDING_APPROVAL', 'UNDERPAID'):
+            matched += 1
+    return {'ok': True, 'synced': synced, 'matched': matched, 'error': ''}
+
+
+def maybe_sync_sepay_for_order(order):
+    """Rate-limited SePay API v2 sync (15s global cooldown) when user checks payment status."""
+    if not order or order.status not in ('PENDING', 'PROOF_SUBMITTED', 'UNDERPAID'):
+        return None
+    setting = get_payment_setting()
+    if not (setting.sepay_enabled and (setting.api_token or '').strip()):
+        return None
+    cache_key = 'arena_sepay_sync_cooldown'
+    if not cache.add(cache_key, '1', timeout=15):
+        return None
+    return sync_sepay_transactions(setting, limit=30)

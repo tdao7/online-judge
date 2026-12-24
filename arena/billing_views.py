@@ -18,6 +18,7 @@ from arena.billing import (
     get_user_active_membership,
     get_user_badge_info,
     get_user_sensei_daily_limit,
+    maybe_sync_sepay_for_order,
     process_sepay_webhook,
 )
 from arena.models import MembershipPlan, PaymentOrder
@@ -43,7 +44,7 @@ def upgrade_pricing_view(request):
         'user_badge': user_badge,
         'sensei_limit': sensei_limit,
         'nav_tab': 'roadmap',
-        'title': 'Nâng cấp Arena Pro & Legend' if not lang.startswith('en') else 'Upgrade to Arena Pro & Legend',
+        'title': 'Ủng hộ & Đồng hành cùng VCoderLog Arena' if not lang.startswith('en') else 'Support VCoderLog Arena',
     })
 
 
@@ -67,7 +68,7 @@ def billing_history_view(request):
         'sensei_limit': sensei_limit,
         'orders': orders,
         'plans': get_active_plans(lang=lang),
-        'title': 'Gói thành viên & Hóa đơn' if not lang.startswith('en') else 'Membership & Billing',
+        'title': 'Đóng góp & Quyền lợi đồng hành' if not lang.startswith('en') else 'Contributions & Supporter Perks',
     })
 
 
@@ -140,7 +141,7 @@ def checkout_detail_view(request, payment_code):
         'seconds_left': seconds_left,
         'bank_configured': bool(order.account_number and order.qr_payload),
         'nav_tab': 'roadmap',
-        'title': f'Thanh toán {order.payment_code}' if not lang.startswith('en') else f'Checkout {order.payment_code}',
+        'title': f'Ủng hộ qua VietQR • {order.payment_code}' if not lang.startswith('en') else f'Support via VietQR • {order.payment_code}',
     })
 
 
@@ -168,6 +169,9 @@ def vietqr_image_view(request, payment_code):
 @require_GET
 def order_status_api(request, payment_code):
     order = _get_accessible_order(request, payment_code)
+    if request.GET.get('sync') in ('1', 'true') and order.status in ('PENDING', 'PROOF_SUBMITTED', 'UNDERPAID'):
+        maybe_sync_sepay_for_order(order)
+        order.refresh_from_db()
     if order.status == 'PENDING' and order.expires_at and order.expires_at <= timezone.now():
         order.status = 'EXPIRED'
         order.save(update_fields=['status', 'updated_at'])

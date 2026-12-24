@@ -6,18 +6,18 @@
 <div class="billing-page">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
         <div>
-            <h1 style="margin:0 0 4px;font-size:1.6rem;font-weight:800;">{{ t('Gói thành viên & Hóa đơn', 'Membership & Billing') }}</h1>
-            <p style="margin:0;color:#64748B;font-size:0.9rem;">{{ t('Theo dõi quyền lợi Roadmap, hạn mức AI Sensei và lịch sử đơn hàng VietQR.', 'Track your Roadmap perks, AI Sensei quota, and VietQR order history.') }}</p>
+            <h1 style="margin:0 0 4px;font-size:1.6rem;font-weight:800;">{{ t('Đóng góp & Quyền lợi đồng hành', 'Contributions & Supporter Perks') }}</h1>
+            <p style="margin:0;color:#64748B;font-size:0.9rem;">{{ t('Cảm ơn bạn đã chung tay duy trì máy chủ VCoderLog Arena cho cộng đồng.', 'Thank you for helping sustain VCoderLog Arena for the community.') }}</p>
         </div>
-        <a href="{{ url('arena_upgrade') }}" class="plan-cta-btn plan-cta-pro" style="width:auto;padding:10px 18px;">
-            <i class="fa fa-diamond"></i> {{ t('Xem các gói nâng cấp', 'View Upgrade Plans') }}
+        <a href="{{ url('arena_support') }}" class="plan-cta-btn plan-cta-pro" style="width:auto;padding:10px 18px;">
+            <i class="fa fa-heart"></i> {{ t('Ủng hộ & Đồng hành', 'Support Arena') }}
         </a>
     </div>
 
     <div class="checkout-card" style="margin-bottom:24px;">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
             <div>
-                <div style="font-size:0.8rem;font-weight:700;color:#64748B;text-transform:uppercase;margin-bottom:6px;">{{ t('Trạng thái hiện tại', 'Current Tier') }}</div>
+                <div style="font-size:0.8rem;font-weight:700;color:#64748B;text-transform:uppercase;margin-bottom:6px;">{{ t('Danh hiệu hiện tại', 'Current Status') }}</div>
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     {% if user_badge %}
                         <span class="arena-tier-badge {{ user_badge.css_class }}"><i class="fa {{ user_badge.icon }}"></i> {{ user_badge.label }}</span>
@@ -30,12 +30,12 @@
                             {% if active_membership.is_lifetime %}
                                 ({{ t('Trọn đời', 'Lifetime') }})
                             {% else %}
-                                — {{ t('Hạn đến', 'Expires') }} {{ active_membership.expires_at|date('d/m/Y') }}
+                                — {{ t('Đồng hành đến', 'Active until') }} {{ active_membership.expires_at|date('d/m/Y') }}
                             {% endif %}
                         {% elif user_badge and user_badge.tier == 'student' %}
                             {{ t('Học viên VCoderLog', 'VCoderLog Student') }}
                         {% else %}
-                            {{ t('Tài khoản Miễn phí', 'Free Account') }}
+                            {{ t('Thành viên cộng đồng (Miễn phí)', 'Community Member (Free)') }}
                         {% endif %}
                     </strong>
                 </div>
@@ -46,17 +46,17 @@
         </div>
     </div>
 
-    <h3 style="margin:0 0 12px;font-size:1.05rem;font-weight:800;">{{ t('Lịch sử đơn hàng', 'Order History') }}</h3>
+    <h3 style="margin:0 0 12px;font-size:1.05rem;font-weight:800;">{{ t('Lịch sử đóng góp', 'Contribution History') }}</h3>
     {% if orders %}
     <div class="billing-table-wrap">
         <table class="billing-table">
             <thead>
                 <tr>
-                    <th>{{ t('Mã đơn', 'Code') }}</th>
-                    <th>{{ t('Gói', 'Plan') }}</th>
+                    <th>{{ t('Mã', 'Code') }}</th>
+                    <th>{{ t('Hình thức', 'Tier') }}</th>
                     <th>{{ t('Số tiền', 'Amount') }}</th>
                     <th>{{ t('Trạng thái', 'Status') }}</th>
-                    <th>{{ t('Ngày tạo', 'Created') }}</th>
+                    <th>{{ t('Ngày tạo', 'Date') }}</th>
                     <th>{{ t('Thao tác', 'Action') }}</th>
                 </tr>
             </thead>
@@ -72,7 +72,7 @@
                     <td>{{ o.created_at|date('d/m/Y H:i') }}</td>
                     <td>
                         <a href="{{ url('arena_billing_checkout', o.payment_code) }}" style="color:#EA580C;font-weight:700;text-decoration:none;">
-                            {% if o.status in ('PAID', 'OVERPAID') %}{{ t('Xem', 'View') }}{% else %}{{ t('Tiếp tục thanh toán', 'Pay Now') }}{% endif %}
+                            {% if o.status in ('PAID', 'OVERPAID') %}{{ t('Xem', 'View') }}{% else %}{{ t('Mở mã QR', 'Open QR') }}{% endif %}
                         </a>
                     </td>
                 </tr>
@@ -82,7 +82,7 @@
     </div>
     {% else %}
     <div class="checkout-card" style="text-align:center;color:#64748B;">
-        {{ t('Bạn chưa có đơn hàng nào.', 'You have no orders yet.') }}
+        {{ t('Bạn chưa có lần ủng hộ nào.', 'No contributions recorded yet.') }}
     </div>
     {% endif %}
 </div>

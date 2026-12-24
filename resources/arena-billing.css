@@ -523,8 +523,97 @@
     text-transform: uppercase;
 }
 
+.billing-mission-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 auto 24px;
+    max-width: 880px;
+}
+
+.billing-mission-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.billing-mission-chip i {
+    color: #EA580C;
+}
+
+.billing-plans-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    max-width: 860px;
+    margin: 0 auto 18px;
+}
+
+.billing-free-footnote {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 32px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: #475569;
+}
+
+.billing-free-footnote a {
+    color: #C2410C;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.checkout-sepay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.checkout-manual-details {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.checkout-manual-details summary {
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #64748B;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.checkout-manual-details summary:hover {
+    color: #0F172A;
+}
+
+.checkout-manual-details summary::-webkit-details-marker {
+    display: none;
+}
+
 @media (max-width: 920px) {
     .billing-plans-grid,
+    .billing-plans-grid-2,
     .billing-preview-grid,
     .checkout-grid,
     .billing-faq-grid {
