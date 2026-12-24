@@ -41,13 +41,13 @@
     {% compress css %}
         {% if perms.judge.test_site %}
             {% if PREFERRED_STYLE_CSS is not none %}
-                <link rel="stylesheet" href="{{ static(PREFERRED_STYLE_CSS) }}?v=20261224_01">
+                <link rel="stylesheet" href="{{ static(PREFERRED_STYLE_CSS) }}?v=20261224_02">
             {% else %}
-                <link rel="stylesheet" href="{{ static(LIGHT_STYLE_CSS) }}?v=20261224_01">
-                <link rel="stylesheet" href="{{ static(DARK_STYLE_CSS) }}?v=20261224_01" media="(prefers-color-scheme: dark)">
+                <link rel="stylesheet" href="{{ static(LIGHT_STYLE_CSS) }}?v=20261224_02">
+                <link rel="stylesheet" href="{{ static(DARK_STYLE_CSS) }}?v=20261224_02" media="(prefers-color-scheme: dark)">
             {% endif %}
         {% else %}
-            <link rel="stylesheet" href="{{ static(LIGHT_STYLE_CSS) }}?v=20261224_01">
+            <link rel="stylesheet" href="{{ static(LIGHT_STYLE_CSS) }}?v=20261224_02">
         {% endif %}
         {% if INLINE_FONTAWESOME %}
             <link rel="stylesheet" href="{{ static('libs/fontawesome/font-awesome.css') }}">
@@ -70,7 +70,7 @@
         </style>
     {% endif %}
 
-    <link rel="stylesheet" href="{{ static('arena-features.css') ~ '?v=20261224_01' }}">
+    <link rel="stylesheet" href="{{ static('arena-features.css') ~ '?v=20261224_02' }}">
     {% block media %}{% endblock %}
 
     {% if not INLINE_JQUERY %}

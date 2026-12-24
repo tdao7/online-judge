@@ -1215,7 +1215,8 @@ body.is-resizing-split * {
   min-width: 20px;
 }
 .testcase-row .testcase-main-bar .testcase-field-box {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
@@ -1226,8 +1227,13 @@ body.is-resizing-split * {
   text-transform: uppercase;
   color: var(--color-text-muted, #6B7280);
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .testcase-row .testcase-main-bar .testcase-field-box .testcase-field-input {
+  width: 100%;
+  min-width: 0;
   height: 28px;
   padding: 0 0.5rem;
   background-color: var(--color-bg-input, #F3F4F6);
@@ -1244,8 +1250,12 @@ body.is-resizing-split * {
   border-color: var(--color-primary, #F97316);
 }
 .testcase-row .testcase-main-bar .testcase-verdict-slot {
+  flex-shrink: 0;
   min-width: 64px;
   text-align: right;
+}
+.testcase-row .testcase-main-bar .testcase-menu-slot {
+  flex-shrink: 0;
 }
 .testcase-row .testcase-main-bar .testcase-menu-slot button {
   background: transparent;
