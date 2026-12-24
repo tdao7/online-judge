@@ -1202,7 +1202,7 @@ try:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                 )
-                out, err = p.communicate(inp_bytes, timeout=time_limit + 10)
+                out, err = p.communicate(inp_bytes)
                 res = Result(None)
                 ex.populate_result(err, res, p)
                 flag = res.result_flag or 0
