@@ -5954,6 +5954,162 @@ body.sidebar-open {
     overflow: visible !important;
   }
 }
+@media screen and (max-height: 640px) {
+  .app-main-viewport.is-full-bleed, .app-main-viewport:has(.problem-workspace-wrap), .app-main-viewport:has(.contest-workspace-wrap), .app-main-viewport:has(.contest-workspace-wrapper), .app-main-viewport:has(#contest-workspace-wrapper), .app-main-viewport:has(#problem-workspace),
+  #app-main-viewport.is-full-bleed,
+  #app-main-viewport:has(.problem-workspace-wrap),
+  #app-main-viewport:has(.contest-workspace-wrap),
+  #app-main-viewport:has(.contest-workspace-wrapper),
+  #app-main-viewport:has(#contest-workspace-wrapper),
+  #app-main-viewport:has(#problem-workspace) {
+    height: auto !important;
+    min-height: calc(100vh - var(--navbar-height, 56px)) !important;
+    overflow-y: visible !important;
+    overflow-x: clip !important;
+  }
+  .app-main-viewport.is-full-bleed .page-container,
+  .app-main-viewport.is-full-bleed #page-container,
+  .app-main-viewport.is-full-bleed div#page-container,
+  .app-main-viewport.is-full-bleed .app-content-area,
+  .app-main-viewport.is-full-bleed #content,
+  .app-main-viewport.is-full-bleed div#content,
+  .app-main-viewport.is-full-bleed main#content,
+  .app-main-viewport.is-full-bleed .content-body-wrapper,
+  .app-main-viewport.is-full-bleed #content-body,
+  .app-main-viewport.is-full-bleed div#content-body, .app-main-viewport:has(.problem-workspace-wrap) .page-container,
+  .app-main-viewport:has(.problem-workspace-wrap) #page-container,
+  .app-main-viewport:has(.problem-workspace-wrap) div#page-container,
+  .app-main-viewport:has(.problem-workspace-wrap) .app-content-area,
+  .app-main-viewport:has(.problem-workspace-wrap) #content,
+  .app-main-viewport:has(.problem-workspace-wrap) div#content,
+  .app-main-viewport:has(.problem-workspace-wrap) main#content,
+  .app-main-viewport:has(.problem-workspace-wrap) .content-body-wrapper,
+  .app-main-viewport:has(.problem-workspace-wrap) #content-body,
+  .app-main-viewport:has(.problem-workspace-wrap) div#content-body, .app-main-viewport:has(.contest-workspace-wrap) .page-container,
+  .app-main-viewport:has(.contest-workspace-wrap) #page-container,
+  .app-main-viewport:has(.contest-workspace-wrap) div#page-container,
+  .app-main-viewport:has(.contest-workspace-wrap) .app-content-area,
+  .app-main-viewport:has(.contest-workspace-wrap) #content,
+  .app-main-viewport:has(.contest-workspace-wrap) div#content,
+  .app-main-viewport:has(.contest-workspace-wrap) main#content,
+  .app-main-viewport:has(.contest-workspace-wrap) .content-body-wrapper,
+  .app-main-viewport:has(.contest-workspace-wrap) #content-body,
+  .app-main-viewport:has(.contest-workspace-wrap) div#content-body, .app-main-viewport:has(.contest-workspace-wrapper) .page-container,
+  .app-main-viewport:has(.contest-workspace-wrapper) #page-container,
+  .app-main-viewport:has(.contest-workspace-wrapper) div#page-container,
+  .app-main-viewport:has(.contest-workspace-wrapper) .app-content-area,
+  .app-main-viewport:has(.contest-workspace-wrapper) #content,
+  .app-main-viewport:has(.contest-workspace-wrapper) div#content,
+  .app-main-viewport:has(.contest-workspace-wrapper) main#content,
+  .app-main-viewport:has(.contest-workspace-wrapper) .content-body-wrapper,
+  .app-main-viewport:has(.contest-workspace-wrapper) #content-body,
+  .app-main-viewport:has(.contest-workspace-wrapper) div#content-body, .app-main-viewport:has(#contest-workspace-wrapper) .page-container,
+  .app-main-viewport:has(#contest-workspace-wrapper) #page-container,
+  .app-main-viewport:has(#contest-workspace-wrapper) div#page-container,
+  .app-main-viewport:has(#contest-workspace-wrapper) .app-content-area,
+  .app-main-viewport:has(#contest-workspace-wrapper) #content,
+  .app-main-viewport:has(#contest-workspace-wrapper) div#content,
+  .app-main-viewport:has(#contest-workspace-wrapper) main#content,
+  .app-main-viewport:has(#contest-workspace-wrapper) .content-body-wrapper,
+  .app-main-viewport:has(#contest-workspace-wrapper) #content-body,
+  .app-main-viewport:has(#contest-workspace-wrapper) div#content-body, .app-main-viewport:has(#problem-workspace) .page-container,
+  .app-main-viewport:has(#problem-workspace) #page-container,
+  .app-main-viewport:has(#problem-workspace) div#page-container,
+  .app-main-viewport:has(#problem-workspace) .app-content-area,
+  .app-main-viewport:has(#problem-workspace) #content,
+  .app-main-viewport:has(#problem-workspace) div#content,
+  .app-main-viewport:has(#problem-workspace) main#content,
+  .app-main-viewport:has(#problem-workspace) .content-body-wrapper,
+  .app-main-viewport:has(#problem-workspace) #content-body,
+  .app-main-viewport:has(#problem-workspace) div#content-body,
+  #app-main-viewport.is-full-bleed .page-container,
+  #app-main-viewport.is-full-bleed #page-container,
+  #app-main-viewport.is-full-bleed div#page-container,
+  #app-main-viewport.is-full-bleed .app-content-area,
+  #app-main-viewport.is-full-bleed #content,
+  #app-main-viewport.is-full-bleed div#content,
+  #app-main-viewport.is-full-bleed main#content,
+  #app-main-viewport.is-full-bleed .content-body-wrapper,
+  #app-main-viewport.is-full-bleed #content-body,
+  #app-main-viewport.is-full-bleed div#content-body,
+  #app-main-viewport:has(.problem-workspace-wrap) .page-container,
+  #app-main-viewport:has(.problem-workspace-wrap) #page-container,
+  #app-main-viewport:has(.problem-workspace-wrap) div#page-container,
+  #app-main-viewport:has(.problem-workspace-wrap) .app-content-area,
+  #app-main-viewport:has(.problem-workspace-wrap) #content,
+  #app-main-viewport:has(.problem-workspace-wrap) div#content,
+  #app-main-viewport:has(.problem-workspace-wrap) main#content,
+  #app-main-viewport:has(.problem-workspace-wrap) .content-body-wrapper,
+  #app-main-viewport:has(.problem-workspace-wrap) #content-body,
+  #app-main-viewport:has(.problem-workspace-wrap) div#content-body,
+  #app-main-viewport:has(.contest-workspace-wrap) .page-container,
+  #app-main-viewport:has(.contest-workspace-wrap) #page-container,
+  #app-main-viewport:has(.contest-workspace-wrap) div#page-container,
+  #app-main-viewport:has(.contest-workspace-wrap) .app-content-area,
+  #app-main-viewport:has(.contest-workspace-wrap) #content,
+  #app-main-viewport:has(.contest-workspace-wrap) div#content,
+  #app-main-viewport:has(.contest-workspace-wrap) main#content,
+  #app-main-viewport:has(.contest-workspace-wrap) .content-body-wrapper,
+  #app-main-viewport:has(.contest-workspace-wrap) #content-body,
+  #app-main-viewport:has(.contest-workspace-wrap) div#content-body,
+  #app-main-viewport:has(.contest-workspace-wrapper) .page-container,
+  #app-main-viewport:has(.contest-workspace-wrapper) #page-container,
+  #app-main-viewport:has(.contest-workspace-wrapper) div#page-container,
+  #app-main-viewport:has(.contest-workspace-wrapper) .app-content-area,
+  #app-main-viewport:has(.contest-workspace-wrapper) #content,
+  #app-main-viewport:has(.contest-workspace-wrapper) div#content,
+  #app-main-viewport:has(.contest-workspace-wrapper) main#content,
+  #app-main-viewport:has(.contest-workspace-wrapper) .content-body-wrapper,
+  #app-main-viewport:has(.contest-workspace-wrapper) #content-body,
+  #app-main-viewport:has(.contest-workspace-wrapper) div#content-body,
+  #app-main-viewport:has(#contest-workspace-wrapper) .page-container,
+  #app-main-viewport:has(#contest-workspace-wrapper) #page-container,
+  #app-main-viewport:has(#contest-workspace-wrapper) div#page-container,
+  #app-main-viewport:has(#contest-workspace-wrapper) .app-content-area,
+  #app-main-viewport:has(#contest-workspace-wrapper) #content,
+  #app-main-viewport:has(#contest-workspace-wrapper) div#content,
+  #app-main-viewport:has(#contest-workspace-wrapper) main#content,
+  #app-main-viewport:has(#contest-workspace-wrapper) .content-body-wrapper,
+  #app-main-viewport:has(#contest-workspace-wrapper) #content-body,
+  #app-main-viewport:has(#contest-workspace-wrapper) div#content-body,
+  #app-main-viewport:has(#problem-workspace) .page-container,
+  #app-main-viewport:has(#problem-workspace) #page-container,
+  #app-main-viewport:has(#problem-workspace) div#page-container,
+  #app-main-viewport:has(#problem-workspace) .app-content-area,
+  #app-main-viewport:has(#problem-workspace) #content,
+  #app-main-viewport:has(#problem-workspace) div#content,
+  #app-main-viewport:has(#problem-workspace) main#content,
+  #app-main-viewport:has(#problem-workspace) .content-body-wrapper,
+  #app-main-viewport:has(#problem-workspace) #content-body,
+  #app-main-viewport:has(#problem-workspace) div#content-body {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app-main-viewport.is-full-bleed .problem-workspace-wrap,
+  .app-main-viewport.is-full-bleed .contest-workspace-wrapper, .app-main-viewport:has(.problem-workspace-wrap) .problem-workspace-wrap,
+  .app-main-viewport:has(.problem-workspace-wrap) .contest-workspace-wrapper, .app-main-viewport:has(.contest-workspace-wrap) .problem-workspace-wrap,
+  .app-main-viewport:has(.contest-workspace-wrap) .contest-workspace-wrapper, .app-main-viewport:has(.contest-workspace-wrapper) .problem-workspace-wrap,
+  .app-main-viewport:has(.contest-workspace-wrapper) .contest-workspace-wrapper, .app-main-viewport:has(#contest-workspace-wrapper) .problem-workspace-wrap,
+  .app-main-viewport:has(#contest-workspace-wrapper) .contest-workspace-wrapper, .app-main-viewport:has(#problem-workspace) .problem-workspace-wrap,
+  .app-main-viewport:has(#problem-workspace) .contest-workspace-wrapper,
+  #app-main-viewport.is-full-bleed .problem-workspace-wrap,
+  #app-main-viewport.is-full-bleed .contest-workspace-wrapper,
+  #app-main-viewport:has(.problem-workspace-wrap) .problem-workspace-wrap,
+  #app-main-viewport:has(.problem-workspace-wrap) .contest-workspace-wrapper,
+  #app-main-viewport:has(.contest-workspace-wrap) .problem-workspace-wrap,
+  #app-main-viewport:has(.contest-workspace-wrap) .contest-workspace-wrapper,
+  #app-main-viewport:has(.contest-workspace-wrapper) .problem-workspace-wrap,
+  #app-main-viewport:has(.contest-workspace-wrapper) .contest-workspace-wrapper,
+  #app-main-viewport:has(#contest-workspace-wrapper) .problem-workspace-wrap,
+  #app-main-viewport:has(#contest-workspace-wrapper) .contest-workspace-wrapper,
+  #app-main-viewport:has(#problem-workspace) .problem-workspace-wrap,
+  #app-main-viewport:has(#problem-workspace) .contest-workspace-wrapper {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
 @media screen and (max-width: 767.98px) {
   .app-navbar {
     height: var(--navbar-mobile-height, 54px);
@@ -8261,6 +8417,36 @@ body.is-resizing-split * {
     padding: 6px 10px;
     font-size: 13px;
     min-height: 38px;
+  }
+}
+@media (max-height: 640px) {
+  .problem-workspace-wrap {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .workspace-split-container {
+    height: auto;
+    min-height: 560px;
+    overflow: visible;
+  }
+  .statement-pane {
+    height: 560px;
+    max-height: 560px;
+  }
+  .editor-pane {
+    height: auto;
+    min-height: 560px;
+    overflow: visible;
+  }
+  .ace-editor-card {
+    flex: 0 0 auto;
+    height: 320px;
+    min-height: 260px;
+  }
+  .testcase-console {
+    flex: 0 0 auto;
+    max-height: 300px;
   }
 }
 .submissions-catalog-wrapper {

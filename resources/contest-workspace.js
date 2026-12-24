@@ -36,6 +36,14 @@
     function activateConsoleTab(tabName) {
         const drawer = document.getElementById('editor-console-drawer');
         if (!drawer) return;
+        if (drawer.classList.contains('is-collapsed')) {
+            drawer.classList.remove('is-collapsed');
+            const toggleBtn = document.getElementById('btn-contest-console-toggle');
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+            if (editor && typeof editor.resize === 'function') {
+                setTimeout(function () { editor.resize(); }, 0);
+            }
+        }
         drawer.querySelectorAll('.console-tab-item').forEach(function (b) {
             b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
         });
@@ -187,6 +195,15 @@ public class Main {
                 editor.resize();
             }
         });
+
+        if (typeof ResizeObserver !== 'undefined' && editorContainer.parentElement) {
+            const ro = new ResizeObserver(function () {
+                if (editor && typeof editor.resize === 'function') {
+                    editor.resize();
+                }
+            });
+            ro.observe(editorContainer.parentElement);
+        }
 
         async function doRunCode() {
             if (!editor || !runBtn) return;
@@ -409,6 +426,17 @@ public class Main {
                 activateConsoleTab(this.getAttribute('data-tab'));
             });
         });
+
+        const toggleBtn = document.getElementById('btn-contest-console-toggle');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function () {
+                const collapsed = drawer.classList.toggle('is-collapsed');
+                toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                if (editor && typeof editor.resize === 'function') {
+                    setTimeout(function () { editor.resize(); }, 0);
+                }
+            });
+        }
     }
 
     /**

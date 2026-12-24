@@ -4,7 +4,7 @@
 
 {% block media %}
     {{ super() }}
-    <link rel="stylesheet" href="{{ static('contest-workspace.css') }}?v=20261224_01">
+    <link rel="stylesheet" href="{{ static('contest-workspace.css') }}?v=20261224_03">
     {% if enable_comments %}
         {% include "comments/media-css.html" %}
     {% endif %}
@@ -18,7 +18,7 @@
     {% if not enable_comments %}
         <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
     {% endif %}
-    <script src="{{ static('contest-workspace.js') }}?v=20261224_01"></script>
+    <script src="{{ static('contest-workspace.js') }}?v=20261224_03"></script>
 {% endblock %}
 
 {% block title_row %}{# Overridden for unified modern contest workspace header #}{% endblock %}
@@ -320,6 +320,9 @@
                                     {{ t('Test tuỳ chỉnh', 'Custom test') }}
                                 {% endif %}
                             </span>
+                            <button type="button" class="btn-console-toggle" id="btn-contest-console-toggle" aria-expanded="true" title="{{ t('Thu gọn / Mở rộng console', 'Collapse / Expand console') }}">
+                                <i class="fa fa-chevron-down" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
 

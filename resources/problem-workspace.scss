@@ -1538,3 +1538,40 @@ body.is-resizing-split {
     }
   }
 }
+
+// Short Viewport Vertical Scroll Protection (<= 640px tall)
+@media (max-height: 640px) {
+  .problem-workspace-wrap {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .workspace-split-container {
+    height: auto;
+    min-height: 560px;
+    overflow: visible;
+  }
+
+  .statement-pane {
+    height: 560px;
+    max-height: 560px;
+  }
+
+  .editor-pane {
+    height: auto;
+    min-height: 560px;
+    overflow: visible;
+  }
+
+  .ace-editor-card {
+    flex: 0 0 auto;
+    height: 320px;
+    min-height: 260px;
+  }
+
+  .testcase-console {
+    flex: 0 0 auto;
+    max-height: 300px;
+  }
+}

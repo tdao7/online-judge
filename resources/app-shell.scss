@@ -1511,6 +1511,46 @@ body.sidebar-open {
   }
 }
 
+// Short Viewport Vertical Scroll Fix (<= 640px tall — half-screen / zoomed / DevTools docked)
+@media screen and (max-height: 640px) {
+  .app-main-viewport,
+  #app-main-viewport {
+    &.is-full-bleed,
+    &:has(.problem-workspace-wrap),
+    &:has(.contest-workspace-wrap),
+    &:has(.contest-workspace-wrapper),
+    &:has(#contest-workspace-wrapper),
+    &:has(#problem-workspace) {
+      height: auto !important;
+      min-height: calc(100vh - var(--navbar-height, 56px)) !important;
+      overflow-y: visible !important;
+      overflow-x: clip !important;
+
+      .page-container,
+      #page-container,
+      div#page-container,
+      .app-content-area,
+      #content,
+      div#content,
+      main#content,
+      .content-body-wrapper,
+      #content-body,
+      div#content-body {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      .problem-workspace-wrap,
+      .contest-workspace-wrapper {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+    }
+  }
+}
+
 // Mobile Collapse (< 768px)
 @media screen and (max-width: 767.98px) {
   .app-navbar {

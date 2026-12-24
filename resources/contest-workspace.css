@@ -697,8 +697,8 @@
 }
 .contest-workspace-wrapper .contest-editor-pane .editor-ace-wrapper {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 180px;
+  flex: 1 1 0%;
+  min-height: 140px;
   overflow: hidden;
 }
 @media (max-width: 1100px) {
@@ -706,6 +706,13 @@
     flex: 0 0 auto;
     height: 340px;
     min-height: 280px;
+  }
+}
+@media (max-height: 640px) {
+  .contest-workspace-wrapper .contest-editor-pane .editor-ace-wrapper {
+    flex: 0 0 auto;
+    height: 300px;
+    min-height: 240px;
   }
 }
 .contest-workspace-wrapper .contest-editor-pane .editor-ace-wrapper .contest-ace-editor {
@@ -724,8 +731,8 @@
   flex: 0 1 auto;
   display: flex;
   flex-direction: column;
-  max-height: 42%;
-  min-height: 0;
+  min-height: 38px;
+  max-height: 45%;
   overflow: hidden;
   border-top: 1px solid var(--color-border-subtle, #E5E7EB);
   background-color: var(--color-bg-app, #FFFFFF);
@@ -734,6 +741,24 @@
   .contest-workspace-wrapper .contest-editor-pane .editor-console-drawer {
     max-height: 360px;
   }
+}
+@media (max-height: 640px) {
+  .contest-workspace-wrapper .contest-editor-pane .editor-console-drawer {
+    max-height: 320px;
+  }
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer.is-collapsed {
+  flex: 0 0 auto;
+  max-height: 38px;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer.is-collapsed .console-panel {
+  display: none !important;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer.is-collapsed .console-tabs-bar {
+  border-bottom: none;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer.is-collapsed .btn-console-toggle i {
+  transform: rotate(180deg);
 }
 .contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar {
   flex: 0 0 auto;
@@ -767,6 +792,33 @@
   font-weight: 600;
   background-color: var(--color-bg-active, #FFF7ED);
 }
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar .console-tabs-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar .console-tabs-right .btn-console-toggle {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-text-muted, #6B7280);
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar .console-tabs-right .btn-console-toggle i {
+  font-size: 0.75rem;
+  transition: transform 0.2s ease;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar .console-tabs-right .btn-console-toggle:hover {
+  background-color: var(--color-bg-hover, #F1F5F9);
+  color: var(--color-text-main, #111827);
+}
 .contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-tabs-bar .console-tabs-right .btn-sample-dropdown {
   background: transparent;
   border: none;
@@ -784,7 +836,18 @@
   overflow-y: auto;
   -ms-scroll-chaining: none;
       overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 0.65rem 0.875rem;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-panel::-webkit-scrollbar {
+  width: 6px;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-panel::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.22);
+  border-radius: 9999px;
+}
+.contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-panel::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.36);
 }
 .contest-workspace-wrapper .contest-editor-pane .editor-console-drawer .console-panel .sample-test-rows {
   display: flex;
@@ -904,4 +967,30 @@
   font-size: 0.875rem;
   color: var(--color-text-main, #4B5563);
   line-height: 1.5;
+}
+@media (max-height: 640px) {
+  .contest-workspace-wrapper {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 1.5rem;
+  }
+  .contest-workspace-wrapper .contest-workspace-main,
+  .contest-workspace-wrapper .contest-workspace-main .contest-split-layout {
+    height: auto;
+    overflow: visible;
+  }
+  .contest-workspace-wrapper .contest-problems-sidebar,
+  .contest-workspace-wrapper .contest-statement-pane {
+    height: 560px;
+    max-height: 560px;
+  }
+  .contest-workspace-wrapper .contest-editor-pane {
+    height: auto;
+    min-height: 560px;
+    max-height: none;
+  }
+  .contest-workspace-wrapper .contest-clarifications-panel {
+    overflow: visible;
+  }
 }
