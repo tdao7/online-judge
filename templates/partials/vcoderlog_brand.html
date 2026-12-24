@@ -1,0 +1,26 @@
+{% macro vcoderlog_brand(slot='nav', size=30, product='ARENA', wordmark_class='') -%}
+<span class="vc-brand-lockup{% if wordmark_class %} {{ wordmark_class }}{% endif %}">
+    <svg class="vc-brand-mark" viewBox="0 0 40 40" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="vc-bg-{{ slot }}" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1E293B"/>
+                <stop offset="100%" stop-color="#0F172A"/>
+            </linearGradient>
+            <linearGradient id="vc-or-{{ slot }}" x1="27" y1="10" x2="17" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FB923C"/>
+                <stop offset="52%" stop-color="#F97316"/>
+                <stop offset="100%" stop-color="#EA580C"/>
+            </linearGradient>
+        </defs>
+        <rect width="40" height="40" rx="10" fill="url(#vc-bg-{{ slot }})"/>
+        <rect x="0.6" y="0.6" width="38.8" height="38.8" rx="9.4" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+        <path d="M9.4 11.2h5.7l4.9 11.8-2.85 6.8L9.4 11.2z" fill="#FFFFFF"/>
+        <path d="M17.15 29.8L20 23l1.7 4.1-4.55 2.7z" fill="#0F172A" opacity="0.28"/>
+        <path d="M24.9 11.2h5.7L22.85 29.8h-5.7l7.75-18.6z" fill="url(#vc-or-{{ slot }})"/>
+    </svg>
+    <span class="vc-brand-wordmark">VCoder<span class="vc-brand-log">Log</span></span>
+    {%- if product %}
+    <span class="vc-brand-pill">{{ product }}</span>
+    {%- endif %}
+</span>
+{%- endmacro %}

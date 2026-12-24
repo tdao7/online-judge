@@ -3243,3 +3243,152 @@ footer.app-footer.vc-pro-footer {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+
+/* ==========================================================================
+   Unified VCoderLog Brand Lockup (Single-Line, Zero Wrapping, All Viewports)
+   ========================================================================== */
+.app-navbar .navbar-brand,
+.app-navbar .navbar-brand-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  min-width: max-content !important;
+  overflow: visible !important;
+}
+.vc-brand-lockup {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+.vc-brand-mark {
+  display: block !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  border-radius: 7.5px;
+}
+.vc-brand-wordmark {
+  display: inline-block !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+  color: var(--color-text-main, #0F172A) !important;
+  white-space: nowrap !important;
+}
+.vc-brand-log {
+  color: #EA580C !important;
+}
+.vc-brand-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 3px 6.5px !important;
+  border-radius: 6px !important;
+  background: #FFF7ED !important;
+  color: #EA580C !important;
+  border: 1px solid #FED7AA !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.vc-brand-lockup--lg {
+  gap: 10px !important;
+}
+.vc-brand-lockup--lg .vc-brand-mark {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 9px;
+}
+.vc-brand-lockup--lg .vc-brand-wordmark {
+  font-size: 21px !important;
+}
+.vc-brand-lockup--lg .vc-brand-pill {
+  font-size: 10.5px !important;
+  padding: 3.5px 7.5px !important;
+}
+
+/* Dark-mode harmony */
+[data-theme="dark"] .vc-brand-wordmark,
+body.theme-dark .vc-brand-wordmark {
+  color: #F8FAFC !important;
+}
+[data-theme="dark"] .vc-brand-log,
+body.theme-dark .vc-brand-log {
+  color: #FB923C !important;
+}
+[data-theme="dark"] .vc-brand-pill,
+body.theme-dark .vc-brand-pill {
+  background: rgba(249, 115, 22, 0.18) !important;
+  color: #FDBA74 !important;
+  border-color: rgba(251, 146, 60, 0.42) !important;
+}
+
+/* Medium laptop viewports (1024px - 1360px): keep brand crisp & single-line */
+@media screen and (max-width: 1360px) and (min-width: 1024px) {
+  .app-navbar .navbar-container {
+    padding: 0 16px !important;
+  }
+  .app-navbar .navbar-left {
+    gap: 12px !important;
+  }
+  .app-navbar .navbar-brand .vc-brand-wordmark {
+    font-size: 16.5px !important;
+  }
+  .app-navbar .top-nav-links .top-nav-link {
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+  }
+}
+@media screen and (max-width: 1260px) and (min-width: 1024px) {
+  .app-navbar .navbar-brand .vc-brand-pill {
+    display: none !important;
+  }
+  .app-navbar .top-nav-links .top-nav-link .nav-icon {
+    display: none !important;
+  }
+}
+/* Mobile (<= 560px): keep crisp icon + wordmark, hide ARENA pill so CTA fits cleanly */
+@media screen and (max-width: 560px) {
+  .app-navbar .navbar-brand {
+    min-width: 0 !important;
+  }
+  .app-navbar .navbar-brand .vc-brand-mark {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    flex: 0 0 28px !important;
+  }
+  .app-navbar .navbar-brand .vc-brand-wordmark {
+    display: inline-block !important;
+    font-size: 15.5px !important;
+  }
+  .app-navbar .navbar-brand .vc-brand-pill {
+    display: none !important;
+  }
+}
+@media screen and (max-width: 350px) {
+  .app-navbar .navbar-brand .vc-brand-wordmark {
+    display: none !important;
+  }
+}
+
+/* Mobile drawer header lockup */
+.mobile-drawer .drawer-brand-link .drawer-brand-lockup .vc-brand-mark {
+  width: 28px !important;
+  height: 28px !important;
+}
+.mobile-drawer .drawer-brand-link .drawer-brand-lockup .vc-brand-wordmark {
+  font-size: 17px !important;
+}

@@ -52,16 +52,10 @@
     <div class="auth-card vc-auth-card vc-auth-card-register" id="auth-register-card">
 
         <!-- Real VCoderLog Brand Logo -->
+        {% from "partials/vcoderlog_brand.html" import vcoderlog_brand %}
         <div class="vc-auth-brand">
-            <a href="{{ url('home') }}" class="vc-auth-brand-link">
-                <svg viewBox="0 0 64 64" width="36" height="36" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 14c-6 0-8 3-8 8v4c0 3-2 6-5 6 3 0 5 3 5 6v4c0 5 2 8 8 8" />
-                    <path d="M46 14c6 0 8 3 8 8v4c0 3 2 6 5 6-3 0-5 3-5 6v4c0 5-2 8-8 8" />
-                    <path d="M22 22 15 32l7 10" />
-                    <path d="m42 22 7 10-7 10" />
-                    <path d="m25 22 7 20 7-20" stroke="#EA580C" stroke-width="5" />
-                </svg>
-                <span class="vc-auth-brand-wordmark">VCoderLog <span style="color:#EA580C;">Arena</span></span>
+            <a href="{{ url('home') }}" class="vc-auth-brand-link" aria-label="VCoderLog Arena">
+                {{ vcoderlog_brand('register', 36, 'ARENA', 'vc-brand-lockup--lg') }}
             </a>
         </div>
 
