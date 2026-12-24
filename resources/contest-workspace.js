@@ -120,18 +120,12 @@
         const submitForm = document.getElementById('contest-submit-form');
         const runBtn = document.getElementById('btn-contest-run');
 
-        const starterTemplates = {
-            'C': `#include <stdio.h>
+        const cTemplate = `#include <stdio.h>
 
 int main() {
     return 0;
-}`,
-            'C11': `#include <stdio.h>
-
-int main() {
-    return 0;
-}`,
-            'c_cpp': `#include <bits/stdc++.h>
+}`;
+        const cppTemplate = `#include <bits/stdc++.h>
 using namespace std;
 
 int main() {
@@ -139,8 +133,8 @@ int main() {
     cin.tie(nullptr);
 
     return 0;
-}`,
-            'python': `import sys
+}`;
+        const pyTemplate = `import sys
 
 def main():
     data = sys.stdin.read().split()
@@ -148,15 +142,52 @@ def main():
         return
 
 if __name__ == '__main__':
-    main()`,
-            'java': `import java.util.*;
+    main()`;
+        const javaTemplate = `import java.util.*;
 import java.io.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
     }
+}`;
+        const starterTemplates = {
+            'C': cTemplate,
+            'C11': cTemplate,
+            'C23': cTemplate,
+            'CLANG': cTemplate,
+            'CPP03': cppTemplate,
+            'CPP11': cppTemplate,
+            'CPP14': cppTemplate,
+            'CPP17': cppTemplate,
+            'CPP20': cppTemplate,
+            'CPP23': cppTemplate,
+            'CLPP14': cppTemplate,
+            'CLPP17': cppTemplate,
+            'CLPP20': cppTemplate,
+            'CLPP23': cppTemplate,
+            'c_cpp': cppTemplate,
+            'python': pyTemplate,
+            'PY2': pyTemplate,
+            'PY3': pyTemplate,
+            'PYPY': pyTemplate,
+            'PYPY3': pyTemplate,
+            'java': javaTemplate,
+            'JAVA': javaTemplate,
+            'JAVA8': javaTemplate,
+            'KOTLIN': `import java.io.BufferedReader
+import java.io.InputStreamReader
+
+fun main() {
+    val br = BufferedReader(InputStreamReader(System.\`in\`))
 }`,
+            'SCALA': `import scala.io.StdIn
+
+object Main {
+  def main(args: Array[String]): Unit = {
+  }
+}`,
+            'GROOVY': `def input = System.in.newReader()`,
             'PAS': `program Main;
 begin
   { Enter your code here }
@@ -180,6 +211,134 @@ fn main() {
     let mut input = String::new();
     let _ = io::stdin().read_to_string(&mut input);
 }`,
+            'ZIG': `const std = @import("std");
+
+pub fn main() !void {
+    const stdout = std.io.getStdOut().writer();
+    try stdout.print("", .{});
+}`,
+            'SWIFT': `import Foundation
+
+while let line = readLine() {
+    print(line)
+}`,
+            'DART': `import 'dart:io';
+
+void main() {
+  final input = stdin.readLineSync();
+  if (input != null) {
+    print(input);
+  }
+}`,
+            'MONOCS': `using System;
+
+public class Program {
+    public static void Main() {
+    }
+}`,
+            'MONOFS': `open System
+
+[<EntryPoint>]
+let main argv =
+    0`,
+            'MONOVB': `Imports System
+
+Module Program
+    Sub Main()
+    End Sub
+End Module`,
+            'NODEJS': `'use strict';
+const fs = require('fs');
+const input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);`,
+            'V8JS': `const line = gets();
+if (line !== null) {
+    print(line);
+}`,
+            'javascript': `'use strict';
+const fs = require('fs');
+const input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);`,
+            'COFFEE': `fs = require "fs"
+input = fs.readFileSync(0, "utf8").trim()`,
+            'PHP': `<?php
+$line = trim(fgets(STDIN));
+echo $line . "\\n";`,
+            'RUBY': `input = $stdin.read.split`,
+            'RUBY18': `input = $stdin.read.split`,
+            'PERL': `use strict;
+use warnings;
+
+while (<STDIN>) {
+    print;
+}`,
+            'LUA': `local line = io.read("*l")
+if line then
+    print(line)
+end`,
+            'HASK': `main :: IO ()
+main = do
+    input <- getContents
+    putStr input`,
+            'OCAML': `let () =
+  try
+    while true do
+      print_endline (read_line ())
+    done
+  with End_of_file -> ()`,
+            'RKT': `#lang racket
+(let ([line (read-line)])
+  (unless (eof-object? line)
+    (displayln line)))`,
+            'SCM': `(display "")
+(newline)`,
+            'SBCL': `(let ((line (read-line *standard-input* nil)))
+  (when line
+    (write-line line)))`,
+            'PRO': `:- initialization(main).
+main :-
+    halt.`,
+            'F95': `program main
+    implicit none
+end program main`,
+            'ADA': `with Ada.Text_IO; use Ada.Text_IO;
+
+procedure Main is
+begin
+    null;
+end Main;`,
+            'D': `import std.stdio;
+
+void main() {
+}`,
+            'CBL': `       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           STOP RUN.`,
+            'FORTH': `bye`,
+            'TCL': `gets stdin line
+puts $line`,
+            'PIKE': `int main() {
+    return 0;
+}`,
+            'AWK': `{
+    print $0
+}`,
+            'SED': `s/^//`,
+            'BASH': `#!/usr/bin/env bash
+read -r line
+echo "$line"`,
+            'BF': `,[.,]`,
+            'ICK': `PLEASE GIVE UP`,
+            'ALGL68': `BEGIN
+  SKIP
+END`,
+            'GAS32': `.intel_syntax noprefix
+.text
+.global _start
+
+_start:
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80`,
             'GAS64': `.intel_syntax noprefix
 .text
 .global _start
@@ -188,16 +347,40 @@ _start:
     mov rax, 60
     xor rdi, rdi
     syscall`,
-            'AWK': `{
-    print $0
-}`,
-            'PERL': `use strict;
-use warnings;
+            'GASARM': `.text
+.global _start
 
-while (<STDIN>) {
-    print;
+_start:
+    mov r7, #1
+    mov r0, #0
+    swi #0`,
+            'NASM': `section .text
+global _start
+
+_start:
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80`,
+            'NASM64': `section .text
+global _start
+
+_start:
+    mov rax, 60
+    xor rdi, rdi
+    syscall`,
+            'LEAN4': `def main : IO Unit :=
+  pure ()`,
+            'LLC': `define i32 @main() {
+  ret i32 0
 }`,
-            'SED': `s/^//`,
+            'OBJC': `#import <Foundation/Foundation.h>
+
+int main(int argc, const char * argv[]) {
+    @autoreleasepool {
+    }
+    return 0;
+}`,
+            'TUR': `% Enter your Turing code here`,
             'TEXT': ``
         };
 

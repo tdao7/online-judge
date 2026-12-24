@@ -1148,9 +1148,112 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
         return HttpResponseRedirect(reverse('admin:judge_problem_change', args=(problem.id,)))
 
 
+_DMOJ_RUN_SCRIPT = r'''
+import json, os, subprocess, sys, uuid
+
+real_stdout = sys.stdout
+sys.stdout = sys.stderr
+
+def emit(obj):
+    real_stdout.write(json.dumps(obj))
+    real_stdout.flush()
+
+try:
+    payload = json.loads(sys.stdin.read())
+    lang_key = payload['lang_key'].upper()
+    source = payload['source']
+    time_limit = float(payload['time_limit'])
+    memory_limit = int(payload['memory_limit'])
+    testcases = payload['testcases']
+    run_id = payload.get('run_id') or uuid.uuid4().hex[:12]
+
+    sys.argv = ['run', '--skip-self-test', '-e', lang_key]
+    from dmoj import judgeenv, executors
+    from dmoj.error import CompileError
+    from dmoj.result import Result
+
+    judgeenv.load_env(cli=True)
+    executors.load_executors()
+
+    if lang_key not in executors.executors:
+        emit({'error': f'Ngôn ngữ {lang_key} hiện chưa được bật trên máy chấm chạy thử. Vui lòng chọn ngôn ngữ khác hoặc dùng nút Nộp bài.'})
+        sys.exit(0)
+
+    ex_cls = executors.executors[lang_key].Executor
+    try:
+        ex = ex_cls(f'run_{run_id}', source.encode('utf-8'))
+    except CompileError as e:
+        emit({'compile_error': (str(e) or 'Compile Error')[:2000]})
+        sys.exit(0)
+    except Exception as e:
+        emit({'compile_error': (str(e) or 'Compile Error')[:2000]})
+        sys.exit(0)
+
+    runs = []
+    try:
+        for inp in testcases:
+            inp_bytes = (inp or '').encode('utf-8')
+            p = None
+            try:
+                p = ex.launch(
+                    time=time_limit,
+                    memory=memory_limit,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                out, err = p.communicate(inp_bytes, timeout=time_limit + 10)
+                res = Result(None)
+                ex.populate_result(err, res, p)
+                flag = res.result_flag or 0
+                runs.append({
+                    'is_tle': bool(flag & Result.TLE),
+                    'is_mle': bool(flag & Result.MLE),
+                    'is_ole': bool(flag & Result.OLE),
+                    'is_rte': bool(flag & (Result.RTE | Result.IR)),
+                    'is_ie': bool(flag & Result.IE),
+                    'time_ms': int(round((res.execution_time or 0.0) * 1000)),
+                    'memory_kb': int(res.max_memory or 0),
+                    'stdout': (out or b'').decode('utf-8', errors='replace')[:8192],
+                    'stderr': (err or b'').decode('utf-8', errors='replace')[:2000],
+                    'feedback': (res.feedback or '')[:1000],
+                    'returncode': p.returncode,
+                })
+            except subprocess.TimeoutExpired:
+                if p is not None:
+                    try:
+                        p.kill()
+                        p.wait(timeout=2)
+                    except Exception:
+                        pass
+                runs.append({
+                    'is_tle': True,
+                    'is_mle': False,
+                    'is_ole': False,
+                    'is_rte': False,
+                    'is_ie': False,
+                    'time_ms': int(round(time_limit * 1000)),
+                    'memory_kb': 0,
+                    'stdout': '',
+                    'stderr': '',
+                    'feedback': '',
+                    'returncode': -9,
+                })
+    finally:
+        try:
+            ex.cleanup()
+        except Exception:
+            pass
+
+    emit({'runs': runs})
+except Exception as e:
+    emit({'error': f'Lỗi hệ thống khi chạy thử: {str(e)[:500]}'})
+'''
+
+
 @method_decorator(csrf_exempt, name='dispatch')
 class ProblemRunView(View):
-    """Compile and run user code on sample/custom testcases or first 3 judge testcases."""
+    """Compile and run user code on sample/custom testcases or first 3 judge testcases via DMOJ native executors."""
 
     @staticmethod
     def _norm(s):
@@ -1158,7 +1261,7 @@ class ProblemRunView(View):
         return [' '.join(line.split()) for line in lines if line.strip()]
 
     def post(self, request, *args, **kwargs):
-        import json, os, subprocess, time, uuid, yaml
+        import json, subprocess, uuid
         from django.http import JsonResponse
 
         if not request.user.is_authenticated:
@@ -1199,257 +1302,113 @@ class ProblemRunView(View):
         if not testcases:
             return JsonResponse({'error': 'Không có testcase nào để chạy.'}, status=400)
 
-        import math
+        time_limit = max(2.0, min(10.0, float(problem.time_limit or 2.0)))
+        memory_limit = max(524288, min(1048576, int(problem.memory_limit or 262144)))
         run_id = uuid.uuid4().hex[:12]
-        work_dir = f'/tmp/run_{run_id}'
-        signal_notes = {
-            132: 'Runtime Error (SIGILL — Lệnh CPU không hợp lệ).',
-            134: 'Runtime Error (SIGABRT — Chương trình tự hủy / tràn bộ nhớ std::bad_alloc hoặc assert).',
-            135: 'Runtime Error (SIGBUS — Lỗi truy cập bộ nhớ).',
-            136: 'Runtime Error (SIGFPE — Chia cho 0 hoặc lỗi số học).',
-            137: 'Runtime Error (SIGKILL — Vượt quá giới hạn bộ nhớ / bị hệ thống dừng).',
-            139: 'Runtime Error (SIGSEGV — Truy cập ngoài vùng nhớ mảng/con trỏ hoặc tràn stack).',
-            143: 'Runtime Error (SIGTERM — Chương trình bị kết thúc).',
+
+        prepared_tcs = []
+        for tc in testcases:
+            inp = re.sub(r'\s*↵\s*', '\n', tc.get('input', '') or '')
+            exp = re.sub(r'\s*↵\s*', '\n', tc.get('expected', '') or '')
+            prepared_tcs.append((inp, exp))
+
+        payload = {
+            'lang_key': lang_key,
+            'source': source,
+            'time_limit': time_limit,
+            'memory_limit': memory_limit,
+            'testcases': [inp for inp, _ in prepared_tcs],
+            'run_id': run_id,
         }
+        cmd = [
+            'docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c',
+            'export DMOJ_IN_DOCKER=1 HOME=/home/judge; '
+            '. /home/judge/.profile 2>/dev/null || true; '
+            'exec setpriv --reuid judge --regid judge --clear-groups /env/bin/python -c "$1"',
+            '_',
+            _DMOJ_RUN_SCRIPT,
+        ]
+
         try:
-            subprocess.run(['docker', 'exec', 'dmoj-judge-runner', 'mkdir', '-p', work_dir], check=True, timeout=5)
+            proc = subprocess.run(
+                cmd,
+                input=json.dumps(payload).encode('utf-8'),
+                capture_output=True,
+                timeout=95,
+            )
+        except subprocess.TimeoutExpired:
+            return JsonResponse({'compile_error': 'Biên dịch hoặc chạy thử vượt quá thời gian tối đa cho phép.'})
+        except Exception as e:
+            return JsonResponse({'error': f'Không thể kết nối máy chấm chạy thử: {str(e)[:200]}'}, status=500)
 
-            if lang_key.startswith('PY'):
-                src_file = f'{work_dir}/main.py'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                if lang_key == 'PYPY3':
-                    run_cmd = ['/opt/pypy3/bin/pypy3', src_file]
-                elif lang_key == 'PY2':
-                    run_cmd = ['/usr/bin/python2.7', src_file]
-                else:
-                    run_cmd = ['/usr/bin/python3', src_file]
-            elif lang_key in ('C', 'C11'):
-                src_file = f'{work_dir}/main.c'
-                bin_file = f'{work_dir}/main'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                std_c = '-std=c11' if lang_key == 'C11' else '-std=gnu11'
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     '/usr/bin/gcc', '-Wall', '-DONLINE_JUDGE', '-O2', std_c, src_file, '-o', bin_file, '-lm'],
-                    capture_output=True, text=True, timeout=35
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key.startswith('CPP'):
-                std_flag = '-std=c++20' if '20' in lang_key else ('-std=c++14' if '14' in lang_key else ('-std=c++11' if '11' in lang_key else ('-std=c++03' if '03' in lang_key else '-std=c++17')))
-                src_file = f'{work_dir}/main.cpp'
-                bin_file = f'{work_dir}/main'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     '/usr/bin/g++', '-Wall', '-DONLINE_JUDGE', '-O2', std_flag, src_file, '-o', bin_file, '-lm'],
-                    capture_output=True, text=True, timeout=35
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key.startswith('JAVA'):
-                cls_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', source)
-                cls_name = cls_match.group(1) if cls_match else 'Main'
-                src_file = f'{work_dir}/{cls_name}.java'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     '/usr/lib/jvm/java-8-openjdk-amd64/bin/javac', '-encoding', 'UTF-8', '-d', work_dir, src_file],
-                    capture_output=True, text=True, timeout=35
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = ['/usr/lib/jvm/java-8-openjdk-amd64/bin/java', '-Xmx256m', '-XX:CompressedClassSpaceSize=64m', '-XX:MaxMetaspaceSize=128m', '-cp', work_dir, cls_name]
-            elif lang_key == 'PAS':
-                src_file = f'{work_dir}/main.pas'
-                bin_file = f'{work_dir}/main'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     '/usr/bin/fpc', '-Fe/dev/stderr', '-O2', f'-o{bin_file}', src_file],
-                    capture_output=True, text=True, timeout=35
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key == 'GO':
-                src_file = f'{work_dir}/main.go'
-                bin_file = f'{work_dir}/main'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; mkdir -p /home/judge/.cache/go-build; '
-                     'export CGO_ENABLED=0 GOCACHE=/home/judge/.cache/go-build GOPATH=/tmp/gopath_nonexistent; '
-                     'exec timeout -k 1 45 "$@"', '_',
-                     '/usr/bin/go', 'build', '-o', bin_file, src_file],
-                    capture_output=True, text=True, timeout=50
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 45s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key == 'RUST':
-                src_file = f'{work_dir}/main.rs'
-                bin_file = f'{work_dir}/main'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                comp = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 45 "$@"', '_',
-                     '/usr/bin/rustc', '-O', src_file, '-o', bin_file],
-                    capture_output=True, text=True, timeout=50
-                )
-                if comp.returncode == 124:
-                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 45s).'})
-                if comp.returncode != 0:
-                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key == 'GAS64':
-                src_file = f'{work_dir}/main.asm'
-                obj_file = f'{work_dir}/main.o'
-                bin_file = f'{work_dir}/main'
-                asm_src = source if source.endswith('\n') else source + '\n'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=asm_src.encode('utf-8'), check=True, timeout=5)
-                asm = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     '/usr/bin/x86_64-linux-gnu-as', '-o', obj_file, src_file],
-                    capture_output=True, text=True, timeout=35
-                )
-                if asm.returncode == 124:
-                    return JsonResponse({'compile_error': 'Hợp dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
-                if asm.returncode != 0:
-                    return JsonResponse({'compile_error': (asm.stderr or asm.stdout or 'Assemble Error')[:2000]})
-                uses_libc = bool(re.search(r'^[#;@|!]\s*features:\s*.*\blibc\b', asm_src, re.M))
-                link_cmd = (
-                    ['/usr/bin/gcc', '-no-pie', '-o', bin_file, obj_file]
-                    if uses_libc
-                    else ['/usr/bin/x86_64-linux-gnu-ld', '-s', '-o', bin_file, '-m', 'elf_x86_64', obj_file]
-                )
-                lnk = subprocess.run(
-                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
-                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_'] + link_cmd,
-                    capture_output=True, text=True, timeout=35
-                )
-                if lnk.returncode != 0:
-                    return JsonResponse({'compile_error': (lnk.stderr or lnk.stdout or 'Link Error')[:2000]})
-                run_cmd = [bin_file]
-            elif lang_key == 'AWK':
-                src_file = f'{work_dir}/main.awk'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                run_cmd = ['/usr/bin/mawk', '-f', src_file]
-            elif lang_key == 'PERL':
-                src_file = f'{work_dir}/main.pl'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                run_cmd = ['/usr/bin/perl', '-Mre=eval', src_file]
-            elif lang_key == 'SED':
-                src_file = f'{work_dir}/main.sed'
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=source.encode('utf-8'), check=True, timeout=5)
-                run_cmd = ['/usr/bin/sed', '-f', src_file]
-            elif lang_key == 'TEXT':
-                src_file = f'{work_dir}/main.txt'
-                norm_text = source.replace('\r\n', '\n').replace('\r', '\n')
-                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
-                               input=norm_text.encode('utf-8'), check=True, timeout=5)
-                run_cmd = ['/usr/bin/cat', src_file]
+        raw_out = (proc.stdout or b'').decode('utf-8', errors='replace').strip()
+        if not raw_out:
+            err_msg = (proc.stderr or b'').decode('utf-8', errors='replace').strip()[:400]
+            return JsonResponse({'error': f'Máy chấm chạy thử không phản hồi hợp lệ. {err_msg}'.strip()}, status=500)
+
+        try:
+            data = json.loads(raw_out)
+        except Exception:
+            # Fallback in case unexpected stdout noise appeared before the final JSON line
+            last_line = raw_out.splitlines()[-1].strip()
+            try:
+                data = json.loads(last_line)
+            except Exception:
+                return JsonResponse({'error': 'Dữ liệu trả về từ máy chấm chạy thử không hợp lệ.'}, status=500)
+
+        if 'error' in data:
+            return JsonResponse({'error': data['error']}, status=400)
+        if 'compile_error' in data:
+            return JsonResponse({'compile_error': data['compile_error']})
+
+        runs = data.get('runs') or []
+        results = []
+        for (inp, exp), run in zip(prepared_tcs, runs):
+            actual = run.get('stdout') or ''
+            stderr_clean = (run.get('stderr') or '').strip()
+            feedback = (run.get('feedback') or '').strip()
+            time_ms = int(run.get('time_ms') or 0)
+            memory_kb = int(run.get('memory_kb') or 0)
+            rc = run.get('returncode')
+            hint = None
+
+            if run.get('is_tle'):
+                status = 'TLE'
+                actual = ''
+            elif run.get('is_mle'):
+                status = 'MLE'
+                actual = feedback or 'Memory Limit Exceeded'
+            elif run.get('is_ole'):
+                status = 'OLE'
+                actual = feedback or 'Output Limit Exceeded'
+            elif run.get('is_ie'):
+                status = 'RE'
+                actual = feedback or 'Internal Error'
+            elif run.get('is_rte') or (rc is not None and rc != 0):
+                status = 'RE'
+                if feedback and stderr_clean and feedback not in stderr_clean:
+                    actual = f'{feedback}\n{stderr_clean}'[:1000]
+                elif feedback:
+                    actual = feedback[:1000]
+                elif stderr_clean:
+                    actual = stderr_clean[:1000]
+                elif not actual:
+                    actual = f'Runtime Error (exit code {rc}).'
+            elif exp.strip() == '' and not used_judge_samples:
+                status = 'OK'
+            elif self._norm(actual) == self._norm(exp):
+                status = 'AC'
             else:
-                return JsonResponse({
-                    'error': f'Ngôn ngữ {lang_key} hiện chưa được bật trên máy chấm chạy thử. Vui lòng chọn ngôn ngữ khác hoặc dùng nút Nộp bài.'
-                }, status=400)
+                status = 'WA'
+                if ' '.join(actual.split()) == ' '.join(exp.split()):
+                    hint = 'Sai định dạng xuống dòng (kiểm tra in trên 1 dòng hay nhiều dòng theo yêu cầu đề bài).'
 
-            run_tl = max(2, min(5, int(math.ceil(problem.time_limit or 2))))
-            mem_kb = max(524288, min(1048576, int((problem.memory_limit or 262144) * 2)))
-            if lang_key.startswith('JAVA'):
-                wrapper_cmd = f'ulimit -c 0; exec timeout -k 1 {run_tl} "$@"'
-            elif lang_key == 'GO':
-                wrapper_cmd = f'ulimit -c 0; export GOMEMLIMIT=256MiB; exec timeout -k 1 {run_tl} "$@"'
-            else:
-                if lang_key == 'PYPY3':
-                    mem_kb = 1572864
-                wrapper_cmd = (
-                    f'ulimit -c 0; ulimit -s 65536 2>/dev/null || true; '
-                    f'ulimit -v {mem_kb} 2>/dev/null || true; '
-                    f'exec timeout -k 1 {run_tl} "$@"'
-                )
+            item = {'status': status, 'actual': actual.rstrip('\n'), 'time_ms': time_ms, 'memory_kb': memory_kb}
+            if hint:
+                item['hint'] = hint
+            if used_judge_samples:
+                item['input'] = inp[:500]
+                item['expected'] = exp.rstrip('\n')[:500]
+            results.append(item)
 
-            results = []
-            for tc in testcases:
-                inp = re.sub(r'\s*↵\s*', '\n', tc.get('input', '') or '')
-                exp = re.sub(r'\s*↵\s*', '\n', tc.get('expected', '') or '')
-                hint = None
-                t0 = time.monotonic()
-                try:
-                    proc = subprocess.run(
-                        ['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', wrapper_cmd, '_'] + run_cmd,
-                        input=inp.encode('utf-8'),
-                        capture_output=True,
-                        timeout=run_tl + 4
-                    )
-                    elapsed_ms = int((time.monotonic() - t0) * 1000)
-                    actual = proc.stdout.decode('utf-8', errors='replace')[:8192]
-                    stderr_raw = proc.stderr.decode('utf-8', errors='replace')[:2000]
-                    stderr_clean = '\n'.join(
-                        ln for ln in stderr_raw.splitlines()
-                        if not ln.startswith('timeout: the monitored command') and not ln.startswith('timeout: sending signal')
-                    ).strip()
-
-                    if proc.returncode in (124, 137) and elapsed_ms >= run_tl * 950:
-                        status = 'TLE'
-                    elif proc.returncode != 0:
-                        status = 'RE'
-                        sig_msg = signal_notes.get(proc.returncode)
-                        if sig_msg:
-                            actual = f'{sig_msg}\n{stderr_clean}'.strip() if stderr_clean else sig_msg
-                        elif stderr_clean:
-                            actual = stderr_clean[:1000]
-                        elif not actual:
-                            actual = f'Runtime Error (exit code {proc.returncode}).'
-                    elif exp.strip() == '' and not used_judge_samples:
-                        status = 'OK'
-                    elif self._norm(actual) == self._norm(exp):
-                        status = 'AC'
-                    else:
-                        status = 'WA'
-                        if ' '.join(actual.split()) == ' '.join(exp.split()):
-                            hint = 'Sai định dạng xuống dòng (kiểm tra in trên 1 dòng hay nhiều dòng theo yêu cầu đề bài).'
-                except subprocess.TimeoutExpired:
-                    elapsed_ms = run_tl * 1000
-                    status = 'TLE'
-                    actual = ''
-
-                item = {'status': status, 'actual': actual.rstrip('\n'), 'time_ms': elapsed_ms}
-                if hint:
-                    item['hint'] = hint
-                if used_judge_samples:
-                    item['input'] = inp[:500]
-                    item['expected'] = exp.rstrip('\n')[:500]
-                results.append(item)
-
-            return JsonResponse({'results': results, 'used_judge_samples': used_judge_samples})
-        finally:
-            subprocess.run(['docker', 'exec', 'dmoj-judge-runner', 'rm', '-rf', work_dir], capture_output=True, timeout=5)
+        return JsonResponse({'results': results, 'used_judge_samples': used_judge_samples})

@@ -305,43 +305,138 @@
   function setFallbackBoilerplate() {
     if (!editorInstance) return;
     const lang = getSelectedLanguage();
-    let fallback = '# Enter your solution here\n';
-    if (lang.ace === 'c_cpp') {
-      if (config.problemCode === 'aplusb') {
-        fallback = '#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    if (cin >> a >> b) {\n        cout << a + b << endl;\n    }\n    return 0;\n}\n';
-      } else {
-        fallback = '#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\n\nusing namespace std;\n\nint main() {\n    ios_base::sync_with_stdio(false);\n    cin.tie(NULL);\n\n    // Enter your code here\n\n    return 0;\n}\n';
-      }
-    } else if (lang.ace === 'java') {
-      if (config.problemCode === 'aplusb') {
-        fallback = 'import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        System.out.println(a + b);\n    }\n}\n';
-      } else {
-        fallback = 'import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));\n        // Enter your code here\n    }\n}\n';
-      }
-    } else if (lang.key === 'C' || lang.key === 'C11') {
-      fallback = '#include <stdio.h>\n\nint main() {\n    // Enter your code here\n    return 0;\n}\n';
-    } else if (lang.key === 'PAS' || lang.ace === 'pascal') {
-      fallback = 'program Main;\nbegin\n  { Enter your code here }\nend.\n';
-    } else if (lang.key === 'GO' || lang.ace === 'golang') {
-      fallback = 'package main\n\nimport (\n\t"bufio"\n\t"fmt"\n\t"os"\n)\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\t_ = in\n\tfmt.Print("")\n}\n';
-    } else if (lang.key === 'RUST' || lang.ace === 'rust') {
-      fallback = 'use std::io::{self, Read};\n\nfn main() {\n    let mut input = String::new();\n    let _ = io::stdin().read_to_string(&mut input);\n    // Enter your code here\n}\n';
-    } else if (lang.key === 'GAS64' || lang.ace === 'assembly_x86') {
-      fallback = '.intel_syntax noprefix\n.text\n.global _start\n\n_start:\n    # Write your x86-64 Linux assembly here\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n';
-    } else if (lang.key === 'AWK' || lang.ace === 'AWK') {
-      fallback = '{\n    print $0\n}\n';
-    } else if (lang.key === 'SED') {
-      fallback = 's/^//\n';
-    } else if (lang.key === 'PERL' || lang.ace === 'perl') {
-      fallback = 'use strict;\nuse warnings;\n\nwhile (<STDIN>) {\n    print;\n}\n';
-    } else if (lang.key === 'TEXT' || lang.ace === 'text') {
-      fallback = '';
-    } else if (lang.ace === 'python') {
-      if (config.problemCode === 'aplusb') {
-        fallback = 'import sys\n\ndef main():\n    lines = sys.stdin.read().split()\n    if lines:\n        print(int(lines[0]) + int(lines[1]))\n\nif __name__ == "__main__":\n    main()\n';
-      } else {
-        fallback = 'import sys\n\ndef solve():\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    # Enter your code here\n    pass\n\nif __name__ == "__main__":\n    solve()\n';
-      }
+    const cTemplate = '#include <stdio.h>\n\nint main() {\n    // Enter your code here\n    return 0;\n}\n';
+    const cppTemplate = config.problemCode === 'aplusb'
+      ? '#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    if (cin >> a >> b) {\n        cout << a + b << endl;\n    }\n    return 0;\n}\n'
+      : '#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\n\nusing namespace std;\n\nint main() {\n    ios_base::sync_with_stdio(false);\n    cin.tie(NULL);\n\n    // Enter your code here\n\n    return 0;\n}\n';
+    const javaTemplate = config.problemCode === 'aplusb'
+      ? 'import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        System.out.println(a + b);\n    }\n}\n'
+      : 'import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));\n        // Enter your code here\n    }\n}\n';
+    const pyTemplate = config.problemCode === 'aplusb'
+      ? 'import sys\n\ndef main():\n    lines = sys.stdin.read().split()\n    if lines:\n        print(int(lines[0]) + int(lines[1]))\n\nif __name__ == "__main__":\n    main()\n'
+      : 'import sys\n\ndef solve():\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    # Enter your code here\n    pass\n\nif __name__ == "__main__":\n    solve()\n';
+    const jsTemplate = "'use strict';\nconst fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n";
+    const v8Template = "const line = gets();\nif (line !== null) {\n    print(line);\n}\n";
+    const nasmTemplate = 'section .text\nglobal _start\n\n_start:\n    mov eax, 1\n    xor ebx, ebx\n    int 0x80\n';
+    const nasm64Template = 'section .text\nglobal _start\n\n_start:\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n';
+    const gasTemplate = '.intel_syntax noprefix\n.text\n.global _start\n\n_start:\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n';
+
+    const byKey = {
+      'C': cTemplate,
+      'C11': cTemplate,
+      'C23': cTemplate,
+      'CLANG': cTemplate,
+      'CPP03': cppTemplate,
+      'CPP11': cppTemplate,
+      'CPP14': cppTemplate,
+      'CPP17': cppTemplate,
+      'CPP20': cppTemplate,
+      'CPP23': cppTemplate,
+      'CLPP14': cppTemplate,
+      'CLPP17': cppTemplate,
+      'CLPP20': cppTemplate,
+      'CLPP23': cppTemplate,
+      'JAVA': javaTemplate,
+      'JAVA8': javaTemplate,
+      'KOTLIN': 'import java.io.BufferedReader\nimport java.io.InputStreamReader\n\nfun main() {\n    val br = BufferedReader(InputStreamReader(System.`in`))\n}\n',
+      'SCALA': 'import scala.io.StdIn\n\nobject Main {\n  def main(args: Array[String]): Unit = {\n    // Enter your code here\n  }\n}\n',
+      'GROOVY': 'def input = System.in.newReader()\n',
+      'PY2': 'import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n\nif __name__ == "__main__":\n    main()\n',
+      'PY3': pyTemplate,
+      'PYPY': 'import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n\nif __name__ == "__main__":\n    main()\n',
+      'PYPY3': pyTemplate,
+      'PAS': 'program Main;\nbegin\n  { Enter your code here }\nend.\n',
+      'GO': 'package main\n\nimport (\n\t"bufio"\n\t"fmt"\n\t"os"\n)\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\t_ = in\n\tfmt.Print("")\n}\n',
+      'RUST': 'use std::io::{self, Read};\n\nfn main() {\n    let mut input = String::new();\n    let _ = io::stdin().read_to_string(&mut input);\n    // Enter your code here\n}\n',
+      'ZIG': 'const std = @import("std");\n\npub fn main() !void {\n    const stdout = std.io.getStdOut().writer();\n    try stdout.print("", .{});\n}\n',
+      'SWIFT': 'import Foundation\n\nwhile let line = readLine() {\n    print(line)\n}\n',
+      'DART': "import 'dart:io';\n\nvoid main() {\n  final input = stdin.readLineSync();\n  if (input != null) {\n    print(input);\n  }\n}\n",
+      'MONOCS': 'using System;\n\npublic class Program {\n    public static void Main() {\n        // Enter your code here\n    }\n}\n',
+      'MONOFS': 'open System\n\n[<EntryPoint>]\nlet main argv =\n    0\n',
+      'MONOVB': 'Imports System\n\nModule Program\n    Sub Main()\n        \' Enter your code here\n    End Sub\nEnd Module\n',
+      'NODEJS': jsTemplate,
+      'V8JS': v8Template,
+      'COFFEE': 'fs = require "fs"\ninput = fs.readFileSync(0, "utf8").trim()\n',
+      'PHP': '<?php\n$line = trim(fgets(STDIN));\necho $line . "\\n";\n',
+      'RUBY': 'input = $stdin.read.split\n',
+      'RUBY18': 'input = $stdin.read.split\n',
+      'PERL': 'use strict;\nuse warnings;\n\nwhile (<STDIN>) {\n    print;\n}\n',
+      'LUA': 'local line = io.read("*l")\nif line then\n    print(line)\nend\n',
+      'HASK': 'main :: IO ()\nmain = do\n    input <- getContents\n    putStr input\n',
+      'OCAML': 'let () =\n  try\n    while true do\n      print_endline (read_line ())\n    done\n  with End_of_file -> ()\n',
+      'RKT': '#lang racket\n(let ([line (read-line)])\n  (unless (eof-object? line)\n    (displayln line)))\n',
+      'SCM': '(display "")\n(newline)\n',
+      'SBCL': '(let ((line (read-line *standard-input* nil)))\n  (when line\n    (write-line line)))\n',
+      'PRO': ':- initialization(main).\nmain :-\n    halt.\n',
+      'F95': 'program main\n    implicit none\nend program main\n',
+      'ADA': 'with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\nbegin\n    null;\nend Main;\n',
+      'D': 'import std.stdio;\n\nvoid main() {\n    // Enter your code here\n}\n',
+      'CBL': '       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           STOP RUN.\n',
+      'FORTH': 'bye\n',
+      'TCL': 'gets stdin line\nputs $line\n',
+      'PIKE': 'int main() {\n    return 0;\n}\n',
+      'AWK': '{\n    print $0\n}\n',
+      'SED': 's/^//\n',
+      'BASH': '#!/usr/bin/env bash\nread -r line\necho "$line"\n',
+      'BF': ',[.,]\n',
+      'ICK': 'PLEASE GIVE UP\n',
+      'ALGL68': 'BEGIN\n  SKIP\nEND\n',
+      'GAS32': '.intel_syntax noprefix\n.text\n.global _start\n\n_start:\n    mov eax, 1\n    xor ebx, ebx\n    int 0x80\n',
+      'GAS64': gasTemplate,
+      'GASARM': '.text\n.global _start\n\n_start:\n    mov r7, #1\n    mov r0, #0\n    swi #0\n',
+      'NASM': nasmTemplate,
+      'NASM64': nasm64Template,
+      'LEAN4': 'def main : IO Unit :=\n  pure ()\n',
+      'LLC': 'define i32 @main() {\n  ret i32 0\n}\n',
+      'OBJC': '#import <Foundation/Foundation.h>\n\nint main(int argc, const char * argv[]) {\n    @autoreleasepool {\n    }\n    return 0;\n}\n',
+      'TUR': '% Enter your Turing code here\n',
+      'TEXT': '',
+    };
+
+    const byAce = {
+      'c_cpp': cppTemplate,
+      'java': javaTemplate,
+      'python': pyTemplate,
+      'pascal': byKey['PAS'],
+      'golang': byKey['GO'],
+      'rust': byKey['RUST'],
+      'assembly_x86': gasTemplate,
+      'AWK': byKey['AWK'],
+      'perl': byKey['PERL'],
+      'javascript': jsTemplate,
+      'csharp': byKey['MONOCS'],
+      'fsharp': byKey['MONOFS'],
+      'vbscript': byKey['MONOVB'],
+      'kotlin': byKey['KOTLIN'],
+      'scala': byKey['SCALA'],
+      'groovy': byKey['GROOVY'],
+      'dart': byKey['DART'],
+      'swift': byKey['SWIFT'],
+      'zig': byKey['ZIG'],
+      'ruby': byKey['RUBY'],
+      'php': byKey['PHP'],
+      'lua': byKey['LUA'],
+      'haskell': byKey['HASK'],
+      'ocaml': byKey['OCAML'],
+      'lisp': byKey['SBCL'],
+      'scheme': byKey['SCM'],
+      'prolog': byKey['PRO'],
+      'fortran': byKey['F95'],
+      'ada': byKey['ADA'],
+      'd': byKey['D'],
+      'cobol': byKey['CBL'],
+      'forth': byKey['FORTH'],
+      'tcl': byKey['TCL'],
+      'sh': byKey['BASH'],
+      'text': '',
+      'plain_text': '',
+    };
+
+    let fallback = '';
+    if (Object.prototype.hasOwnProperty.call(byKey, lang.key)) {
+      fallback = byKey[lang.key];
+    } else if (Object.prototype.hasOwnProperty.call(byAce, lang.ace)) {
+      fallback = byAce[lang.ace];
     }
     editorInstance.getSession().setValue(fallback);
     const sourceTextarea = document.getElementById('id_source');
