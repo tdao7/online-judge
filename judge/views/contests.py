@@ -118,6 +118,11 @@ class ContestList(QueryStringSortMixin, DiggPaginatorMixin, TitleMixin, ContestL
 
     def get_context_data(self, **kwargs):
         context = super(ContestList, self).get_context_data(**kwargs)
+        context['meta_description'] = (
+            'Tham gia các kỳ thi lập trình, thi thử Chuyên Tin & HSG Tin học trực tuyến trên VCoderLog Arena — '
+            'bảng xếp hạng thời gian thực, chấm bài tự động chuẩn OI/ACM.'
+        )
+        context['og_title'] = 'Kỳ Thi Lập Trình & Thi Thử Chuyên Tin — VCoderLog Arena'
         present, active, future = [], [], []
         finished = set()
         for contest in self._get_queryset().exclude(end_time__lt=self._now):

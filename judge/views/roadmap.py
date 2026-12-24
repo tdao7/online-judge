@@ -987,7 +987,61 @@ class RoadmapView(TitleMixin, TemplateView):
         context['roadmap_plans'] = get_active_plans(lang=lang_code)
         context['nav_tab'] = 'roadmap'
         from arena.services import t
-        context['meta_description'] = t('Lộ trình luyện thi Chuyên Tin 12 chặng từ Cơ bản đến Nâng cao trên VCoder Arena với hơn 1.600 bài tập có gợi ý AI và chứng chỉ.', '12-stage structured competitive programming roadmap from Basics to Algorithms & DS on VCoder Arena with AI hints and certificates.')
+        import json
+        from django.templatetags.static import static as static_url
+        context['title'] = t(
+            'Lộ Trình 12 Chặng Luyện Thi Chuyên Tin & Thuật Toán',
+            '12-Stage Competitive Programming Roadmap',
+        )
+        context['og_title'] = t(
+            'Lộ Trình 12 Chặng Luyện Thi Chuyên Tin & Thuật Toán — VCoderLog Arena',
+            '12-Stage Competitive Programming Roadmap — VCoderLog Arena',
+        )
+        context['meta_description'] = t(
+            'Lộ trình 12 chặng luyện thi Chuyên Tin & HSG Tin học trên VCoderLog Arena: hơn 1.900 bài tập chọn lọc từ cơ bản đến nâng cao, theo dõi tiến độ từng chuyên đề, chấm bài tự động 61 ngôn ngữ.',
+            'Structured 12-stage competitive programming roadmap on VCoderLog Arena with 1,900+ curated problems from basics to advanced algorithms and real-time judging in 61 languages.',
+        )
+        context['og_image'] = static_url('icons/og-roadmap.png') + '?v=20261224'
+        stage_items = []
+        all_cats = list(roadmap_data.get('basic_track', {}).get('categories', [])) + list(
+            roadmap_data.get('advanced_track', {}).get('categories', [])
+        )
+        for idx, cat in enumerate(all_cats, start=1):
+            stage_items.append({
+                '@type': 'ListItem',
+                'position': idx,
+                'name': f"Chặng {cat.get('step', idx)}: {cat.get('title', '')}",
+                'url': f"https://arena.vcoderlog.com/roadmap/?category={cat.get('slug', '')}",
+            })
+        context['roadmap_json_ld'] = json.dumps({
+            '@context': 'https://schema.org',
+            '@graph': [
+                {
+                    '@type': 'Course',
+                    'name': 'Lộ Trình 12 Chặng Luyện Thi Chuyên Tin & Thuật Toán',
+                    'description': context['meta_description'],
+                    'provider': {
+                        '@type': 'EducationalOrganization',
+                        'name': 'VCoderLog Arena',
+                        'url': 'https://arena.vcoderlog.com/',
+                    },
+                    'inLanguage': 'vi',
+                    'url': 'https://arena.vcoderlog.com/roadmap/',
+                },
+                {
+                    '@type': 'ItemList',
+                    'name': '12 Chặng Học Tập VCoderLog Arena',
+                    'itemListElement': stage_items,
+                },
+                {
+                    '@type': 'BreadcrumbList',
+                    'itemListElement': [
+                        {'@type': 'ListItem', 'position': 1, 'name': 'Trang chủ', 'item': 'https://arena.vcoderlog.com/'},
+                        {'@type': 'ListItem', 'position': 2, 'name': 'Roadmap 12 Chặng', 'item': 'https://arena.vcoderlog.com/roadmap/'},
+                    ],
+                },
+            ],
+        }, ensure_ascii=False)
         context['active_level_filter'] = self.request.GET.get('level', 'all')
         if context['active_level_filter'] not in ('all', 'basic', 'advanced'):
             context['active_level_filter'] = 'all'

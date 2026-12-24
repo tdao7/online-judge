@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('Cập nhật đồng thuận dữ liệu cá nhân', 'Update Personal Data Consent') }} — {{ SITE_NAME }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block media %}
     <link rel="stylesheet" href="{{ static('auth-workspace.css') ~ '?v=20261208_01' }}">

@@ -394,8 +394,42 @@ class ProblemDetail(ProblemMixin, SolvedProblemMixin, CommentedDetailView):
         if not self.object.og_image or not self.object.summary:
             metadata = generate_opengraph('generated-meta-problem:%s:%d' % (context['language'], self.object.id),
                                           context['description'], 'problem')
-        context['meta_description'] = self.object.summary or metadata[0]
-        context['og_image'] = self.object.og_image or metadata[1]
+        meta_desc = self.object.summary or metadata[0]
+        if not meta_desc or len(str(meta_desc).strip()) < 40:
+            meta_desc = (
+                f'Giải bài tập thuật toán {self.object.name} ({self.object.code}) trên VCoderLog Arena — '
+                f'chấm bài tự động chuẩn OI/ACM với 61 ngôn ngữ lập trình.'
+            )
+        context['meta_description'] = meta_desc
+        context['og_title'] = f'{self.object.name} ({self.object.code}) — VCoderLog Arena'
+        context['og_image'] = self.object.og_image or metadata[1] or ''
+        import json as _json
+        context['json_ld'] = _json.dumps({
+            '@context': 'https://schema.org',
+            '@graph': [
+                {
+                    '@type': 'LearningResource',
+                    'name': f'{self.object.name} ({self.object.code})',
+                    'description': meta_desc,
+                    'educationalUse': 'Practice',
+                    'inLanguage': 'vi',
+                    'url': f'https://arena.vcoderlog.com/problem/{self.object.code}',
+                    'provider': {
+                        '@type': 'EducationalOrganization',
+                        'name': 'VCoderLog Arena',
+                        'url': 'https://arena.vcoderlog.com/',
+                    },
+                },
+                {
+                    '@type': 'BreadcrumbList',
+                    'itemListElement': [
+                        {'@type': 'ListItem', 'position': 1, 'name': 'Trang chủ', 'item': 'https://arena.vcoderlog.com/'},
+                        {'@type': 'ListItem', 'position': 2, 'name': 'Kho bài tập', 'item': 'https://arena.vcoderlog.com/problems/'},
+                        {'@type': 'ListItem', 'position': 3, 'name': self.object.name, 'item': f'https://arena.vcoderlog.com/problem/{self.object.code}'},
+                    ],
+                },
+            ],
+        }, ensure_ascii=False)
         context['enable_comments'] = settings.DMOJ_ENABLE_COMMENTS
 
         context['vote_perm'] = self.object.vote_permission_for_user(user)
@@ -748,6 +782,12 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, ListView
 
     def get_context_data(self, **kwargs):
         context = super(ProblemList, self).get_context_data(**kwargs)
+        if not self.in_contest:
+            context['meta_description'] = (
+                'Kho hơn 2.479 bài tập lập trình thuật toán & đề thi Chuyên Tin trên VCoderLog Arena — '
+                'đầy đủ từ cơ bản đến nâng cao, chấm tự động chuẩn OI/ACM với 61 ngôn ngữ.'
+            )
+            context['og_title'] = 'Kho Bài Tập Thuật Toán & Luyện Thi Chuyên Tin — VCoderLog Arena'
         context['hide_solved'] = 0 if self.in_contest else int(self.hide_solved)
         context['show_types'] = 0 if self.in_contest else int(self.show_types)
         context['has_public_editorial'] = 0 if self.in_contest else int(self.has_public_editorial)

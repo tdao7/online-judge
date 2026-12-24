@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t("Lộ Trình Học Tập (Learning Roadmap)", "Learning Roadmap") }}{% endblock %}
+{% block title %}{{ t("Lộ Trình 12 Chặng Luyện Thi Chuyên Tin & Thuật Toán — VCoderLog Arena", "12-Stage Competitive Programming Roadmap — VCoderLog Arena") }}{% endblock %}
+
+{% block extra_json_ld %}
+    {% if roadmap_json_ld %}
+        <script type="application/ld+json">{{ roadmap_json_ld|safe }}</script>
+    {% endif %}
+{% endblock %}
 
 {% block media %}
     {{ super() }}

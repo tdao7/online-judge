@@ -23,7 +23,7 @@ class UserSitemap(Sitemap):
     priority = 0.5
 
     def items(self):
-        return User.objects.values_list('username')
+        return User.objects.exclude(username__in=['roadmap_student_test']).values_list('username')
 
     def location(self, obj):
         return reverse('user_page', args=obj)
@@ -119,10 +119,15 @@ sitemaps = {
     'home': HomePageSitemap,
     'pages': UrlSitemap([
         {'location': '/about/', 'priority': 0.9},
-        {'location': '/roadmap/', 'priority': 0.9},
+        {'location': '/roadmap/', 'priority': 0.95},
+        {'location': '/problems/', 'priority': 0.9},
+        {'location': '/contests/', 'priority': 0.9},
+        {'location': '/users/', 'priority': 0.7},
         {'location': '/arena/exams/', 'priority': 0.85},
         {'location': '/arena/duels/', 'priority': 0.85},
+        {'location': '/arena/certificates/', 'priority': 0.8},
         {'location': '/arena/community/', 'priority': 0.85},
+        {'location': '/arena/support/', 'priority': 0.75},
     ]),
     'community': CommunityArticleSitemap,
     'problem': ProblemSitemap,

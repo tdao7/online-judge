@@ -30,8 +30,8 @@ DEBUG = True
 ALLOWED_HOSTS = []
 
 SITE_ID = 1
-SITE_NAME = 'VCoder Arena'
-SITE_LONG_NAME = 'VCoder Arena'
+SITE_NAME = 'VCoderLog Arena'
+SITE_LONG_NAME = 'VCoderLog Arena'
 SITE_ADMIN_EMAIL = ''
 
 DMOJ_REQUIRE_STAFF_2FA = True
