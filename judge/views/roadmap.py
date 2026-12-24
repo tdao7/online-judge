@@ -364,12 +364,9 @@ ROADMAP_FREE_ADVANCED_PREVIEW_COUNT = 3
 
 
 def is_vcoderlog_student(user):
-    """Return True if user is an enrolled VCoderLog student, staff, or superuser."""
-    if not user or not getattr(user, 'is_authenticated', False):
-        return False
-    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
-        return True
-    return user.groups.filter(name=VCODERLOG_STUDENT_GROUP).exists()
+    """Return True if user has active Roadmap Pro/Legend membership, VCoderLog Student group, staff, or superuser."""
+    from arena.billing import has_roadmap_pro_access
+    return has_roadmap_pro_access(user)
 
 
 def get_roadmap_problem_sublevel(problem):
@@ -983,6 +980,11 @@ class RoadmapView(TitleMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         roadmap_data = build_roadmap_data(self.request.user, include_problems=True)
         context.update(roadmap_data)
+        from arena.billing import get_active_plans, get_user_active_membership, get_user_badge_info
+        lang_code = getattr(self.request, 'LANGUAGE_CODE', 'vi')
+        context['active_membership'] = get_user_active_membership(self.request.user)
+        context['user_badge'] = get_user_badge_info(self.request.user, lang=lang_code)
+        context['roadmap_plans'] = get_active_plans(lang=lang_code)
         context['nav_tab'] = 'roadmap'
         from arena.services import t
         context['meta_description'] = t('Lộ trình luyện thi Chuyên Tin 12 chặng từ Cơ bản đến Nâng cao trên VCoder Arena với hơn 1.600 bài tập có gợi ý AI và chứng chỉ.', '12-stage structured competitive programming roadmap from Basics to Algorithms & DS on VCoder Arena with AI hints and certificates.')

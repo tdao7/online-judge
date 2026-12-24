@@ -15,6 +15,7 @@ class PrivacyReconsentMiddleware:
         '/arena/reconsent/',
         '/arena/guardian/',
         '/arena/privacy-center/',
+        '/arena/api/payments/sepay/webhook/',
         '/i18n/setlang/',
         '/accounts/logout/',
         '/accounts/login/',

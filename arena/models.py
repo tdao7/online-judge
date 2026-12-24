@@ -329,3 +329,183 @@ class SecurityAuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.actor_username} {self.event_type} ({self.status})"
+
+
+class PaymentSetting(models.Model):
+    WEBHOOK_AUTH_CHOICES = (
+        ('API_KEY', 'API Key Header'),
+        ('HMAC_SHA256', 'HMAC-SHA256 Signature'),
+        ('BOTH', 'Both API Key & HMAC'),
+    )
+    setting_key = models.CharField(max_length=48, unique=True, default='DEFAULT')
+    bank_name = models.CharField(max_length=120, default='TPBank')
+    bank_bin = models.CharField(max_length=16, default='970423')
+    account_number = models.CharField(max_length=48, blank=True)
+    account_name = models.CharField(max_length=160, default='VCODERLOG')
+    display_name = models.CharField(max_length=160, default='TPBank - VCoderLog Arena')
+    payment_code_prefix = models.CharField(max_length=12, default='VCAR')
+    qr_enabled = models.BooleanField(default=True)
+    support_zalo = models.CharField(max_length=64, default='083.55.28.228')
+
+    sepay_enabled = models.BooleanField(default=False)
+    api_base_url = models.CharField(max_length=255, default='https://userapi.sepay.vn')
+    api_token = models.TextField(blank=True)
+    webhook_secret = models.TextField(blank=True)
+    webhook_auth_mode = models.CharField(max_length=24, choices=WEBHOOK_AUTH_CHOICES, default='API_KEY')
+    webhook_ip_whitelist = models.TextField(blank=True)
+    auto_confirm_enabled = models.BooleanField(default=True)
+    last_webhook_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Payment Setting (VietQR / SePay)'
+        verbose_name_plural = 'Payment Settings (VietQR / SePay)'
+
+    def __str__(self):
+        return f"{self.display_name} ({self.bank_bin})"
+
+
+class MembershipPlan(models.Model):
+    BADGE_TIER_CHOICES = (
+        ('pro', 'PRO'),
+        ('legend', 'LEGEND'),
+    )
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=120)
+    name_en = models.CharField(max_length=120, blank=True)
+    tagline = models.CharField(max_length=240, blank=True)
+    tagline_en = models.CharField(max_length=240, blank=True)
+    price_vnd = models.PositiveIntegerField()
+    original_price_vnd = models.PositiveIntegerField(default=0)
+    duration_days = models.PositiveIntegerField(default=365)
+    is_lifetime = models.BooleanField(default=False)
+    badge_tier = models.CharField(max_length=24, choices=BADGE_TIER_CHOICES, default='pro')
+    badge_label = models.CharField(max_length=24, default='PRO')
+    badge_icon = models.CharField(max_length=40, default='fa-diamond')
+    ai_daily_limit = models.PositiveIntegerField(default=60)
+    features_json = models.TextField(default='[]')
+    is_featured = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ('sort_order', 'price_vnd')
+        verbose_name = 'Membership Plan'
+        verbose_name_plural = 'Membership Plans'
+
+    def __str__(self):
+        return f"{self.code} - {self.name} ({self.price_vnd:,}đ)"
+
+
+class PaymentOrder(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Chờ thanh toán'),
+        ('PROOF_SUBMITTED', 'Đã báo chuyển khoản'),
+        ('PAID', 'Đã thanh toán'),
+        ('OVERPAID', 'Thanh toán dư'),
+        ('UNDERPAID', 'Thanh toán thiếu'),
+        ('EXPIRED', 'Hết hạn'),
+        ('CANCELLED', 'Đã hủy'),
+    )
+    payment_code = models.CharField(max_length=32, unique=True, db_index=True)
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='payment_orders')
+    plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT)
+    expected_amount_vnd = models.PositiveIntegerField()
+    received_amount_vnd = models.PositiveIntegerField(default=0)
+    bank_bin = models.CharField(max_length=16, default='970423')
+    bank_name = models.CharField(max_length=120, default='TPBank')
+    account_number = models.CharField(max_length=48, blank=True)
+    account_name = models.CharField(max_length=160, blank=True)
+    qr_payload = models.TextField(blank=True)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='PENDING', db_index=True)
+    proof_note = models.CharField(max_length=255, blank=True)
+    expires_at = models.DateTimeField(db_index=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='verified_payment_orders')
+    provider_tx_id = models.CharField(max_length=128, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        verbose_name = 'Payment Order'
+        verbose_name_plural = 'Payment Orders'
+
+    def __str__(self):
+        return f"{self.payment_code} ({self.user.username} - {self.plan.code} - {self.status})"
+
+
+class UserMembership(models.Model):
+    STATUS_CHOICES = (
+        ('ACTIVE', 'Đang hoạt động'),
+        ('EXPIRED', 'Hết hạn'),
+        ('REPLACED', 'Đã nâng cấp'),
+        ('CANCELLED', 'Đã hủy'),
+    )
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='arena_memberships')
+    plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE', db_index=True)
+    is_lifetime = models.BooleanField(default=False)
+    started_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    source_order = models.ForeignKey(PaymentOrder, null=True, blank=True, on_delete=models.SET_NULL, related_name='activated_memberships')
+    granted_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='granted_memberships')
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('-is_lifetime', '-expires_at', '-created_at')
+        verbose_name = 'User Membership'
+        verbose_name_plural = 'User Memberships'
+
+    def __str__(self):
+        exp = 'LIFETIME' if self.is_lifetime else (self.expires_at.strftime('%Y-%m-%d') if self.expires_at else 'N/A')
+        return f"{self.user.username}: {self.plan.code} [{self.status} -> {exp}]"
+
+
+class PaymentTransaction(models.Model):
+    provider = models.CharField(max_length=24, default='SEPAY')
+    provider_tx_id = models.CharField(max_length=128, blank=True, db_index=True)
+    dedup_fingerprint = models.CharField(max_length=64, unique=True)
+    order = models.ForeignKey(PaymentOrder, null=True, blank=True, on_delete=models.SET_NULL, related_name='transactions')
+    gateway = models.CharField(max_length=64, blank=True)
+    account_number = models.CharField(max_length=48, blank=True)
+    transfer_type = models.CharField(max_length=16, default='in')
+    amount_vnd = models.PositiveIntegerField(default=0)
+    reference_code = models.CharField(max_length=128, blank=True)
+    content = models.TextField(blank=True)
+    transaction_date = models.CharField(max_length=64, blank=True)
+    raw_payload_json = models.TextField(blank=True)
+    reconciled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        verbose_name = 'Payment Transaction'
+        verbose_name_plural = 'Payment Transactions'
+
+    def __str__(self):
+        return f"{self.provider} {self.amount_vnd:,}đ ({self.reference_code or self.provider_tx_id})"
+
+
+class PaymentWebhookLog(models.Model):
+    provider = models.CharField(max_length=24, default='SEPAY')
+    http_status = models.PositiveSmallIntegerField(default=200)
+    auth_mode = models.CharField(max_length=32, blank=True)
+    signature_valid = models.BooleanField(default=False)
+    remote_ip = models.CharField(max_length=64, blank=True)
+    provider_tx_id = models.CharField(max_length=128, blank=True)
+    processing_status = models.CharField(max_length=48, blank=True)
+    error_message = models.TextField(blank=True)
+    payload_preview = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        verbose_name = 'Payment Webhook Log'
+        verbose_name_plural = 'Payment Webhook Logs'
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M} [{self.http_status}] {self.processing_status}"

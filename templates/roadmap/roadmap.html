@@ -4,7 +4,7 @@
 
 {% block media %}
     {{ super() }}
-    <link rel="stylesheet" href="{{ static('roadmap.css') ~ '?v=20261210_01' }}">
+    <link rel="stylesheet" href="{{ static('roadmap.css') ~ '?v=20261224_06' }}">
 {% endblock %}
 
 {% block js_media %}
@@ -34,6 +34,17 @@
                         <i class="fa {{ learner_rank.icon }}" aria-hidden="true"></i>
                         <span>{{ learner_rank.title }}</span>
                     </span>
+                    {% if user_badge is defined and user_badge %}
+                        <a href="{{ url('arena_billing') }}" class="arena-tier-badge {{ user_badge.css_class }}" style="text-decoration:none;padding:4px 10px;font-size:11px;" title="{{ user_badge.title }}">
+                            <i class="fa {{ user_badge.icon }}" aria-hidden="true"></i>
+                            <span>
+                                {{ user_badge.label }}
+                                {% if active_membership is defined and active_membership %}
+                                    {% if active_membership.is_lifetime %}• {{ t('Trọn đời', 'Lifetime') }}{% elif active_membership.expires_at %}• {{ t('đến', 'until') }} {{ active_membership.expires_at|date('d/m/Y') }}{% endif %}
+                                {% endif %}
+                            </span>
+                        </a>
+                    {% endif %}
                 </div>
 
                 <h1 class="roadmap-hero-title">
@@ -377,27 +388,24 @@
     {% if not can_access_advanced_roadmap %}
     <div class="roadmap-advanced-lock-banner" id="roadmap-advanced-lock-banner">
         <div class="ralb-left">
-            <div class="ralb-icon"><i class="fa {% if not request.user.is_authenticated %}fa-user-plus{% else %}fa-lock{% endif %}" aria-hidden="true"></i></div>
+            <div class="ralb-icon"><i class="fa fa-diamond" aria-hidden="true"></i></div>
             <div class="ralb-copy">
-                {% if not request.user.is_authenticated %}
-                    <h3>{{ t('Lộ trình Cơ bản & Nâng cao: Xem trước 3 bài Nâng cao đầu mỗi chương', 'Structured Roadmap: Basic Tier + First 3 Advanced Previews per Stage') }}</h3>
-                    <p>{{ t('Trong mỗi chương (Chặng 1 – 12), lộ trình hiển thị đầy đủ phần Cơ bản (🌱) và 3 bài Nâng cao (🚀) đầu tiên để xem trước. Các bài Nâng cao tuyển chọn còn lại trên Roadmap được ẩn cho tới khi bạn đăng ký Học viên VCoderLog (Zalo/Hotline 083.55.28.228). Bạn vẫn có thể mở bài trực tiếp từ Kho bài tập.', 'Each chapter shows all Basic problems and previews the first 3 Advanced problems. Remaining curated Advanced roadmap problems are hidden for non-students (enroll via Hotline/Zalo 083.55.28.228). Direct problem links from the catalog remain open.') }}</p>
-                {% else %}
-                    <h3>{{ t('Đã mở khóa toàn bộ Cơ bản (🌱) & 3 bài Nâng cao (🚀) xem trước mỗi chương', 'All Basic Problems Unlocked & First 3 Advanced Previews Open per Stage') }}</h3>
-                    <p>{{ t('Lộ trình hiển thị toàn bộ bài Cơ bản (🌱) và 3 bài Nâng cao (🚀) đầu tiên trong mỗi chương. Phần bài tập Nâng cao chuyên sâu còn lại trên Roadmap được ẩn dành riêng cho Học viên VCoderLog (Zalo/Hotline 083.55.28.228).', 'The Roadmap displays all Basic problems and the first 3 Advanced problems per stage. Remaining curated Advanced roadmap problems are hidden for enrolled VCoderLog Students (Hotline/Zalo 083.55.28.228).') }}</p>
-                {% endif %}
+                <h3>{{ t('Mở khóa toàn bộ Roadmap Nâng cao — Chỉ 159.000đ/năm hoặc 299.000đ trọn đời', 'Unlock Full Advanced Roadmap — 159,000đ/yr or 299,000đ Lifetime') }}</h3>
+                <p>
+                    {{ t('Toàn bộ bài tập Nâng cao vẫn có đầy đủ và miễn phí bên ngoài', 'All Advanced problems are already 100% free inside') }}
+                    <a href="{{ url('problem_list') }}" style="color:#C2410C;font-weight:700;text-decoration:underline;">{{ t('Kho bài tập (/problems/)', 'Problems (/problems/)') }}</a>,
+                    {{ t('nhưng chưa được sắp xếp thành lộ trình tăng dần theo 12 chuyên đề. Roadmap hiện mở đầy đủ phần Cơ bản (🌱) & xem trước 3 bài Nâng cao (🚀) mỗi chương. Nâng cấp Pro/Legend để mở khóa full lộ trình đã tuyển chọn, tăng gấp 3×–7,5× lượt AI Sensei và nhận huy hiệu độc quyền.', 'just not curated into a progressive 12-stage roadmap. Currently showing all Basic stages plus 3 Advanced previews per stage. Upgrade to Pro/Legend to unlock the full curated roadmap, 3×–7.5× AI Sensei quota, and exclusive badges.') }}
+                </p>
             </div>
         </div>
         <div class="ralb-actions">
-            {% if not request.user.is_authenticated %}
-                <a href="{{ url('auth_login') }}?next={{ url('roadmap') }}" class="ralb-btn ralb-btn-secondary">
-                    <i class="fa fa-sign-in" aria-hidden="true"></i>
-                    <span>{{ t('Đăng nhập / Đăng ký', 'Sign in / Register') }}</span>
-                </a>
-            {% endif %}
-            <a href="https://edu.vcoderlog.com/lien-he" target="_blank" rel="noopener" class="ralb-btn ralb-btn-primary">
-                <i class="fa fa-graduation-cap" aria-hidden="true"></i>
-                <span>{{ t('Đăng ký học viên VCoderLog', 'Enroll at VCoderLog') }}</span>
+            <a href="{{ url('arena_upgrade') }}" class="ralb-btn ralb-btn-primary">
+                <i class="fa fa-bolt" aria-hidden="true"></i>
+                <span>{{ t('Mở khóa từ 159k/năm', 'Unlock from 159k/yr') }}</span>
+            </a>
+            <a href="{{ url('problem_list') }}" class="ralb-btn ralb-btn-secondary">
+                <i class="fa fa-folder-open-o" aria-hidden="true"></i>
+                <span>{{ t('Xem miễn phí ở Kho bài tập', 'Browse Free Problems') }}</span>
             </a>
         </div>
     </div>

@@ -6,6 +6,7 @@ from django.contrib.auth.models import AbstractUser
 
 from judge.models import Profile
 from arena.privacy import user_affiliation_label
+from arena.billing import get_user_badge_info
 from . import registry
 
 _PALETTES = (
@@ -79,3 +80,8 @@ def gravatar(email, size=80, default=None):
 @registry.function
 def user_affiliation(profile_or_user, lang='vi'):
     return user_affiliation_label(profile_or_user, lang=lang)
+
+
+@registry.function
+def user_tier_badge(profile_or_user, lang='vi'):
+    return get_user_badge_info(profile_or_user, lang=lang)

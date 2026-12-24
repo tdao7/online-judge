@@ -55,6 +55,7 @@
         <link rel="stylesheet" type="text/css" href="{{ static('libs/clipboard/tooltip.css') }}">
         <link rel="stylesheet" type="text/css" href="{{ static('libs/select2/select2.css') }}">
     {% endcompress %}
+    <link rel="stylesheet" href="{{ static('arena-billing.css') }}?v=20261224_01">
     <script src="{{ static('app-shell-controller.js') }}?v=20261123_09"></script>
 
     <link rel="canonical" href="{{ DMOJ_SCHEME }}://{{ DMOJ_CANONICAL|default(site.domain) }}{{ request.get_full_path() }}">
@@ -222,6 +223,7 @@
                                     <a href="{{ url('arena_classrooms') }}" class="arena-nav-sublink"><i class="fa fa-users"></i> {{ t('Lớp học & Đội tuyển', 'Classrooms & Teams') }}</a>
                                     <a href="{{ url('arena_notes') }}" class="arena-nav-sublink"><i class="fa fa-bookmark"></i> {{ t('Sổ tay & Ôn tập', 'Revision Notebook') }}</a>
                                     <a href="{{ url('arena_community') }}" class="arena-nav-sublink"><i class="fa fa-comments"></i> {{ t('Cộng đồng Thuật toán', 'Algorithm Community') }}</a>
+                                    <a href="{{ url('arena_upgrade') }}" class="arena-nav-sublink" style="color:#C2410C;font-weight:700;"><i class="fa fa-diamond"></i> {{ t('Nâng cấp Pro / Legend', 'Upgrade Pro / Legend') }}</a>
                                 </div>
                             </li>
                         </ul>
@@ -404,20 +406,35 @@
                     <!-- User Profile Dropdown Pill / Authentication Links -->
                     <div id="user-links" class="header-user-menu">
                         {% if request.user.is_authenticated %}
+                            {% set nav_badge = user_tier_badge(request.profile, LANGUAGE_CODE) %}
                             <div class="user-pill-dropdown" id="user-pill-dropdown">
                                 <button type="button" class="user-pill-trigger" id="user-pill-trigger" aria-haspopup="true" aria-expanded="false">
                                     <span class="user-avatar-circle">
                                         <img src="{{ gravatar(request.user, 32) }}" width="28" height="28" alt="{{ request.profile.display_name }}" class="user-avatar-img">
                                     </span>
                                     <span class="user-pill-name">{{ request.profile.display_name }}</span>
+                                    {% if nav_badge %}
+                                        <span class="arena-tier-badge {{ nav_badge.css_class }}" title="{{ nav_badge.title }}"><i class="fa {{ nav_badge.icon }}" aria-hidden="true"></i> {{ nav_badge.label }}</span>
+                                    {% endif %}
                                     <i class="fa fa-chevron-down chevron-icon" aria-hidden="true"></i>
                                 </button>
                                 <ul class="user-dropdown-menu" id="user-dropdown-menu" role="menu">
                                     <li class="dropdown-header">
-                                        <div class="dropdown-user-name">{{ request.profile.display_name }}</div>
+                                        <div class="dropdown-user-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                            <span>{{ request.profile.display_name }}</span>
+                                            {% if nav_badge %}
+                                                <span class="arena-tier-badge {{ nav_badge.css_class }}" title="{{ nav_badge.title }}"><i class="fa {{ nav_badge.icon }}" aria-hidden="true"></i> {{ nav_badge.label }}</span>
+                                            {% endif %}
+                                        </div>
                                         <div class="dropdown-user-handle">@{{ request.user.username }}</div>
                                     </li>
                                     <li class="dropdown-divider"></li>
+                                    <li>
+                                        <a href="{{ url('arena_billing') if nav_badge else url('arena_upgrade') }}" class="dropdown-item" role="menuitem" style="color:#C2410C;font-weight:700;">
+                                            <i class="fa {{ nav_badge.icon if nav_badge else 'fa-diamond' }} fa-fw"></i>
+                                            {{ t('Gói thành viên & Hóa đơn', 'Membership & Billing') if nav_badge else t('Nâng cấp Pro / Legend', 'Upgrade Pro / Legend') }}
+                                        </a>
+                                    </li>
                                     <li>
                                         <a href="{{ url('user_page') }}" class="dropdown-item" role="menuitem">
                                             <i class="fa fa-user-circle-o fa-fw"></i> {{ _('Profile') }}

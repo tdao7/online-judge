@@ -65,7 +65,9 @@
                     <img src="{{ gravatar(podium.rank_2, 90) }}" class="podium-avatar" alt="{{ podium.rank_2.user.username }}">
                 </div>
                 <h3 class="podium-username">
+                    {% set p2_badge = user_tier_badge(podium.rank_2, LANGUAGE_CODE) %}
                     <a href="{{ url('user_page', podium.rank_2.user.username) }}">{{ podium.rank_2.display_name }}</a>
+                    {% if p2_badge %}<span class="arena-tier-badge {{ p2_badge.css_class }}" title="{{ p2_badge.title }}" style="margin-left:4px;"><i class="fa {{ p2_badge.icon }}"></i> {{ p2_badge.label }}</span>{% endif %}
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
@@ -94,7 +96,9 @@
                     <img src="{{ gravatar(podium.rank_1, 100) }}" class="podium-avatar" alt="{{ podium.rank_1.user.username }}">
                 </div>
                 <h3 class="podium-username">
+                    {% set p1_badge = user_tier_badge(podium.rank_1, LANGUAGE_CODE) %}
                     <a href="{{ url('user_page', podium.rank_1.user.username) }}">{{ podium.rank_1.display_name }}</a>
+                    {% if p1_badge %}<span class="arena-tier-badge {{ p1_badge.css_class }}" title="{{ p1_badge.title }}" style="margin-left:4px;"><i class="fa {{ p1_badge.icon }}"></i> {{ p1_badge.label }}</span>{% endif %}
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
@@ -122,7 +126,9 @@
                     <img src="{{ gravatar(podium.rank_3, 90) }}" class="podium-avatar" alt="{{ podium.rank_3.user.username }}">
                 </div>
                 <h3 class="podium-username">
+                    {% set p3_badge = user_tier_badge(podium.rank_3, LANGUAGE_CODE) %}
                     <a href="{{ url('user_page', podium.rank_3.user.username) }}">{{ podium.rank_3.display_name }}</a>
+                    {% if p3_badge %}<span class="arena-tier-badge {{ p3_badge.css_class }}" title="{{ p3_badge.title }}" style="margin-left:4px;"><i class="fa {{ p3_badge.icon }}"></i> {{ p3_badge.label }}</span>{% endif %}
                 </h3>
                 <div class="podium-country">
                     <i class="fa fa-map-marker"></i>
@@ -173,9 +179,13 @@
                                         <div class="user-cell-wrap">
                                             <img src="{{ gravatar(u, 36) }}" class="user-avatar-mini" alt="{{ u.user.username }}">
                                             <div class="user-text-wrap">
+                                                {% set row_badge = user_tier_badge(u, LANGUAGE_CODE) %}
                                                 <a href="{{ url('user_page', u.user.username) }}" class="user-name-link rating-{{ u.rating_class }}">
                                                     {{ u.display_name }}
                                                 </a>
+                                                {% if row_badge %}
+                                                    <span class="arena-tier-badge {{ row_badge.css_class }}" title="{{ row_badge.title }}" style="margin-left:5px;"><i class="fa {{ row_badge.icon }}"></i> {{ row_badge.label }}</span>
+                                                {% endif %}
                                                 <span class="user-country-tag">
                                                     <i class="fa fa-map-marker"></i>
                                                     {{ user_affiliation(u, LANGUAGE_CODE) }}

@@ -1,5 +1,5 @@
 from django.urls import path
-from . import privacy_views, views
+from . import billing_views, privacy_views, views
 
 urlpatterns = [
     path("api/problem/<str:code>/hints/", views.problem_hints_api, name="arena_problem_hints_api"),
@@ -38,4 +38,12 @@ urlpatterns = [
     path('security/revoke-sessions/', privacy_views.security_revoke_sessions_view, name='security_revoke_sessions'),
     path('security/set-password/', privacy_views.security_set_password_view, name='security_set_password'),
     path('security/disconnect-google/', privacy_views.security_disconnect_google_view, name='security_disconnect_google'),
+    path('upgrade/', billing_views.upgrade_pricing_view, name='arena_upgrade'),
+    path('billing/', billing_views.billing_history_view, name='arena_billing'),
+    path('billing/checkout/start/', billing_views.create_checkout_view, name='arena_billing_start'),
+    path('billing/checkout/<str:payment_code>/', billing_views.checkout_detail_view, name='arena_billing_checkout'),
+    path('billing/qr/<str:payment_code>.png', billing_views.vietqr_image_view, name='arena_billing_qr'),
+    path('api/billing/orders/<str:payment_code>/status/', billing_views.order_status_api, name='arena_billing_order_status'),
+    path('api/billing/orders/<str:payment_code>/confirm-transfer/', billing_views.submit_proof_note_api, name='arena_billing_confirm_transfer'),
+    path('api/payments/sepay/webhook/', billing_views.sepay_webhook_view, name='arena_sepay_webhook'),
 ]

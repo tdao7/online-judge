@@ -47,14 +47,20 @@
         <div class="user-hero-inner">
 
             <!-- Left: Avatar + Identity Badges + Meta -->
+            {% set profile_tier_badge = user_tier_badge(user, LANGUAGE_CODE) %}
             <div class="user-identity-col">
-                <div class="user-avatar-wrap {{ avatar_frame|default('tier-newbie') }}">
+                <div class="user-avatar-wrap {{ avatar_frame|default('tier-newbie') }} {{ profile_tier_badge.avatar_ring if profile_tier_badge else '' }}">
                     <img src="{{ gravatar(user, 110) }}" class="user-hero-avatar" alt="{{ user.user.username }}">
                 </div>
 
                 <div class="user-identity-info">
                     <div class="user-name-row">
                         <h1 class="user-display-name">{{ user.display_name }}</h1>
+                        {% if profile_tier_badge %}
+                            <span class="arena-tier-badge {{ profile_tier_badge.css_class }}" title="{{ profile_tier_badge.title }}">
+                                <i class="fa {{ profile_tier_badge.icon }}" aria-hidden="true"></i> {{ profile_tier_badge.label }}
+                            </span>
+                        {% endif %}
                         <span class="verified-badge-icon" title="{{ t('Thành viên VCoder Arena', 'VCoder Arena Member') }}">
                             <i class="fa fa-check-circle"></i>
                         </span>

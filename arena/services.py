@@ -576,14 +576,23 @@ def generate_problem_hints(problem):
 
 
 def ask_ai_sensei(profile, problem, source_code, language, verdict="", mode="debug", user_question=""):
+    from arena.billing import get_user_sensei_daily_limit, has_roadmap_pro_access
     today_start = timezone.localtime(timezone.now()).replace(hour=0, minute=0, second=0, microsecond=0)
-    daily_limit = getattr(settings, "ARENA_SENSEI_DAILY_LIMIT", 20)
+    daily_limit = get_user_sensei_daily_limit(profile.user)
     used_today = AISenseiLog.objects.filter(profile=profile, created_at__gte=today_start).count()
     if used_today >= daily_limit:
+        is_pro = has_roadmap_pro_access(profile.user)
+        msg = (
+            f"Bạn đã dùng hết {daily_limit} lượt AI Sensei trong ngày hôm nay. Hãy quay lại vào ngày mai nhé!"
+            if is_pro
+            else f"Bạn đã dùng hết {daily_limit} lượt AI Sensei miễn phí hôm nay. Nâng cấp Arena Pro (60 lượt/ngày) hoặc Legend (150 lượt/ngày) để tiếp tục luyện tập!"
+        )
         return {
             "ok": False,
-            "error": f"Bạn đã dùng hết {daily_limit} lượt AI Sensei trong ngày hôm nay. Hãy quay lại vào ngày mai nhé!",
+            "error": msg,
             "remaining": 0,
+            "daily_limit": daily_limit,
+            "upgrade_url": "/arena/upgrade/" if not is_pro else "",
         }
 
     desc_excerpt = (problem.description or "")[:2500]
@@ -631,6 +640,7 @@ def ask_ai_sensei(profile, problem, source_code, language, verdict="", mode="deb
         "ok": True,
         "response_md": reply,
         "remaining": max(0, daily_limit - used_today - 1),
+        "daily_limit": daily_limit,
     }
 
 
