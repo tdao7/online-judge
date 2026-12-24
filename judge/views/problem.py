@@ -1221,9 +1221,9 @@ class ProblemRunView(View):
                 if lang_key == 'PYPY3':
                     run_cmd = ['/opt/pypy3/bin/pypy3', src_file]
                 elif lang_key == 'PY2':
-                    run_cmd = ['python2', src_file]
+                    run_cmd = ['/usr/bin/python2.7', src_file]
                 else:
-                    run_cmd = ['python3', src_file]
+                    run_cmd = ['/usr/bin/python3', src_file]
             elif lang_key in ('C', 'C11'):
                 src_file = f'{work_dir}/main.c'
                 bin_file = f'{work_dir}/main'
@@ -1233,7 +1233,7 @@ class ProblemRunView(View):
                 comp = subprocess.run(
                     ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
                      'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     'gcc', '-Wall', '-DONLINE_JUDGE', '-O2', std_c, src_file, '-o', bin_file, '-lm'],
+                     '/usr/bin/gcc', '-Wall', '-DONLINE_JUDGE', '-O2', std_c, src_file, '-o', bin_file, '-lm'],
                     capture_output=True, text=True, timeout=35
                 )
                 if comp.returncode == 124:
@@ -1250,7 +1250,7 @@ class ProblemRunView(View):
                 comp = subprocess.run(
                     ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
                      'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     'g++', '-Wall', '-DONLINE_JUDGE', '-O2', std_flag, src_file, '-o', bin_file, '-lm'],
+                     '/usr/bin/g++', '-Wall', '-DONLINE_JUDGE', '-O2', std_flag, src_file, '-o', bin_file, '-lm'],
                     capture_output=True, text=True, timeout=35
                 )
                 if comp.returncode == 124:
@@ -1267,23 +1267,127 @@ class ProblemRunView(View):
                 comp = subprocess.run(
                     ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
                      'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
-                     'javac', '-encoding', 'UTF-8', '-d', work_dir, src_file],
+                     '/usr/lib/jvm/java-8-openjdk-amd64/bin/javac', '-encoding', 'UTF-8', '-d', work_dir, src_file],
                     capture_output=True, text=True, timeout=35
                 )
                 if comp.returncode == 124:
                     return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
                 if comp.returncode != 0:
                     return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
-                run_cmd = ['java', '-Xmx256m', '-XX:CompressedClassSpaceSize=64m', '-XX:MaxMetaspaceSize=128m', '-cp', work_dir, cls_name]
+                run_cmd = ['/usr/lib/jvm/java-8-openjdk-amd64/bin/java', '-Xmx256m', '-XX:CompressedClassSpaceSize=64m', '-XX:MaxMetaspaceSize=128m', '-cp', work_dir, cls_name]
+            elif lang_key == 'PAS':
+                src_file = f'{work_dir}/main.pas'
+                bin_file = f'{work_dir}/main'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
+                     '/usr/bin/fpc', '-Fe/dev/stderr', '-O2', f'-o{bin_file}', src_file],
+                    capture_output=True, text=True, timeout=35
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key == 'GO':
+                src_file = f'{work_dir}/main.go'
+                bin_file = f'{work_dir}/main'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; mkdir -p /home/judge/.cache/go-build; '
+                     'export CGO_ENABLED=0 GOCACHE=/home/judge/.cache/go-build GOPATH=/tmp/gopath_nonexistent; '
+                     'exec timeout -k 1 45 "$@"', '_',
+                     '/usr/bin/go', 'build', '-o', bin_file, src_file],
+                    capture_output=True, text=True, timeout=50
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 45s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key == 'RUST':
+                src_file = f'{work_dir}/main.rs'
+                bin_file = f'{work_dir}/main'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                comp = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 45 "$@"', '_',
+                     '/usr/bin/rustc', '-O', src_file, '-o', bin_file],
+                    capture_output=True, text=True, timeout=50
+                )
+                if comp.returncode == 124:
+                    return JsonResponse({'compile_error': 'Biên dịch quá thời gian cho phép (Compile Time Limit Exceeded > 45s).'})
+                if comp.returncode != 0:
+                    return JsonResponse({'compile_error': (comp.stderr or comp.stdout or 'Compile Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key == 'GAS64':
+                src_file = f'{work_dir}/main.asm'
+                obj_file = f'{work_dir}/main.o'
+                bin_file = f'{work_dir}/main'
+                asm_src = source if source.endswith('\n') else source + '\n'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=asm_src.encode('utf-8'), check=True, timeout=5)
+                asm = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_',
+                     '/usr/bin/x86_64-linux-gnu-as', '-o', obj_file, src_file],
+                    capture_output=True, text=True, timeout=35
+                )
+                if asm.returncode == 124:
+                    return JsonResponse({'compile_error': 'Hợp dịch quá thời gian cho phép (Compile Time Limit Exceeded > 30s).'})
+                if asm.returncode != 0:
+                    return JsonResponse({'compile_error': (asm.stderr or asm.stdout or 'Assemble Error')[:2000]})
+                uses_libc = bool(re.search(r'^[#;@|!]\s*features:\s*.*\blibc\b', asm_src, re.M))
+                link_cmd = (
+                    ['/usr/bin/gcc', '-no-pie', '-o', bin_file, obj_file]
+                    if uses_libc
+                    else ['/usr/bin/x86_64-linux-gnu-ld', '-s', '-o', bin_file, '-m', 'elf_x86_64', obj_file]
+                )
+                lnk = subprocess.run(
+                    ['docker', 'exec', 'dmoj-judge-runner', 'bash', '-c',
+                     'ulimit -c 0; exec timeout -k 1 30 "$@"', '_'] + link_cmd,
+                    capture_output=True, text=True, timeout=35
+                )
+                if lnk.returncode != 0:
+                    return JsonResponse({'compile_error': (lnk.stderr or lnk.stdout or 'Link Error')[:2000]})
+                run_cmd = [bin_file]
+            elif lang_key == 'AWK':
+                src_file = f'{work_dir}/main.awk'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                run_cmd = ['/usr/bin/mawk', '-f', src_file]
+            elif lang_key == 'PERL':
+                src_file = f'{work_dir}/main.pl'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                run_cmd = ['/usr/bin/perl', '-Mre=eval', src_file]
+            elif lang_key == 'SED':
+                src_file = f'{work_dir}/main.sed'
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=source.encode('utf-8'), check=True, timeout=5)
+                run_cmd = ['/usr/bin/sed', '-f', src_file]
+            elif lang_key == 'TEXT':
+                src_file = f'{work_dir}/main.txt'
+                norm_text = source.replace('\r\n', '\n').replace('\r', '\n')
+                subprocess.run(['docker', 'exec', '-i', 'dmoj-judge-runner', 'bash', '-c', f'cat > {src_file}'],
+                               input=norm_text.encode('utf-8'), check=True, timeout=5)
+                run_cmd = ['/usr/bin/cat', src_file]
             else:
                 return JsonResponse({
-                    'error': f'Chạy thử hiện hỗ trợ C, C++, Python và Java (chưa hỗ trợ {lang_key}). Vui lòng dùng nút Nộp bài để chấm chính thức.'
+                    'error': f'Ngôn ngữ {lang_key} hiện chưa được bật trên máy chấm chạy thử. Vui lòng chọn ngôn ngữ khác hoặc dùng nút Nộp bài.'
                 }, status=400)
 
             run_tl = max(2, min(5, int(math.ceil(problem.time_limit or 2))))
             mem_kb = max(524288, min(1048576, int((problem.memory_limit or 262144) * 2)))
             if lang_key.startswith('JAVA'):
                 wrapper_cmd = f'ulimit -c 0; exec timeout -k 1 {run_tl} "$@"'
+            elif lang_key == 'GO':
+                wrapper_cmd = f'ulimit -c 0; export GOMEMLIMIT=256MiB; exec timeout -k 1 {run_tl} "$@"'
             else:
                 if lang_key == 'PYPY3':
                     mem_kb = 1572864

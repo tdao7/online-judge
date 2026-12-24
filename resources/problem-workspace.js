@@ -56,6 +56,7 @@
     const opt = select.options[select.selectedIndex];
     return {
       id: opt.value,
+      key: (opt.getAttribute('data-key') || '').toUpperCase(),
       ace: opt.getAttribute('data-ace') || 'python',
       name: opt.getAttribute('data-name') || opt.text,
       judgeInfo: opt.getAttribute('data-judge-info') || opt.getAttribute('data-info') || '',
@@ -317,6 +318,24 @@
       } else {
         fallback = 'import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));\n        // Enter your code here\n    }\n}\n';
       }
+    } else if (lang.key === 'C' || lang.key === 'C11') {
+      fallback = '#include <stdio.h>\n\nint main() {\n    // Enter your code here\n    return 0;\n}\n';
+    } else if (lang.key === 'PAS' || lang.ace === 'pascal') {
+      fallback = 'program Main;\nbegin\n  { Enter your code here }\nend.\n';
+    } else if (lang.key === 'GO' || lang.ace === 'golang') {
+      fallback = 'package main\n\nimport (\n\t"bufio"\n\t"fmt"\n\t"os"\n)\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\t_ = in\n\tfmt.Print("")\n}\n';
+    } else if (lang.key === 'RUST' || lang.ace === 'rust') {
+      fallback = 'use std::io::{self, Read};\n\nfn main() {\n    let mut input = String::new();\n    let _ = io::stdin().read_to_string(&mut input);\n    // Enter your code here\n}\n';
+    } else if (lang.key === 'GAS64' || lang.ace === 'assembly_x86') {
+      fallback = '.intel_syntax noprefix\n.text\n.global _start\n\n_start:\n    # Write your x86-64 Linux assembly here\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n';
+    } else if (lang.key === 'AWK' || lang.ace === 'AWK') {
+      fallback = '{\n    print $0\n}\n';
+    } else if (lang.key === 'SED') {
+      fallback = 's/^//\n';
+    } else if (lang.key === 'PERL' || lang.ace === 'perl') {
+      fallback = 'use strict;\nuse warnings;\n\nwhile (<STDIN>) {\n    print;\n}\n';
+    } else if (lang.key === 'TEXT' || lang.ace === 'text') {
+      fallback = '';
     } else if (lang.ace === 'python') {
       if (config.problemCode === 'aplusb') {
         fallback = 'import sys\n\ndef main():\n    lines = sys.stdin.read().split()\n    if lines:\n        print(int(lines[0]) + int(lines[1]))\n\nif __name__ == "__main__":\n    main()\n';

@@ -23,6 +23,7 @@
                             <li class="lang-option-item{% if default_lang and lang.id == default_lang.id %} selected{% endif %}"
                                 role="option"
                                 data-id="{{ lang.id }}"
+                                data-key="{{ lang.key }}"
                                 data-name="{{ lang.name }}"
                                 data-ace="{{ lang.ace }}"
                                 data-info="{{ lang.info or '' }}"
@@ -118,6 +119,7 @@
                 {% for lang in usable_languages %}
                     <option value="{{ lang.id }}"
                             data-id="{{ lang.id }}"
+                            data-key="{{ lang.key }}"
                             data-name="{{ lang.name }}"
                             data-ace="{{ lang.ace }}"
                             data-info="{{ lang.info or '' }}"

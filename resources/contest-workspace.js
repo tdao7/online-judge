@@ -121,7 +121,12 @@
         const runBtn = document.getElementById('btn-contest-run');
 
         const starterTemplates = {
-            'c': `#include <stdio.h>
+            'C': `#include <stdio.h>
+
+int main() {
+    return 0;
+}`,
+            'C11': `#include <stdio.h>
 
 int main() {
     return 0;
@@ -151,7 +156,49 @@ public class Main {
     public static void main(String[] args) throws Exception {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
     }
-}`
+}`,
+            'PAS': `program Main;
+begin
+  { Enter your code here }
+end.`,
+            'GO': `package main
+
+import (
+\t"bufio"
+\t"fmt"
+\t"os"
+)
+
+func main() {
+\tin := bufio.NewReader(os.Stdin)
+\t_ = in
+\tfmt.Print("")
+}`,
+            'RUST': `use std::io::{self, Read};
+
+fn main() {
+    let mut input = String::new();
+    let _ = io::stdin().read_to_string(&mut input);
+}`,
+            'GAS64': `.intel_syntax noprefix
+.text
+.global _start
+
+_start:
+    mov rax, 60
+    xor rdi, rdi
+    syscall`,
+            'AWK': `{
+    print $0
+}`,
+            'PERL': `use strict;
+use warnings;
+
+while (<STDIN>) {
+    print;
+}`,
+            'SED': `s/^//`,
+            'TEXT': ``
         };
 
         function getStorageKey(opt) {
@@ -173,8 +220,9 @@ public class Main {
                 editor.setValue(saved, -1);
             } else {
                 const langKey = selectedOpt ? (selectedOpt.getAttribute('data-key') || '').toUpperCase() : '';
-            const tplKey = (aceMode === 'c_cpp' && (langKey === 'C' || langKey === 'C11' || langKey === 'CLANG')) ? 'c' : aceMode;
-            const template = starterTemplates[tplKey] || starterTemplates['c_cpp'];
+                const template = Object.prototype.hasOwnProperty.call(starterTemplates, langKey)
+                    ? starterTemplates[langKey]
+                    : (Object.prototype.hasOwnProperty.call(starterTemplates, aceMode) ? starterTemplates[aceMode] : starterTemplates['c_cpp']);
                 editor.setValue(template, -1);
             }
         }
