@@ -343,6 +343,9 @@ def activate_membership_for_order(order, verified_by=None, note='', provider_tx_
             'is_lifetime': membership.is_lifetime,
             'verified_by': getattr(verified_by, 'username', 'sepay') if verified_by else 'sepay',
         })
+        from arena.hub_sync import enqueue_order_sync
+        order_pk = locked.pk
+        transaction.on_commit(lambda oid=order_pk: enqueue_order_sync(oid))
         return membership
 
 
