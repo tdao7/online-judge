@@ -283,7 +283,14 @@ def problem_top_runtime_api(request, code):
         return JsonResponse({"error": "Problem not found"}, status=404)
 
     ac_subs = (
-        Submission.objects.filter(problem=problem, result="AC", is_archived=False, user__is_unlisted=False)
+        Submission.objects.filter(
+            problem=problem,
+            result="AC",
+            is_archived=False,
+            user__is_unlisted=False,
+            user__user__is_staff=False,
+            user__user__is_superuser=False,
+        )
         .select_related("user__user", "language")
         .order_by("time", "memory", "id")[:100]
     )
@@ -402,7 +409,12 @@ def exams_hub_view(request):
         ]
 
     top_exam_learners = (
-        Profile.objects.filter(is_unlisted=False, problem_count__gt=0)
+        Profile.objects.filter(
+            is_unlisted=False,
+            user__is_staff=False,
+            user__is_superuser=False,
+            problem_count__gt=0,
+        )
         .select_related("user")
         .order_by("-problem_count", "-points")[:5]
     )
@@ -507,7 +519,12 @@ def duels_lobby_view(request):
     finished_count = DuelRoom.objects.filter(status="finished").count()
 
     top_streaks = list(
-        UserStreak.objects.select_related("profile__user")
+        UserStreak.objects.filter(
+            profile__is_unlisted=False,
+            profile__user__is_staff=False,
+            profile__user__is_superuser=False,
+        )
+        .select_related("profile__user")
         .order_by("-battle_elo", "-total_xp")[:10]
     )
     # Build real W/L & matches stats for top duelists
@@ -1086,7 +1103,11 @@ def api_quick_search(request):
             })
 
     if request.user.is_authenticated and tab in ('all', 'user'):
-        u_qs = Profile.objects.filter(is_unlisted=False).select_related('user')
+        u_qs = Profile.objects.filter(
+            is_unlisted=False,
+            user__is_staff=False,
+            user__is_superuser=False,
+        ).select_related('user')
         if q:
             u_qs = u_qs.filter(
                 Q(user__username__icontains=q) | Q(username_display_override__icontains=q)

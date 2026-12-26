@@ -494,7 +494,7 @@ class APIUserList(APILoginRequiredMixin, APIListView):
     def get_unfiltered_queryset(self):
         return (
             Profile.objects
-            .filter(is_unlisted=False, user__is_active=True)
+            .filter(is_unlisted=False, user__is_active=True, user__is_staff=False, user__is_superuser=False)
             .annotate(username=F('user__username'))
             .order_by('id')
             .only('id', 'points', 'performance_points', 'problem_count', 'display_rank', 'rating')

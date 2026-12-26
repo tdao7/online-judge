@@ -463,6 +463,8 @@ def compute_timeframe_rankings(timeframe="all"):
             is_archived=False,
             date__gte=cutoff,
             user__is_unlisted=False,
+            user__user__is_staff=False,
+            user__user__is_superuser=False,
             problem__is_public=True,
         )
         .values_list("user_id", "problem_id", "problem__points")
@@ -477,7 +479,12 @@ def compute_timeframe_rankings(timeframe="all"):
 
     profiles = {
         p.id: p
-        for p in Profile.objects.filter(id__in=list(user_probs.keys()), is_unlisted=False)
+        for p in Profile.objects.filter(
+            id__in=list(user_probs.keys()),
+            is_unlisted=False,
+            user__is_staff=False,
+            user__is_superuser=False,
+        )
         .select_related("user", "arena_streak")
         .prefetch_related("organizations")
     }

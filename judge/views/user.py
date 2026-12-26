@@ -116,15 +116,24 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         rating = self.object.ratings.order_by('-contest__end_time')[:1]
         context['rating'] = rating[0] if rating else None
 
-        context['rank'] = Profile.objects.filter(
-            Q(points__gt=self.object.points) | Q(points=self.object.points, problem_count__gt=self.object.problem_count),
-            is_unlisted=False,
-        ).exclude(id=self.object.id).count() + 1
+        if self.object.is_unlisted or self.object.user.is_staff or self.object.user.is_superuser:
+            context['rank'] = None
+            context['rating_rank'] = None
+        else:
+            context['rank'] = Profile.objects.filter(
+                Q(points__gt=self.object.points) | Q(points=self.object.points, problem_count__gt=self.object.problem_count),
+                is_unlisted=False,
+                user__is_staff=False,
+                user__is_superuser=False,
+            ).exclude(id=self.object.id).count() + 1
 
-        if rating:
-            context['rating_rank'] = Profile.objects.filter(
-                is_unlisted=False, rating__gt=self.object.rating,
-            ).count() + 1
+            if rating:
+                context['rating_rank'] = Profile.objects.filter(
+                    is_unlisted=False,
+                    user__is_staff=False,
+                    user__is_superuser=False,
+                    rating__gt=self.object.rating,
+                ).count() + 1
         context.update(self.object.ratings.aggregate(min_rating=Min('rating'), max_rating=Max('rating'),
                                                      contests=Count('contest')))
         from arena.services import get_avatar_frame, get_or_create_user_streak
@@ -507,7 +516,8 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
     default_sort = '-points'
 
     def get_queryset(self):
-        return (Profile.objects.filter(is_unlisted=False).order_by(self.order, '-problem_count', 'id').select_related('user')
+        return (Profile.objects.filter(is_unlisted=False, user__is_staff=False, user__is_superuser=False)
+                .order_by(self.order, '-problem_count', 'id').select_related('user')
                 .only('display_rank', 'user__username', 'username_display_override', 'points', 'rating',
                       'performance_points', 'problem_count'))
 
@@ -563,10 +573,10 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
         context['podium'] = podium
         context['table_users'] = unpacked_list[3:] if len(unpacked_list) >= 4 else unpacked_list
 
-        # Real Ranking Insights
-        context['total_rated_users'] = Profile.objects.filter(is_unlisted=False).count()
-        context['new_this_month'] = Profile.objects.filter(
-            is_unlisted=False,
+        # Real Ranking Insights (exclude staff/superusers)
+        ranked_qs = Profile.objects.filter(is_unlisted=False, user__is_staff=False, user__is_superuser=False)
+        context['total_rated_users'] = ranked_qs.count()
+        context['new_this_month'] = ranked_qs.filter(
             user__date_joined__gte=timezone.now() - timedelta(days=30),
         ).count()
         context['avg_rating_gain'] = f"{Submission.objects.filter(result='AC').count()} AC"
@@ -574,12 +584,12 @@ class UserList(QueryStringSortMixin, InfinitePaginationMixin, DiggPaginatorMixin
         # Real Points / Solved Distribution
         is_en = (getattr(self.request, 'LANGUAGE_CODE', 'vi') or 'vi').lower().startswith('en')
         dist_raw = [
-            {'label': '0-9 AC' if is_en else '0-9 bài', 'count': Profile.objects.filter(is_unlisted=False, problem_count__lt=10).count()},
-            {'label': '10-24', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=10, problem_count__lt=25).count()},
-            {'label': '25-49', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=25, problem_count__lt=50).count()},
-            {'label': '50-99', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=50, problem_count__lt=100).count()},
-            {'label': '100-199', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=100, problem_count__lt=200).count()},
-            {'label': '200+', 'count': Profile.objects.filter(is_unlisted=False, problem_count__gte=200).count()},
+            {'label': '0-9 AC' if is_en else '0-9 bài', 'count': ranked_qs.filter(problem_count__lt=10).count()},
+            {'label': '10-24', 'count': ranked_qs.filter(problem_count__gte=10, problem_count__lt=25).count()},
+            {'label': '25-49', 'count': ranked_qs.filter(problem_count__gte=25, problem_count__lt=50).count()},
+            {'label': '50-99', 'count': ranked_qs.filter(problem_count__gte=50, problem_count__lt=100).count()},
+            {'label': '100-199', 'count': ranked_qs.filter(problem_count__gte=100, problem_count__lt=200).count()},
+            {'label': '200+', 'count': ranked_qs.filter(problem_count__gte=200).count()},
         ]
         max_dist = max([d['count'] for d in dist_raw] + [1])
         context['rating_distribution'] = [
@@ -622,9 +632,12 @@ def user_ranking_redirect(request):
     rank = Profile.objects.filter(
         Q(points__gt=user.points) | Q(points=user.points, problem_count__gt=user.problem_count),
         is_unlisted=False,
+        user__is_staff=False,
+        user__is_superuser=False,
     ).count()
     rank += Profile.objects.filter(
-        is_unlisted=False, points=user.points, problem_count=user.problem_count, id__lt=user.id,
+        is_unlisted=False, user__is_staff=False, user__is_superuser=False,
+        points=user.points, problem_count=user.problem_count, id__lt=user.id,
     ).count()
     page = rank // UserList.paginate_by
     return HttpResponseRedirect('%s%s#!%s' % (reverse('user_list'), '?page=%d' % (page + 1) if page else '', username))
