@@ -25,9 +25,11 @@ def error403(request, exception=None):
 
 
 def error500(request):
+    user = getattr(request, 'user', None)
+    tb = traceback.format_exc() if getattr(user, 'is_superuser', False) else ''
     return error(request, {
         'id': 'invalid_state',
         'description': _('corrupt page %s') % request.path,
-        'traceback': traceback.format_exc(),
+        'traceback': tb,
         'code': 500,
     }, 500)

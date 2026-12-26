@@ -25,7 +25,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(__file__))
 SECRET_KEY = '5*9f5q57mqmlz2#f$x1h76&jxy#yortjl1v+l*6hd18$d*yx#0'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DMOJ_DEBUG', '0') == '1'
 
 ALLOWED_HOSTS = []
 
@@ -288,6 +288,7 @@ INSTALLED_APPS += (
 
 MIDDLEWARE = (
     'judge.middleware.ShortCircuitMiddleware',
+    'arena.middleware.SecurityHeadersMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',

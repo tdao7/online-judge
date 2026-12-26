@@ -496,6 +496,7 @@ def certificate_detail_view(request, cert_code):
     return render(request, "arena/certificate_detail.html", ctx)
 
 
+@login_required
 def duels_lobby_view(request):
     waiting_duels = list(DuelRoom.objects.filter(status="waiting").select_related("creator__user")[:20])
     recent_duels = list(
@@ -590,6 +591,7 @@ def duel_create_view(request):
     return redirect("arena_duel_room", code=duel.code)
 
 
+@login_required
 def duel_room_view(request, code):
     duel = get_object_or_404(DuelRoom.objects.select_related("creator__user", "opponent__user", "winner__user"), code=code.upper())
     state = update_duel_room_state(duel)
@@ -623,6 +625,8 @@ def duel_join_view(request, code):
 
 @require_GET
 def duel_state_api(request, code):
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'login_required'}, status=401)
     duel = get_object_or_404(DuelRoom.objects.select_related("creator__user", "opponent__user", "winner__user"), code=code.upper())
     state = update_duel_room_state(duel)
     d = state["duel"]
@@ -1081,7 +1085,7 @@ def api_quick_search(request):
                 'meta': art.author.display_name if art.author else 'VCoder',
             })
 
-    if tab in ('all', 'user'):
+    if request.user.is_authenticated and tab in ('all', 'user'):
         u_qs = Profile.objects.filter(is_unlisted=False).select_related('user')
         if q:
             u_qs = u_qs.filter(
@@ -1116,6 +1120,8 @@ def api_quick_search(request):
 @require_GET
 def api_notifications(request):
     """Live bilingual notification feed backed by user submissions, contests, duels & announcements."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'login_required', 'latest_sig': 'empty', 'items': []}, status=401)
     now = timezone.now()
     items = []
 

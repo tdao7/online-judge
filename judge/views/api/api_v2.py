@@ -329,11 +329,11 @@ class APIContestDetail(APIDetailView):
                     'is_disqualified': participation.is_disqualified,
                     'solutions': contest.format.get_problem_breakdown(participation, problems),
                 } for participation in participations
-            ] if can_see_rankings else [],
+            ] if (self.request.user.is_authenticated and can_see_rankings) else [],
         }
 
 
-class APIContestParticipationList(APIListView):
+class APIContestParticipationList(APILoginRequiredMixin, APIListView):
     model = ContestParticipation
     basic_filters = (
         ('contest', 'contest__key'),
@@ -483,7 +483,7 @@ class APIProblemDetail(APIDetailView):
         }
 
 
-class APIUserList(APIListView):
+class APIUserList(APILoginRequiredMixin, APIListView):
     model = Profile
     list_filters = (
         ('id', 'id'),
@@ -512,10 +512,18 @@ class APIUserList(APIListView):
         }
 
 
-class APIUserDetail(APIDetailView):
+class APIUserDetail(APILoginRequiredMixin, APIDetailView):
     model = Profile
     slug_field = 'user__username'
     slug_url_kwarg = 'user'
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset)
+        if (obj.is_unlisted or obj.user.is_superuser) and not (
+            self.request.user.is_staff or obj.user_id == self.request.user.id
+        ):
+            raise Http404()
+        return obj
 
     def get_object_data(self, profile):
         solved_problems = list(
@@ -568,7 +576,7 @@ class APIUserDetail(APIDetailView):
         }
 
 
-class APISubmissionList(APIListView):
+class APISubmissionList(APILoginRequiredMixin, APIListView):
     model = Submission
     basic_filters = (
         ('user', ProfileSimpleFilter('user')),
@@ -587,6 +595,8 @@ class APISubmissionList(APIListView):
 
     def get_unfiltered_queryset(self):
         queryset = Submission.objects.all()
+        if not (self.request.user.is_staff or self.request.user.is_superuser):
+            queryset = queryset.filter(user=self.request.profile)
         use_straight_join(queryset)
         join_sql_subquery(
             queryset,
@@ -693,7 +703,7 @@ class APISubmissionDetail(APILoginRequiredMixin, APIDetailView):
         }
 
 
-class APIOrganizationList(APIListView):
+class APIOrganizationList(APILoginRequiredMixin, APIListView):
     model = Organization
     basic_filters = (
         ('is_open', 'is_open'),
@@ -737,7 +747,7 @@ class APILanguageList(APIListView):
         }
 
 
-class APIJudgeList(APIListView):
+class APIJudgeList(APILoginRequiredMixin, APIListView):
     model = Judge
 
     def get_unfiltered_queryset(self):

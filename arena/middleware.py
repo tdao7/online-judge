@@ -7,6 +7,41 @@ from django.urls import reverse
 from arena.privacy import get_active_legal_config, has_valid_core_consent
 
 
+class SecurityHeadersMiddleware:
+    """Attach baseline HTTP security headers to all responses (including 403/404/500)."""
+
+    CSP_POLICY = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
+        "https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://accounts.google.com https://static.cloudflareinsights.com; "
+        "style-src 'self' 'unsafe-inline' "
+        "https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com https://accounts.google.com; "
+        "font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
+        "img-src 'self' data: blob: https:; "
+        "connect-src 'self' wss: https://accounts.google.com https://cloudflareinsights.com; "
+        "frame-src 'self' https://accounts.google.com; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "object-src 'none'"
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.setdefault('X-Content-Type-Options', 'nosniff')
+        response.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+        response.setdefault('X-Frame-Options', 'DENY')
+        response.setdefault('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+        response.setdefault('Content-Security-Policy', self.CSP_POLICY)
+        is_https = request.is_secure() or (request.META.get('HTTP_X_FORWARDED_PROTO') or '').lower() == 'https'
+        if is_https:
+            response.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload')
+        return response
+
+
 class PrivacyReconsentMiddleware:
     EXEMPT_PREFIXES = (
         '/privacy/',
